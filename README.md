@@ -25,8 +25,10 @@ the engine reads:
 | JSON | `{ "available": false, "retryAfterSeconds": 30 }` |
 
 It reports what it cannot convert, such as a POST route or a computed response,
-with the file and line. [Supported patterns](docs/supported-patterns.md) has the
-full list and the known limitations.
+with the file and line. It also reports a file that loads the app with
+`require("./app")`, because routes added there are not read.
+[Supported patterns](docs/supported-patterns.md) has the full list and the known
+limitations.
 
 ## Progress
 

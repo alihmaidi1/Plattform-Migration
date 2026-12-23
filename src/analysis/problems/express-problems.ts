@@ -17,6 +17,14 @@ export function reportAppUsage(node: ts.Node): Problem {
   );
 }
 
+export function reportAppLoad(node: ts.Node): Problem {
+  return problemAt(
+    node,
+    "unsupported-app-usage",
+    "This loads the file of the app as a whole, so routes that are added to the app through it are not read. Import the app by its name instead.",
+  );
+}
+
 export function reportChainedCall(node: ts.Node): Problem {
   return problemAt(
     node,

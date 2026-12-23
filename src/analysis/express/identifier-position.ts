@@ -1,7 +1,14 @@
 import ts from "typescript";
 
-export function isImportName({ parent }: ts.Identifier): boolean {
-  return ts.isImportClause(parent) || ts.isImportSpecifier(parent) || ts.isNamespaceImport(parent);
+/** True for the name that an import declares, such as `x` in `import x = require("./app")`. */
+export function isImportName(identifier: ts.Identifier): boolean {
+  const { parent } = identifier;
+  return (
+    ts.isImportClause(parent) ||
+    ts.isImportSpecifier(parent) ||
+    ts.isNamespaceImport(parent) ||
+    (ts.isImportEqualsDeclaration(parent) && parent.name === identifier)
+  );
 }
 
 /** True inside a type, also for the left part of `express.Request` and in `extends Request`. */

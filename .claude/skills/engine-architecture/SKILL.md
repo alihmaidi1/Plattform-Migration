@@ -119,4 +119,4 @@ the code, report the contradiction instead of working around it.
 3. Detect the pattern in `src/analysis/` (see `typescript-ast`).
 4. Generate it in `src/generation/`.
 5. Confirm that near misses of the pattern still produce diagnostics.
-6. Update the supported patterns list in `README.md`.
+6. Update `docs/supported-patterns.md` (see `project-docs`).

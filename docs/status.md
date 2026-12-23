@@ -57,12 +57,32 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), no
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
-Skills, agents and rules that are still missing, and when each one is due, are in
-[D-007](decisions.md). Add them when due, without asking.
+A stage of its own brings the tool to npm, as a trial after V0.6 and officially with V1.0. See the
+[plan](publishing-plan.md) (D-022).
+
+## To decide at the start of V0.2
+
+The [release](spec/releases/v0.2.md) asks for these before the first slice:
+
+- Which form of in-memory storage and which operations on it are supported.
+- How IDs are made and compared, and what a missing ID answers.
+- What wrong input answers, including broken JSON and a missing body.
+- Which forms of `express.json()` count, such as with options, a path or a place after some
+  routes (D-021).
+- Whether another method on a known path answers 404 as in Express, or 405. See the
+  [differences](supported-patterns.md#differences-in-the-generated-project).
+
+## Skills still due
+
+Add each one at its time, without asking (D-007, D-013):
+
+| Skill | Covers | Due |
+| --- | --- | --- |
+| `canonical-model` | Design and versioning of the behavioral model | Start of V0.4 |
+| `prisma-to-efcore` | Prisma schema and queries to EF Core | Start of V0.6 |
+| `rule-engine` | Rules, their schema and conflicts | Start of V0.8 |
 
 ## Open questions
 
-- The public repository has no licence, so others may not use or change the code. Waits for Ali.
-- D-019, version numbers and where releases are published, waits for Ali.
-- D-012, the exit codes of `convert`, waits for Ali.
-- D-018, what happens when the version of Express is not known, waits for Ali.
+- The public repository has no licence, so others may not use or change the code. Ali chooses one
+  before the trial version on npm at the latest (D-022).

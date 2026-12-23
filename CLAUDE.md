@@ -3,9 +3,9 @@
 A command line tool that reads an Express.js + TypeScript project and generates
 an ASP.NET Core + C# project with the same observable behavior.
 
-**Current release: V0.1.** Convert one direct GET route with a static JSON
-response into a controller project that builds and gives the same status and
-JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
+**Current release: V0.2, not started.** Extend the conversion to a small in-memory
+CRUD API. Scope and acceptance criteria: `docs/spec/releases/v0.2.md`. V0.1, GET
+routes with static JSON, is published.
 
 ## Start here
 
@@ -53,7 +53,7 @@ Do not use the account skills `architecture-patterns`, `ddd-patterns`,
 Before opening a pull request that changes `src/`, `templates/` or `fixtures/`, run
 the read-only `spec-reviewer` agent on it and handle its findings.
 
-More skills are planned. D-007 in `docs/decisions.md` says when each is due.
+More skills are planned. `docs/status.md` says when each is due.
 When you start or finish a slice or release, add what is due without asking.
 
 ## Commands

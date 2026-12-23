@@ -170,7 +170,7 @@
 ## D-012: `convert` succeeds when it converts at least one route
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: The specification does not say how a script can see that some routes were not
   converted.
 - Decision: The exit code is 0 when files were written, even if the report lists problems.
@@ -253,7 +253,7 @@
 ## D-018: Only Express 4 and 5 are converted
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: Section 21 allows an unknown framework version only where compatibility is
   established. Every pull request compares the generated projects with Express 5.
   The same tests passed once with Express 4.22.3 on 2026-12-23, and a project on
@@ -269,7 +269,7 @@
 ## D-019: A release is a Git tag and a GitHub release, and V0.1 is version 0.1.0
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: The specification asks for a Git tag and a changelog (section 39.3) and names
   releases V0.1 to V2.0. npm versions have three numbers.
 - Decision: V0.1 is `0.1.0` in `package.json` and the tag `v0.1.0`. A fix after it is `0.1.1`.
@@ -283,7 +283,7 @@
 ## D-020: GitHub publishes a release when its pull request is merged
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: Claude's sessions may not create GitHub releases, so Ali had to publish V0.1 by hand.
   Ali asked that later releases need no such step.
 - Decision: A job in `ci.yml` runs on `main` after all checks have passed. When the version in
@@ -293,3 +293,30 @@
   than this one step. The token of the job ends with the job.
 - Consequence: Whoever merges a change of the version publishes it. The version changes only in a
   release pull request.
+
+## D-021: V0.2 supports `app.use(express.json())`, and other middleware waits for V1.6
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: An Express project reads a JSON request body with `app.use(express.json())`, usually
+  before all routes. Today that line stops the conversion of every later route (D-011). The
+  specification asks for request bodies in V0.2 and for middleware in V1.6.
+- Decision: V0.2 supports this one call. Every other `app.use(...)` is still reported and still
+  affects the later routes, until V1.6.
+- Reason: Without it, V0.2 could convert almost no project with a POST route. Treating all
+  known middleware as harmless was rejected, because some of it protects or changes routes.
+- Consequence: This changes the consequence of D-011 for this call only. `express.json()` also
+  answers by itself, such as with 400 for broken JSON, so V0.2 has to compare that too.
+
+## D-022: The tool comes to npm as a trial after V0.6 and officially with V1.0
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Ali wants developers to be able to use the tool. D-019 keeps versions on GitHub, and
+  the specification has no stage for publishing.
+- Decision: Add a stage in two steps: a trial version on npm after V0.6, and the official one
+  with V1.0. A licence is chosen before the first. The [plan](publishing-plan.md) has the
+  details.
+- Reason: Publishing earlier was rejected, because the tool would convert only simple examples
+  and developers would judge it by them.
+- Consequence: D-019 holds until V0.6 is released. The licence is still open.

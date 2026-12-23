@@ -15,6 +15,7 @@ a new session continue without asking again. Create each one the first time ther
 | `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
 | `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
 | `CHANGELOG.md` | What changed for users in each version? | A release is prepared, see `release-check` |
+| `docs/publishing-plan.md` | How and when does the tool come to npm? | A step or a choice in it changes |
 | `docs/open-source-lessons.md` | What did we learn from other projects? | Ali names a project to learn from, or a postponed idea is used |
 
 Update them in the same pull request as the code. Read `docs/status.md` first
@@ -35,7 +36,7 @@ holds the history.
 # Status
 
 Updated: YYYY-MM-DD
-Release in progress: V0.1
+Latest release: V0.1. Next: V0.2, <not started, or what is in progress>
 
 ## Works now
 - ...

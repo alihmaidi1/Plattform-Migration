@@ -1,0 +1,17 @@
+[
+  {
+    "code": "unsupported-response-body",
+    "message": "The response body is not a static JSON literal.",
+    "source": { "file": "src/app.ts", "line": 16 }
+  },
+  {
+    "code": "unsupported-route-path",
+    "message": "The route path has parameters, pattern characters or characters that are not plain URL text.",
+    "source": { "file": "src/app.ts", "line": 19 }
+  },
+  {
+    "code": "unsupported-http-method",
+    "message": "app.post() is not supported. Only GET routes are converted.",
+    "source": { "file": "src/app.ts", "line": 23 }
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "method": "GET",
+    "path": "/hello",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": { "Message": "Hello, world!", "version": 1, "tags": ["demo", "static"], "next": null }
+  },
+  {
+    "method": "GET",
+    "path": "/maintenance",
+    "status": 503,
+    "contentType": "application/json; charset=utf-8",
+    "body": { "available": false, "retryAfterSeconds": 30 }
+  }
+]

@@ -5,6 +5,9 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Works now
 
+- The analysis reads direct GET routes with a static JSON response from the
+  `hello-api` fixture and reports every other route with its file and line. See
+  [supported patterns](supported-patterns.md). No command runs it yet.
 - The `migration` command starts and prints its help and version. It has no
   `convert` command yet, so nothing is converted.
 - Every pull request is type checked, linted, tested and built on Node.js 22 and
@@ -20,14 +23,14 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Next
 
-1. First V0.1 slice: read a direct GET route from `hello-api` and extract its
-   JSON response.
-2. Add the specification reviewer agent and the `aspnet-generation` skill.
-3. Second V0.1 slice: generate the C# project, build it and compare responses.
+1. Add the specification reviewer agent and the `aspnet-generation` skill.
+2. Second V0.1 slice: add `migration convert`, generate the C# project, build it
+   and compare responses.
 
 Skills, agents and rules that are still missing, and when each one is due, are in
 [D-007](decisions.md). Add them when due, without asking.
 
 ## Open questions
 
-- None.
+- Is `fixtures/hello-api/` approved as the reference project? Waiting for Ali.
+  Its edit block (D-007) follows the approval.

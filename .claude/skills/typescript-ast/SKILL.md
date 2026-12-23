@@ -24,16 +24,20 @@ inside that folder. Do not upgrade the major version as part of other work.
 ```ts
 const program = ts.createProgram(rootFiles, {
   noEmit: true,
-  strict: true,
-  target: ts.ScriptTarget.ES2022,
-  module: ts.ModuleKind.NodeNext,
-  moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  allowJs: true,
+  noLib: true,
   types: [],
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
 });
 const checker = program.getTypeChecker();
 ```
 
 - Build one program per run. The checker is needed to resolve identifiers.
+- `Bundler` finds both `./app` and `./app.js`. With `NodeNext`, an import without
+  an extension is not resolved in an ES module, and its routes go unnoticed.
+- `allowJs` is there only to report JavaScript files that use Express.
 - `noEmit` matters: the source project is read only.
 - Visit only files inside the source project. Skip `.d.ts` files and
   `node_modules`.
@@ -148,6 +152,8 @@ function evaluateObject(node: ts.ObjectLiteralExpression): Evaluated {
 - Return the exact node that failed, so the diagnostic points at
   `Date.now()` and not at the whole route.
 - Never evaluate source code with `eval`, `vm` or `import`.
+- Reject the key `__proto__`, which sets the prototype, and a number that becomes
+  `Infinity`, which `JSON.stringify` writes as `null`.
 - `undefined` is not JSON. `res.json({ a: undefined })` drops the key, so treat
   it as unsupported and do not map it to `null`.
 - `Object.fromEntries` reproduces JavaScript's rules: a repeated key keeps the

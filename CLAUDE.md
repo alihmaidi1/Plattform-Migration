@@ -44,9 +44,11 @@ JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
 Do not use the account skills `architecture-patterns`, `ddd-patterns`,
 `testing-patterns` or `database-optimization` in this project (D-001).
 
-More skills and a review agent are planned. D-007 in `docs/decisions.md` says when
-each is due. When you start or finish a slice or release, add what is due without
-asking.
+Before opening a pull request that changes `src/`, `templates/` or `fixtures/`, run
+the read-only `spec-reviewer` agent on it and handle its findings.
+
+More skills are planned. D-007 in `docs/decisions.md` says when each is due.
+When you start or finish a slice or release, add what is due without asking.
 
 ## Commands
 
@@ -68,7 +70,7 @@ commit. GitHub runs them for every pull request.
 repository. There, a hook also runs the type check and the tests after each Edit
 or Write to code. Cloud threads of a Claude project ignore its hooks and
 permission rules, so there nothing checks an edit or blocks a change to a `.env`
-file for you.
+file or to the approved fixture `fixtures/hello-api/` for you. Do not edit either.
 
 Building generated projects needs the .NET 10 SDK (D-004). If `dotnet` is missing
 in a cloud thread, run `apt-get update && apt-get install -y dotnet-sdk-10.0`.

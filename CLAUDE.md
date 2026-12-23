@@ -78,5 +78,7 @@ in a cloud thread, run `apt-get update && apt-get install -y dotnet-sdk-10.0`.
 ## Working agreements
 
 - One capability per pull request, with its tests and document updates.
+- Update `README.md` after every stage, in the same pull request, so that it always
+  says what the tool does now.
 - Write code, documents and commit messages in English. Reply in the language
   the user writes in.

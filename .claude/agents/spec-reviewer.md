@@ -31,8 +31,8 @@ the changed files, say what is missing and stop.
 - **Safety:** can the source be written to, or a user's file overwritten?
 - **Invariants:** does anything conflict with section 26?
 - **Scope:** does the change build something that belongs to a later release?
-- **Documents:** do `docs/supported-patterns.md` and `docs/status.md` claim only
-  what a test proves? Do the diagnostic codes match the code?
+- **Documents:** do `README.md`, `docs/supported-patterns.md` and `docs/status.md`
+  describe the change, and claim only what a test proves? Do the diagnostic codes match the code?
 - **Tests:** was an earlier test or fixture loosened, skipped or removed?
 
 ## Report

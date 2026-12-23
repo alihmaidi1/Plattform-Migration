@@ -1,7 +1,7 @@
 # Status
 
 Updated: 2026-12-23
-Release in progress: [V0.1](spec/releases/v0.1.md)
+Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), not started
 
 ## Works now
 
@@ -50,15 +50,17 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Next
 
-1. Learn from the open source projects that Ali names, so far ESLint, pnpm, oclif and Prettier. See
+1. Review the engine and the skills before V0.2, then start its first slice. `GET` is written
+   in several files, so begin with one table of HTTP methods (`design-principles`).
+2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
-2. Write the `release-check` skill, go through it, and release V0.1.
 
 Skills, agents and rules that are still missing, and when each one is due, are in
-[D-007](decisions.md). Add them when due, without asking. `release-check` must
-include the skill review of D-010.
+[D-007](decisions.md). Add them when due, without asking.
 
 ## Open questions
 
+- The public repository has no licence, so others may not use or change the code. Waits for Ali.
+- D-019, version numbers and where releases are published, waits for Ali.
 - D-012, the exit codes of `convert`, waits for Ali.
 - D-018, what happens when the version of Express is not known, waits for Ali.

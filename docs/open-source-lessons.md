@@ -82,6 +82,7 @@ own skills in `.agents/skills/`.
 | Extend what exists before adding something new (`PHILOSOPHY.md`) | Step 3 of `feature-slice` |
 | A `bool` is only for a real yes or no (`CODE_STYLE_GUIDE.md`) | "Types carry the rules" in `clean-code` |
 | Catch only the expected error, and name the path in the message (`AGENTS.md`) | Rule 8 in `clean-code` |
+| Release notes start with what the user sees, and leave out internal changes and bugs that no release had | "The changelog entry" in `release-check` |
 | Text that cannot go out of date (`AGENTS.md`) | "Writing rules" in `project-docs` |
 
 ### Already here
@@ -104,8 +105,6 @@ own skills in `.agents/skills/`.
 
 ### Waits
 
-- **Release of V0.1, in `release-check`:** release notes start with what the user sees, leave
-  out internal changes and leave out bugs that no release had.
 - **When the history is longer:** a script that finds the files where fixes repeat. There are
   too few fixes to learn from now.
 - **First cache or partial analysis:** a test runs the fast way and the full way on the same

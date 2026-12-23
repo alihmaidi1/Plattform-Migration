@@ -14,6 +14,7 @@ a new session continue without asking again. Create each one the first time ther
 | `docs/status.md` | Where are we, and what is next? | A slice ends or work pauses |
 | `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
 | `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
+| `CHANGELOG.md` | What changed for users in each version? | A release is prepared, see `release-check` |
 | `docs/open-source-lessons.md` | What did we learn from other projects? | Ali names a project to learn from, or a postponed idea is used |
 
 Update them in the same pull request as the code. Read `docs/status.md` first
@@ -93,16 +94,16 @@ it is `Proposed`, and it also goes under "Open questions" in the status file.
 | Source pattern | Diagnostic code | Planned release |
 | --- | --- | --- |
 
-## Known differences
+## Differences in the generated project
 
-| Case | Source | Target | Reason |
-| --- | --- | --- | --- |
+| Case | Express | Generated project |
+| --- | --- | --- |
 ```
 
 - A supported row needs a fixture with a passing test.
 - Diagnostic codes must match the ones in the code.
-- A known difference is a change in observable behavior that was accepted. Link
-  its decision. A difference that nobody has accepted is a bug.
+- A difference is a change in observable behavior. Link its decision, or say that it has
+  none yet. A difference that is not in the list is a bug.
 
 ## Pull requests that change the output
 

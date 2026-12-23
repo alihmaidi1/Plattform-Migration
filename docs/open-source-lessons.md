@@ -156,3 +156,41 @@ from one. Ali agreed to what is taken here before it was written.
 | A class for each command | Rule 10 of `clean-code`: a function is enough |
 | Settings and caches shared by the whole program | Rule 5 of `clean-code`: data goes in and a result comes out |
 | Exit codes that each project can configure | Fixed codes are easier to rely on |
+
+## Prettier
+
+[prettier/prettier](https://github.com/prettier/prettier) at `de63a37`, read on 2026-12-23.
+It reads code as a syntax tree and writes it again, which is close to how this engine writes
+C#. Ali agreed to what is taken here before it was written.
+
+### Taken
+
+| Idea in Prettier | Where it is now |
+| --- | --- |
+| It stops when a comment was not printed (`src/main/comments/print.js`) | "Comments are not nodes" in `typescript-ast`, "Comments of the source" in `aspnet-generation`, D-015 |
+| Tests format each file again with other line endings and a byte order mark (`tests/config/format-test/`) | "Changes that must not change the result" in `migration-testing` |
+| Formatting the output again changes nothing | `dotnet format --verify-no-changes` in `migration-testing` |
+| A list stays on one line only while it fits (`src/language-js/print/array.js`) | "Long lines" in `aspnet-generation` |
+| Each change is described with its input and the output before and after (`changelog_unreleased/TEMPLATE.md`) | "Pull requests that change the output" in `project-docs` |
+
+### Already here
+
+- Line endings `\r\n` and `\r` and a byte order mark did not change the output when tried.
+- `dotnet format` had nothing to change in the output for the values of `hard-values.ts`.
+- A file with a syntax error is reported and not read, although the compiler repairs it.
+
+### Waits
+
+- **When the engine writes C# expressions and not only values:** a small layout step that
+  gets the parts of the code and decides where lines break, like the `Doc` commands
+  (`commands.md`).
+- **When real projects can be converted:** convert them with the engine before and after a
+  change, and read the differences.
+
+### Left out
+
+| In Prettier | Why not here |
+| --- | --- |
+| Languages as plugins | One source and one target language in V0.1 |
+| Options for the layout | One form is easier to test, and Prettier itself accepts no new ones |
+| Snapshots of the whole output of each test | They are approved without being read. Expected text for a few files, and comparing with Express, shows more |

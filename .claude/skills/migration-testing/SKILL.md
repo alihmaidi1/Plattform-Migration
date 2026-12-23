@@ -110,6 +110,18 @@ in a scratch test that you do not commit:
 This checks reading. For writing, add the difficult values to `tests/e2e/hard-values.ts`,
 because only a running project shows what C# sends.
 
+## Changes that must not change the result
+
+Some changes to a source file mean nothing. Convert the file with and without them, and
+expect the same output and the same lines in the report:
+
+- Line endings `\r\n`, as Git writes them on Windows, instead of `\n`.
+- A byte order mark (`\ufeff`) at the start of the file.
+- Other indentation and quotes, or a trailing comma.
+
+One test over an app with several routes and problems is enough. It needs no expected
+output of its own, so it stays right when the output changes.
+
 ## Safety tests
 
 - Hash every file in the source folder before and after a conversion. The hashes
@@ -125,6 +137,9 @@ Write output to a fresh `fs.mkdtemp` folder, never inside `fixtures/`.
 Run `dotnet build <project> -o <dir>` and assert on the exit code. On failure,
 include the compiler output in the assertion message. Target `net10.0`, the
 current LTS release.
+
+Also run `dotnet format <project> --verify-no-changes`. It fails when a .NET developer's
+editor would lay out the generated code differently. It does not check the length of lines.
 
 ## Differential test (13.3, 31.2)
 

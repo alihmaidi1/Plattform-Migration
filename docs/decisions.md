@@ -206,3 +206,18 @@
   rejected, because nobody needs it yet.
 - Consequence: Scripts may depend on these codes, so a change needs a new decision. D-012
   still decides between 0 and 1.
+
+## D-015: Comments that belong to a route are copied or reported
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Comments are not part of the syntax tree, so a converted route loses them without
+  a word in the report. They can hold rules that the code does not show.
+- Decision: Copy the comments directly above a converted route to its action. Report a
+  comment inside the route or behind it, and still convert the route. The table is in
+  `typescript-ast`.
+- Reason: Copying comments from inside a handler was rejected for now, because the generated
+  code has another shape and the comment could end up at the wrong value. Not converting such
+  a route was rejected, because its behavior is not in doubt.
+- Consequence: A route can be converted and still have an entry in the report. Exit code 0
+  stays right for it (D-012).

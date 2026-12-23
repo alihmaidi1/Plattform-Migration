@@ -214,6 +214,26 @@ forms that the change affects as cases, and update the table when a result chang
 Compare `node.text` or `name.text`, never the source text, so that escapes are already
 resolved.
 
+## Comments are not nodes
+
+`forEachChild` does not visit comments, so they disappear without anyone noticing. Prettier
+counts them and stops when one was not printed. Here a comment that belongs to a converted
+route is either copied or reported (D-015):
+
+| Comment | Result |
+| --- | --- |
+| Directly above the route, without an empty line between | Copied to the action |
+| Inside the route, or after it on the same line | Reported with its file and line. The route is still converted |
+| Anywhere else, such as a licence at the top of the file | Neither. It belongs to no route |
+
+- `ts.getLeadingCommentRanges(text, node.pos)` and `ts.getTrailingCommentRanges(text,
+  node.end)` give the ranges around a node. Do not search the text for `//`, which also
+  appears in strings such as `"https://..."`.
+- Such a report is a note about a route that was converted. It must not read like a route
+  that was lost.
+- A comment that is an instruction for a tool, such as `// @ts-ignore` or
+  `// eslint-disable-next-line`, says nothing about the C# code. Leave it out of both.
+
 ## Report unsupported patterns
 
 ```ts

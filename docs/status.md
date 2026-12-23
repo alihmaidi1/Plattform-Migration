@@ -43,14 +43,18 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - When the reader of the output closes it early, such as `| head`, the command can end with a
   stack trace, although the files are written.
 - Pull requests are tested on Linux only, not on Windows.
+- Comments of a converted route are neither copied nor reported (D-015).
+- An array of plain values is written on one line, however long it is.
+- No test covers line endings, a byte order mark or the layout of the generated code.
 
 ## In progress
 
-- The known gaps above, in one pull request after the `cli-behavior` skill is merged.
+- The known gaps above, after the skills are merged: first those of the command and
+  Windows, then the three about comments, long lines and layout.
 
 ## Next
 
-1. Learn from the open source projects that Ali names, so far ESLint, pnpm and oclif. See
+1. Learn from the open source projects that Ali names, so far ESLint, pnpm, oclif and Prettier. See
    [the lessons](open-source-lessons.md).
 2. Write the `release-check` skill, go through it, and release V0.1.
 

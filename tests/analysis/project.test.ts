@@ -153,6 +153,13 @@ describe("the version of Express", () => {
     },
   );
 
+  it("names the supported versions", () => {
+    const { diagnostics } = analyzeWith(`{ "dependencies": { "express": "3.21.2" } }`);
+    expect(diagnostics.map(({ message }) => message)).toContain(
+      "Only Express 4 and 5 are supported, so no route of the project is converted.",
+    );
+  });
+
   it.each(["4.21.0", "^4", "~5.1", "5.x", "^5.0.0-beta.1", "3 || 4", ">=3", "*", "latest"])(
     "converts for %s",
     (version) => {

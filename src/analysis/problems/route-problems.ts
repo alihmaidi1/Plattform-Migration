@@ -100,11 +100,11 @@ export function reportHandlerBody(handler: ts.Node): Problem {
   );
 }
 
-export function reportResponseStatus(status: ts.Node): Problem {
+export function reportResponseStatus(status: ts.Node, lowest: number, highest: number): Problem {
   return problemAt(
     status,
     "unsupported-response-status",
-    "The response status is not a literal from 200 to 599 that allows a body.",
+    `The response status is not a literal from ${String(lowest)} to ${String(highest)} that allows a body.`,
   );
 }
 

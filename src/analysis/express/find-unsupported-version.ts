@@ -1,7 +1,7 @@
 import ts from "typescript";
 
 /** The versions whose answers were compared with ASP.NET Core. */
-const SUPPORTED_MAJORS = [4, 5];
+export const SUPPORTED_MAJORS: readonly number[] = [4, 5];
 const DEPENDENCY_LISTS = [
   "dependencies",
   "devDependencies",

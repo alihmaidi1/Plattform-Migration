@@ -7,7 +7,7 @@ const DEEPEST_LEVEL = 31;
 export function findTargetProblem(route: RouteModel): Diagnostic | undefined {
   const { body } = route.response;
   if (route.path.startsWith("/~")) return reportTildePath(route);
-  if (measureDepth(body) > DEEPEST_LEVEL) return reportDeepNesting(route);
+  if (measureDepth(body) > DEEPEST_LEVEL) return reportDeepNesting(route, DEEPEST_LEVEL);
   if (hasBrokenText(body)) return reportBrokenText(route);
   return;
 }

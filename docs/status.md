@@ -44,13 +44,6 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - `spec-reviewer` is a read-only agent that compares a change with the
   specification and with the readability rules in `clean-code` (D-008).
 
-## Known gaps
-
-- Some facts are written twice: the indent of `Action.cs`, and limits that messages repeat.
-
-## In progress
-
-- The known gap above, in the next pull request.
 ## In progress
 
 - Nothing.

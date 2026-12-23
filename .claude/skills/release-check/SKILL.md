@@ -55,7 +55,7 @@ it before Ali agrees to publish.
   `npm version <version> --no-git-tag-version`, which also updates the lockfile.
 - **`CHANGELOG.md`:** a new entry at the top, with the date of publishing.
 - **`README.md`, `docs/status.md`:** as in `project-docs`.
-- **D-007:** add what is due before the next release starts.
+- **"Skills still due" in `docs/status.md`:** add what is due before the next release starts.
 
 ### The changelog entry
 
@@ -84,4 +84,4 @@ pull request.
 4. Send Ali the link.
 
 Never move or delete a published tag. A mistake is fixed with a new version, such as `0.1.1`.
-Nothing is published to npm (D-019).
+Nothing is published to npm before V0.6 is released. Then follow `docs/publishing-plan.md` (D-022).

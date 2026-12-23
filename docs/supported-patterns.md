@@ -21,17 +21,22 @@ route or behind it are not, and the report lists their file and line (D-015).
 
 ## Reported as unsupported
 
-"Not planned" means that no release in the specification names the pattern.
+The planned release is the first one that supports some documented forms of the pattern, not
+every form. "Not planned" means that no release in the specification names it.
 
 | Source pattern | Diagnostic code | Planned release |
 | --- | --- | --- |
-| `app.post`, `put`, `patch` and `delete` | `unsupported-http-method` | V0.2 |
+| `app.post`, `put` and `delete` | `unsupported-http-method` | V0.2 |
+| `app.patch` | `unsupported-http-method` | Not planned |
 | Route parameters | `unsupported-route-path` | V0.2 |
 | Pattern characters, regular expressions and computed paths | `unsupported-route-path` | Not planned |
-| Named handlers, several handlers, or a handler that does anything else | `unsupported-route-handler` | Not planned |
-| A body that is not a literal, such as `Date.now()` | `unsupported-response-body` | Not planned |
+| A handler that does more than send a response, such as reading a list in memory | `unsupported-route-handler` | V0.2 |
+| Named handlers | `unsupported-route-handler` | V0.5 |
+| Several handlers | `unsupported-route-handler` | V1.6 |
+| A body that is not a literal, such as a stored record or `Date.now()` | `unsupported-response-body` | V0.2 for stored records |
 | A computed status, or one without a body (204, 205, 304) | `unsupported-response-status` | Not planned |
-| `app.use(...)` | `unsupported-middleware` | V1.6 |
+| `app.use(express.json())` | `unsupported-middleware` | V0.2 (D-021) |
+| Any other `app.use(...)` | `unsupported-middleware` | V1.6 |
 | Other calls, such as `app.all`, `app.route` and `app.set` | `unsupported-app-call` | Not planned |
 | A route in a function, condition, chain or another file | `unsupported-route-registration` | Not planned |
 | A supported route that earlier unsupported code may affect | `affected-route` | Not planned |
@@ -71,7 +76,7 @@ that file, directly or through others, or loads a file with a computed name.
 - `app.set(...)` and similar settings are reported, but not their effect on routes, such
   as `json replacer` or `case sensitive routing`.
 - Harmless middleware, such as `express.json()`, stops the conversion of later routes
-  like any other middleware.
+  like any other middleware. V0.2 changes this for `express.json()` (D-021).
 - Path aliases are read only from `tsconfig.json` in the root of the source folder and
   the files it extends. An app imported through an alias from anywhere else, such as a
   second configuration file or a base configuration in a package that is not installed,
@@ -84,7 +89,7 @@ that file, directly or through others, or loads a file with a computed name.
   through a function other than `require` and `import`, is not recognized either.
 - When the app is created in an unsupported way or in a JavaScript file, only that file
   is reported. Routes that other files add to the app are not reported one by one.
-- Comments that belong to no converted route, such as a licence at the top of a file a
+- Comments that belong to no converted route, such as a licence at the top of a file, a
   comment above an empty line, or one between two statements on the same line, are neither copied nor reported.
 - Comments for tools, such as `// @ts-ignore`, are left out without a report.
 - The version of Express is read only from the `package.json` in the root of the source

@@ -79,7 +79,8 @@ tested.
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
 | [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD | Not started |
 
-[Status](docs/status.md) says what comes next.
+[Status](docs/status.md) says what comes next. A version that developers can install from npm is
+[planned](docs/publishing-plan.md) as a trial after V0.6, and officially with V1.0.
 
 ## Development
 

@@ -119,11 +119,15 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 - If nothing is left of a name or it starts with a digit, put `App` in front of a
   project name and `Route` in front of a controller name: `/2fa` gives
   `Route2faController`.
+- Put `App` in front of a project name that the templates use, such as `Program` or
+  `WebApplication`, and of `System`. The project does not build or start otherwise. A new
+  type in a template may need an entry in `name-project.ts`.
 - Routes with the same controller name share one controller. Compare without case,
   because Windows cannot hold both `FooBarController.cs` and `FoobarController.cs`. The
   first spelling wins.
 - If an action name is taken, add the next free number: `Get`, `Get2`. Treat `GetType`
-  and `GetHashCode` as taken, because every C# object has them.
+  and `GetHashCode` as taken, because every C# object has them, and the name of the
+  controller itself: `/get/controller` gives `GetController2`.
 - Keep the actions in the order of the routes, and sort the files by path.
 
 ## JSON values in C#

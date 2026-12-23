@@ -59,13 +59,14 @@ When you start or finish a slice or release, add what is due without asking.
 | `npm run typecheck` | Checks types in `src/` and `tests/` |
 | `npm run lint` | Runs ESLint, the module boundary check and the format check |
 | `npm run format` | Formats code with Prettier |
-| `npm test` | Runs all tests |
+| `npm test` | Runs all tests that do not need .NET |
+| `npm run test:e2e` | Converts, builds and compares with Express; needs .NET 10 |
 | `npx vitest run <file>` | Runs one test file |
 | `npm run build` | Compiles `src/` to `dist/` |
 | `node dist/cli/index.js` | Runs the built `migration` command |
 
-Run `npm run typecheck`, `npm run lint` and `npm test` yourself before you
-commit. GitHub runs them for every pull request.
+Run `npm run typecheck`, `npm run lint` and `npm test` yourself before you commit,
+and `npm run test:e2e` when `src/`, `templates/` or `fixtures/` changed. GitHub runs them for every pull request.
 
 `.claude/settings.json` works only when Claude Code is started in this
 repository. There, a hook also runs the type check and the tests after each Edit

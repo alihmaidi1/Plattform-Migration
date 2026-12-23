@@ -1,4 +1,4 @@
-import type { Diagnostic, RouteModel } from "../models/index.js";
+import { compareSources, type Diagnostic, type RouteModel } from "../models/index.js";
 import type { Problem } from "./problems/index.js";
 import { locate } from "./project/index.js";
 import type { FoundRoute } from "./routes/index.js";
@@ -25,11 +25,6 @@ export function buildReport(
         message,
         source: locate(file, position, root),
       }))
-      .sort(compareSource),
+      .sort((a, b) => compareSources(a.source, b.source)),
   };
-}
-
-function compareSource({ source: a }: Diagnostic, { source: b }: Diagnostic): number {
-  if (a.file !== b.file) return a.file < b.file ? -1 : 1;
-  return a.line - b.line;
 }

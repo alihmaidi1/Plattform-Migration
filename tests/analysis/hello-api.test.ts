@@ -1,21 +1,13 @@
-import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { analyzeProject } from "../../src/analysis/index.js";
+import { hashFiles } from "../hash-files.js";
 
 const fixture = "fixtures/hello-api";
 
 function readExpected(name: string): unknown {
   return JSON.parse(readFileSync(join(fixture, "expected", name), "utf8"));
-}
-
-function hashFiles(folder: string) {
-  return readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
-    .sort()
-    .map((path) => [path, createHash("sha256").update(readFileSync(path)).digest("hex")]);
 }
 
 describe("hello-api", () => {

@@ -32,6 +32,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the generated projects and compare them with Express
+        run: npm run test:e2e
       - run: npm run build
       - name: Run the built command
-        run: node dist/cli/index.js --version
+        run: |
+          node dist/cli/index.js --version
+          node dist/cli/index.js convert fixtures/hello-api "$RUNNER_TEMP/hello-output"

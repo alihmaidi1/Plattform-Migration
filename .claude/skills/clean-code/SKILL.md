@@ -57,8 +57,7 @@ Right: read-path.ts, find-usages.ts, locate.ts
 
 Analysis and generation do not print, write, end the process, change their
 arguments or keep state between calls. Only `src/cli/` writes to the disk, and only
-`src/cli/` and `src/analysis/project/` read from it. The slice that adds
-`src/generation/` names the one folder there that reads the templates.
+`src/cli/`, `src/analysis/project/` and `src/generation/templates/` read from it.
 
 ```ts
 // Wrong: a test needs a disk, and the CLI cannot look for conflicts first.

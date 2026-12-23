@@ -44,6 +44,19 @@ use `problems/`, and `routes/` may use both. `imports/` uses `express/` and
 `project/`, and `interference/` may use all of them. Add a folder when a part has several
 files of its own, not for a single file.
 
+### Folders inside `src/generation/`
+
+```
+src/generation/
+  index.ts             the door: generateProject
+  generate-project.ts  the main function
+  controllers/         groups routes and writes each controller
+  names/               project, controller and action names
+  csharp/              C# strings and values
+  templates/           reads and fills the files of templates/aspnet/
+  problems/            what ASP.NET Core cannot repeat, and its messages
+```
+
 ### Every folder has one door (rule 3)
 
 Import a folder only through its `index.ts`, which exports what others need and
@@ -71,9 +84,8 @@ Check these rules on every change:
   `process.exit`. Other modules return values.
 - Only `src/generation/` knows C#, .NET or ASP.NET names, and it knows nothing of
   Express (rule 4).
-- Only `src/cli/` writes to the disk. Only `src/cli/` and `src/analysis/project/`
-  read from it (rule 5). The slice that adds `src/generation/` names the one folder
-  there that reads the templates, and allows it in `.dependency-cruiser.js`.
+- Only `src/cli/` writes to the disk. Only `src/cli/`, `src/analysis/project/` and
+  `src/generation/templates/` read from it (rule 5).
 
 ```ts
 // Wrong, in src/analysis/: the analysis decides a C# name.

@@ -3,8 +3,30 @@
 The goal is a command line tool that reads an Express.js + TypeScript project and
 generates an ASP.NET Core + C# project with the same observable behavior.
 
-**Today it cannot convert a project yet.** The engine can read simple routes from an
-Express project. Generating C# is the next stage.
+**Today it converts GET routes that send fixed JSON.** It reports everything else with its
+file and line, and leaves it out of the new project.
+
+## Try it
+
+You need [Node.js](https://nodejs.org) 22.13 or later and the
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The commands are the same
+in PowerShell on Windows and in a terminal on macOS and Linux.
+
+```
+git clone https://github.com/alihmaidi1/Plattform-Migration.git
+cd Plattform-Migration
+npm ci
+npm run build
+node dist/cli/index.js convert fixtures/hello-api ../hello-output
+dotnet run --project ../hello-output --urls http://localhost:5000
+```
+
+Then open <http://localhost:5000/hello>. The C# code is in `../hello-output/Controllers`.
+To convert your own project, use its folder instead of `fixtures/hello-api`.
+
+- The source folder is only read.
+- If a file with the same name is already in the output folder, nothing is written.
+- If no route can be converted, nothing is written and the exit code is 1.
 
 ## Example
 
@@ -16,13 +38,20 @@ app.get("/maintenance", (_req, res) => {
 });
 ```
 
-the engine reads:
+the tool writes:
 
-| Part | Value |
-| --- | --- |
-| Path | `/maintenance` |
-| Status | `503` |
-| JSON | `{ "available": false, "retryAfterSeconds": 30 }` |
+```csharp
+// Source: src/app.ts:10
+[HttpGet("/maintenance")]
+public IActionResult Get()
+{
+    return StatusCode(503, new
+    {
+        available = false,
+        retryAfterSeconds = 30,
+    });
+}
+```
 
 It reports what it cannot convert, such as a POST route or a computed response,
 with the file and line. It also reports a file that loads the app with
@@ -33,12 +62,13 @@ limitations.
 
 ## Progress
 
-The current release is [V0.1](docs/spec/releases/v0.1.md), built in two stages:
+The current release is [V0.1](docs/spec/releases/v0.1.md), built in three stages:
 
 | Stage | State |
 | --- | --- |
-| Read direct GET routes with a static JSON response | Done, but no command runs it yet |
-| Add `migration convert` and generate the ASP.NET Core project | Not started |
+| Read direct GET routes with a static JSON response | Done |
+| Add `migration convert` and generate the ASP.NET Core project | Done |
+| Check the release and publish V0.1 | Not started |
 
 [Status](docs/status.md) says what comes next.
 
@@ -51,9 +81,10 @@ Requires Node.js 22.13 or later for development.
 | `npm ci` | Installs the dependencies; run it first |
 | `npm run typecheck` | Checks the types |
 | `npm run lint` | Checks the code rules, folder imports and formatting |
-| `npm test` | Runs all tests |
+| `npm test` | Runs all tests that do not need .NET |
+| `npm run test:e2e` | Builds the generated projects and compares their answers with Express; needs .NET 10 |
 | `npm run build` | Compiles the tool to `dist/` |
-| `node dist/cli/index.js --help` | Runs the built tool, which only shows its help and version for now |
+| `node dist/cli/index.js --help` | Runs the built tool |
 
 ## Code organization
 
@@ -61,8 +92,10 @@ Requires Node.js 22.13 or later for development.
 | --- | --- |
 | `src/cli/` | Receives the user's command |
 | `src/analysis/` | Reads the Express project |
+| `src/generation/` | Writes the C# code |
 | `src/models/` | Holds the data that the parts share |
+| `templates/aspnet/` | Holds the C# files with places to fill in |
 
-The C# generation gets its own folder, `src/generation/`, in the next stage. The
-[`aspnet-generation`](.claude/skills/aspnet-generation/SKILL.md) skill shows the project
-that it will write. The code follows ten [readability rules](.claude/skills/clean-code/SKILL.md).
+The
+[`aspnet-generation`](.claude/skills/aspnet-generation/SKILL.md) skill describes the
+generated project. The code follows ten [readability rules](.claude/skills/clean-code/SKILL.md).

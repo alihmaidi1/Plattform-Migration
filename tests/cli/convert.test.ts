@@ -1,0 +1,149 @@
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { hashFiles } from "../hash-files.js";
+import { run } from "./run.js";
+
+const fixture = "fixtures/hello-api";
+let folder = "";
+let output = "";
+
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), "migration-convert-"));
+  output = join(folder, "output");
+});
+afterEach(() => {
+  rmSync(folder, { recursive: true });
+});
+
+function writeSource(app: string): string {
+  const source = join(folder, "source");
+  mkdirSync(source);
+  writeFileSync(join(source, "app.ts"), app);
+  return source;
+}
+
+function readFiles(path: string) {
+  return readdirSync(path, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"));
+}
+
+describe("migration convert", () => {
+  it("writes the project and reports every route", async () => {
+    const before = hashFiles(fixture);
+    const { exitCode, stdout, stderr } = await run("convert", fixture, output);
+    expect({ exitCode, stderr }).toEqual({ exitCode: 0, stderr: "" });
+    expect(readdirSync(output, { recursive: true }).map(String).sort()).toEqual([
+      "Controllers",
+      join("Controllers", "HelloController.cs"),
+      join("Controllers", "MaintenanceController.cs"),
+      "HelloApi.csproj",
+      "Program.cs",
+    ]);
+    expect(stdout).toContain("GET /hello  (src/app.ts:6)");
+    const expected = JSON.parse(readFileSync(join(fixture, "expected/report.json"), "utf8")) as {
+      code: string;
+      message: string;
+      source: { file: string; line: number };
+    }[];
+    for (const { code, message, source } of expected) {
+      expect(stdout).toContain(`${source.file}:${String(source.line)}  ${code}\n    ${message}`);
+    }
+    expect(hashFiles(fixture)).toEqual(before);
+  });
+
+  it("gives the same files every time", async () => {
+    await run("convert", fixture, output);
+    await run("convert", fixture, join(folder, "second"));
+    expect(readFiles(join(folder, "second"))).toEqual(readFiles(output));
+  });
+
+  it("writes nothing when a file already exists", async () => {
+    mkdirSync(output);
+    writeFileSync(join(output, "Program.cs"), "mine");
+    const { exitCode, stderr } = await run("convert", fixture, output);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain("already exist");
+    expect(readdirSync(output)).toEqual(["Program.cs"]);
+    expect(readFiles(output)).toEqual(["mine"]);
+  });
+
+  it("writes nothing when a file has the name of a folder", async () => {
+    mkdirSync(output);
+    writeFileSync(join(output, "Controllers"), "mine");
+    const { exitCode, stderr } = await run("convert", fixture, output);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain("Nothing was written");
+    expect(readdirSync(output)).toEqual(["Controllers"]);
+  });
+
+  it("keeps other files in the output folder", async () => {
+    mkdirSync(output);
+    writeFileSync(join(output, "notes.txt"), "mine");
+    expect((await run("convert", fixture, output)).exitCode).toBe(0);
+    expect(readFileSync(join(output, "notes.txt"), "utf8")).toBe("mine");
+  });
+
+  it("stops when the source folder does not exist", async () => {
+    const { exitCode, stderr } = await run("convert", join(folder, "missing"), output);
+    expect(exitCode).toBe(1);
+    expect(stderr).toMatch(/^error: The source folder does not exist: .*missing\n$/);
+  });
+
+  it("stops when the output is a file", async () => {
+    writeFileSync(output, "mine");
+    const { exitCode, stderr } = await run("convert", fixture, output);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain("not a folder");
+  });
+
+  it("explains that a folder has no Express routes", async () => {
+    const { exitCode, stdout, stderr } = await run("convert", writeSource("let a = 1;"), output);
+    expect({ exitCode, stdout }).toEqual({ exitCode: 1, stdout: "" });
+    expect(stderr).toContain("No Express routes were found");
+    expect(readdirSync(folder)).toEqual(["source"]);
+  });
+
+  it("reports the problems but writes nothing when no route can be converted", async () => {
+    const source = writeSource(
+      `import express from "express";\nconst app = express();\napp.get("/~a", (req, res) => res.json(1));\napp.post("/a", f);`,
+    );
+    const { exitCode, stdout, stderr } = await run("convert", source, output);
+    expect(exitCode).toBe(1);
+    expect(stdout).toMatch(/app\.ts:3 {2}unsupported-by-target[^]*app\.ts:4 {2}unsupported-http/);
+    expect(stderr).toContain("nothing was written");
+    expect(readdirSync(folder)).toEqual(["source"]);
+  });
+
+  describe("never writes to the source", () => {
+    const app = `import express from "express";\nconst app = express();\napp.get("/a", (req, res) => res.json(1));`;
+
+    it.each([
+      ["the source itself", "source"],
+      ["a folder inside it", "source/new/output"],
+      ["the folder around it", "."],
+      ["a link to it", "link/output"],
+      ["a folder whose Controllers is a link to it", "linked"],
+    ])("when the output is %s", async (_name, path) => {
+      const source = writeSource(app);
+      symlinkSync(source, join(folder, "link"), "junction");
+      mkdirSync(join(folder, "linked"));
+      symlinkSync(source, join(folder, "linked/Controllers"), "junction");
+      const { exitCode, stderr } = await run("convert", source, join(folder, path));
+      expect(exitCode).toBe(1);
+      expect(stderr).toContain("must not contain each other");
+      expect(readdirSync(source)).toEqual(["app.ts"]);
+      expect(readdirSync(join(folder, "linked"))).toEqual(["Controllers"]);
+    });
+  });
+});

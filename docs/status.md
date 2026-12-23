@@ -85,7 +85,6 @@ Add each one at its time, without asking (D-007, D-013):
 
 ## Open questions
 
-- The order of the releases (D-025) and its
-  [conflicts](roadmap.md#conflicts-that-need-a-decision), waiting for Ali.
+- The order of the releases (D-025), waiting for Ali.
 - The public repository has no licence, so others may not use or change the code. Ali chooses one
   before the trial version on npm at the latest (D-022).

@@ -34,7 +34,8 @@ reported with its file and line.
 | V2.0 | A second source framework, such as NestJS | Nothing |
 
 A trial version comes to npm after V0.6 and the official one with V1.0. See the
-[plan](publishing-plan.md) (D-022).
+[plan](publishing-plan.md) (D-022). Until V0.8, a library such as `cors` in `app.use(cors())` stops the
+conversion of every later route (D-011).
 
 ## Slices of V0.2
 
@@ -53,12 +54,6 @@ Each one is a pull request that ends with a comparison with Express:
 
 A DTO describes the values that a request normally holds. It must not reject what Express accepts
 (D-023).
-
-## Conflicts that need a decision
-
-- **The trial version comes after V0.6, but rules for libraries in V0.8.** Until then `app.use(cors())`
-  is not supported, and every later route is left out (D-011). Many real projects would give nothing.
-  Proposal: publish the trial version after V0.8. This would change D-022.
 
 ## In no release
 

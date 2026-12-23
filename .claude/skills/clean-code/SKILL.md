@@ -19,7 +19,7 @@ explains rules 3 and 4.
 | 2 | The file name says what the file does | Review |
 | 3 | A folder has one door, its `index.ts` | `npm run lint` |
 | 4 | Reading knows no C#, generation knows no Express; they meet in `models` | `npm run lint` for imports, review for names |
-| 5 | The disk is used in fixed places; other functions take data and return a result | `npm run lint` |
+| 5 | The disk is used in fixed places; other functions take data and return a result | `npm run lint` for the disk, review for changed arguments and kept state |
 | 6 | A main function reads as a list of steps | Review |
 | 7 | A function searches, decides or reports, not several of these | Review |
 | 8 | Success and failure have one shape, `Result` | Review |
@@ -57,7 +57,8 @@ Right: read-path.ts, find-usages.ts, locate.ts
 
 Analysis and generation do not print, write, end the process, change their
 arguments or keep state between calls. Only `src/cli/` writes to the disk, and only
-`src/cli/` and `src/analysis/project/` read from it.
+`src/cli/` and `src/analysis/project/` read from it. The slice that adds
+`src/generation/` names the one folder there that reads the templates.
 
 ```ts
 // Wrong: a test needs a disk, and the CLI cannot look for conflicts first.
@@ -93,7 +94,7 @@ export function analyzeProject(folder: string): ProjectAnalysis {
 export function analyzeProject(folder: string): ProjectAnalysis {
   const project = loadProject(folder);
   const scan = scanFiles(project);
-  const { routes, problems } = readRoutes(scan, project.checker);
+  const { routes, problems } = collectRoutes(scan, project.checker);
   return buildReport(routes, [...scan.problems, ...problems], project.root);
 }
 ```
@@ -107,7 +108,7 @@ unindented.
 - **Decide** looks at one thing and says what it is.
 - **Report** turns that answer into a problem for the user.
 
-A function that puts these together, such as `readRoute`, only calls them.
+A function that puts these together, such as `scanFiles`, only calls them.
 
 ```ts
 // Wrong: walks the tree, decides and writes the message in one place.
@@ -139,14 +140,16 @@ function readPath(node: ts.Expression): string | undefined {
 
 // Right: every call ends as a value or as a problem.
 function readPath(node: ts.Expression): Result<string> {
-  if (!ts.isStringLiteralLike(node)) return failure(reportComputedPath(node));
+  if (!ts.isStringLiteralLike(node)) return failure(reportPathNotLiteral(node));
   return success(node.text);
 }
 ```
 
 - `undefined` has one meaning: a search found nothing, and that is fine. The caller
   then decides whether it is a problem.
-- Do not add a second result type, such as `{ ok: false; node }`.
+- Do not add a second result type, such as `{ ok: false; node }`. Only the analysis
+  needs `Result` today, so it lives in `src/analysis/problems/`. When generation
+  needs it too, move the shape to `src/models/` instead of writing another one.
 - Never write an empty `catch`, and never return `null` or a default value to hide
   a case that is not handled.
 
@@ -157,6 +160,7 @@ The first word of a function tells what it returns:
 | Name | Returns |
 | --- | --- |
 | `read...` | A `Result` |
+| `collect...` | Everything that worked, and a list of problems for the rest |
 | `find...` | What was found, or `undefined` or an empty list |
 | `classify...` | One of several kinds, or `undefined` |
 | `is...`, `has...`, other statements such as `loadsExpress` | `boolean` |
@@ -169,8 +173,10 @@ Use the words of the specification: route, handler, diagnostic, fixture. A
 `Problem` is what the analysis cannot convert. It becomes a `Diagnostic`, with a file
 and line, only in the final report.
 
-Every message is written in `src/analysis/problems/`, so the logic stays readable
-and the wording stays consistent.
+Every message of the analysis is written in `src/analysis/problems/`, so the logic
+stays readable and the wording stays consistent. Another module that reports problems
+gets its own `problems/`. Only the message of an exception that stops the run stays
+next to its `throw`.
 
 ```ts
 // Wrong: the message hides the decision.

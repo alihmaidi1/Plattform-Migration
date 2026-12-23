@@ -50,10 +50,11 @@ nothing else. Files in the same folder import each other directly.
 import { readPath } from "./routes/read-path.js";
 
 // Right
-import { readRoutes } from "./routes/index.js";
+import { collectRoutes } from "./routes/index.js";
 ```
 
-Tests follow the same rule. The one exception is `src/cli/`: its `index.ts` starts
+A folder inside another one is private to it: `src/cli/` and the tests import
+`src/analysis/index.ts`, never `src/analysis/routes/index.ts`. The one exception is `src/cli/`: its `index.ts` starts
 the program, so tests import `src/cli/program.ts`.
 
 Check these rules on every change:
@@ -67,7 +68,8 @@ Check these rules on every change:
 - Only `src/generation/` knows C#, .NET or ASP.NET names, and it knows nothing of
   Express (rule 4).
 - Only `src/cli/` writes to the disk. Only `src/cli/` and `src/analysis/project/`
-  read from it (rule 5).
+  read from it (rule 5). The slice that adds `src/generation/` names the one folder
+  there that reads the templates, and allows it in `.dependency-cruiser.js`.
 
 ```ts
 // Wrong, in src/analysis/: the analysis decides a C# name.
@@ -86,8 +88,6 @@ A model describes what an endpoint does, not how Express or ASP.NET says it.
 export type JsonValue =
   | null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
-export interface SourceLocation { file: string; line: number }
-
 export interface RouteModel {
   method: "GET";
   path: string;
@@ -95,11 +95,15 @@ export interface RouteModel {
   source: SourceLocation;
 }
 
+// src/models/diagnostic.ts
 export interface Diagnostic {
-  code: string;
+  code: DiagnosticCode;
   message: string;
   source: SourceLocation;
 }
+
+// src/models/source-location.ts
+export interface SourceLocation { file: string; line: number }
 ```
 
 Before adding a field, ask whether a different source framework could fill it

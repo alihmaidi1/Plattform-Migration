@@ -45,12 +45,14 @@ read? Go through the rules that no tool checks:
 - **1, 2:** does each file hold one step, and does its name say which?
 - **4:** does a name or value in `src/analysis/` or `src/models/` belong to C#, or
   one in `src/generation/` to Express?
+- **5:** does a function change its arguments, or keep state between calls?
 - **6:** does the main function read as steps, without loops or details of its own?
 - **7:** does a function search, decide and report at once?
 - **8:** is there a failure that is not a `Result`, or an `undefined` that hides an
   unsupported pattern?
 - **9:** do two words mean the same thing, does a function return something other
-  than its first word promises, or is a message written outside `problems/`?
+  than its first word promises, or is a
+  message written outside `problems/`?
 - **10:** is there a layer, interface or option with only one real use?
 
 Name the rule, the line and a concrete better name or split. "Could be cleaner" is

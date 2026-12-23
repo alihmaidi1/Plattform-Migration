@@ -109,8 +109,8 @@
   folder per feature and a file per step, as the model.
 - Decision: Follow the ten rules in the `clean-code` skill. Split `src/analysis/`
   into `project`, `express`, `routes` and `problems`, as described in
-  `engine-architecture`. Tools check rules 3, 4 and 5, and `spec-reviewer` checks the
-  others.
+  `engine-architecture`. Tools check the imports and the disk access of rules 3, 4
+  and 5, and `spec-reviewer` checks the rest.
 - Reason: Size and complexity limits do not measure whether code is easy to
   understand. A separate skill was rejected because its rules would overlap with the
   two that exist. MediatR, endpoints and an interface per service were not taken

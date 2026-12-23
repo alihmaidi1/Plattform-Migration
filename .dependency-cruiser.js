@@ -30,11 +30,30 @@ export default {
       to: { path: "^src/", pathNot: ["^$1/[^/]+$", "/index\\.ts$"] },
     },
     {
+      name: "inner-folders-are-private",
+      comment: "Another module uses src/analysis/index.ts, not src/analysis/routes/index.ts.",
+      severity: "error",
+      from: { path: "^src/([^/]+)/" },
+      to: { path: "^src/[^/]+/.+/", pathNot: "^src/$1/" },
+    },
+    {
+      name: "analysis-base-folders-stand-alone",
+      severity: "error",
+      from: { path: "^src/analysis/(problems|project)/" },
+      to: { path: "^src/analysis/", pathNot: "^src/analysis/$1/" },
+    },
+    {
+      name: "express-uses-only-problems",
+      severity: "error",
+      from: { path: "^src/analysis/express/" },
+      to: { path: "^src/analysis/", pathNot: "^src/analysis/(express|problems)/" },
+    },
+    {
       name: "tests-use-the-door",
       comment: "src/cli/index.ts starts the program, so tests import program.ts instead.",
       severity: "error",
       from: { path: "^tests/" },
-      to: { path: "^src/", pathNot: ["/index\\.ts$", "^src/cli/program\\.ts$"] },
+      to: { path: "^src/", pathNot: ["^src/(?!cli/)[^/]+/index\\.ts$", "^src/cli/program\\.ts$"] },
     },
     {
       name: "disk-only-in-cli-and-project",

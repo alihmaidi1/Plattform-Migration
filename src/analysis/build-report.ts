@@ -1,4 +1,4 @@
-import { compareSources, type Diagnostic, type RouteModel } from "../models/index.js";
+import { type Diagnostic, type RouteModel, sortBySource } from "../models/index.js";
 import { findLostComments, findCommentsAbove } from "./comments/index.js";
 import type { Problem } from "./problems/index.js";
 import { locate } from "./project/index.js";
@@ -17,14 +17,12 @@ export function buildReport(
 ): ProjectAnalysis {
   return {
     routes: routes.map((route) => buildRoute(route, root)),
-    diagnostics: problems
-      .map(({ code, message, file, position }) => ({
-        code,
-        message,
-        source: locate(file, position, root),
-      }))
-      .sort((a, b) => compareSources(a.source, b.source)),
+    diagnostics: sortBySource(problems.map((problem) => buildDiagnostic(problem, root))),
   };
+}
+
+function buildDiagnostic({ code, message, file, position }: Problem, root: string): Diagnostic {
+  return { code, message, source: locate(file, position, root) };
 }
 
 function buildRoute({ route, call, statement }: FoundRoute, root: string): RouteModel {

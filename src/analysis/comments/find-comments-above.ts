@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { withoutToolComments } from "./find-comments-at.js";
+import { withoutToolComments } from "./without-tool-comments.js";
 
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
 

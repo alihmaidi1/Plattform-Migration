@@ -103,6 +103,7 @@ Requires Node.js 22.13 or later for development.
 | `src/models/` | Holds the data that the parts share |
 | `templates/aspnet/` | Holds the C# files with places to fill in |
 
-The
+The [`engine-architecture`](.claude/skills/engine-architecture/SKILL.md) skill shows the folders
+inside each part. The
 [`aspnet-generation`](.claude/skills/aspnet-generation/SKILL.md) skill describes the
 generated project. The code follows ten [readability rules](.claude/skills/clean-code/SKILL.md).

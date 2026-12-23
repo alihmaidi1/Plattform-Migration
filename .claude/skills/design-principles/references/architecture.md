@@ -116,7 +116,7 @@ export async function runSaga(steps: readonly Step[]): Promise<void> {
 }
 ```
 
-`src/cli/write-files.ts` needs the same idea on a small scale: files that were written are
+`src/cli/files/write-files.ts` needs the same idea on a small scale: files that were written are
 removed when a later one fails (`cli-behavior`).
 
 ### Strangler Fig and this tool

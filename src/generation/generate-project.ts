@@ -1,7 +1,7 @@
 import type { Diagnostic, GeneratedFile, RouteModel } from "../models/index.js";
 import { groupRoutes, writeController } from "./controllers/index.js";
 import { nameProject } from "./names/index.js";
-import { findTargetProblem } from "./problems/index.js";
+import { collectRepeatableRoutes } from "./problems/index.js";
 import { readTemplate } from "./templates/index.js";
 
 export interface GeneratedProject {
@@ -17,8 +17,8 @@ export function generateProject(
   sourceName: string,
   allRoutes: readonly RouteModel[],
 ): GeneratedProject {
+  const { routes, diagnostics } = collectRepeatableRoutes(allRoutes);
   const project = nameProject(sourceName);
-  const routes = allRoutes.filter((route) => !findTargetProblem(route));
   const controllers = groupRoutes(routes).map((group) => writeController(project, group));
   const files = [
     { path: `${project}.csproj`, content: readTemplate("Project.csproj") },
@@ -28,6 +28,6 @@ export function generateProject(
   return {
     files: files.sort((a, b) => (a.path < b.path ? -1 : 1)),
     routes,
-    diagnostics: allRoutes.flatMap((route) => findTargetProblem(route) ?? []),
+    diagnostics,
   };
 }

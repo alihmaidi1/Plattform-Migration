@@ -270,7 +270,7 @@ export function convertable(files: { apps: number; routes: string[] }[]): string
 }
 ```
 
-- **Here:** `scanFiles`, then `collectRoutes`. Compilers work in the same way.
+- **Here:** `scanProject`, then `collectRoutes`. Compilers work in the same way.
 - **Not when:** each item can be decided alone.
 
 ## Retry

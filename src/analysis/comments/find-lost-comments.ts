@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { findCommentsAt, withoutToolComments } from "./find-comments-at.js";
+import { withoutToolComments } from "./without-tool-comments.js";
 
 /** The positions of the comments inside a route, and of those behind it on the same line. */
 export function findLostComments(call: ts.CallExpression, statement: ts.Statement): number[] {
@@ -10,7 +10,16 @@ export function findLostComments(call: ts.CallExpression, statement: ts.Statemen
   // In a chain, the end of the statement belongs to another call.
   const ends = new Set([call.end, call.parent === statement ? statement.end : call.end]);
   const behind = [...ends].flatMap((end) => ts.getTrailingCommentRanges(text, end) ?? []);
-  return [...inside, ...withoutToolComments(text, behind)].map(({ pos }) => pos);
+  return withoutToolComments(text, [...inside, ...behind]).map(({ pos }) => pos);
+}
+
+/** The comments between a position and the next code. */
+function findCommentsAt(text: string, position: number): ts.CommentRange[] {
+  // The compiler gives those on the same line and those on later lines separately.
+  return [
+    ...(ts.getTrailingCommentRanges(text, position) ?? []),
+    ...(ts.getLeadingCommentRanges(text, position) ?? []),
+  ];
 }
 
 /** Every word and sign of the code. Each one starts where the one before it ends. */

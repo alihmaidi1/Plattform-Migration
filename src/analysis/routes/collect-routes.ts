@@ -19,11 +19,16 @@ interface ScannedApp {
   unsupportedVersion: ts.Node | undefined;
 }
 
+type ReportRoute = (route: ts.Node) => Problem;
+
 /** Turns every call on the app into either a route or a problem. */
-export function collectRoutes(
-  { appCalls, appCount, unsupportedVersion }: ScannedApp,
-  checker: ts.TypeChecker,
-): CollectedRoutes {
+export function collectRoutes(app: ScannedApp, checker: ts.TypeChecker): CollectedRoutes {
+  const found = readRoutes(app.appCalls, checker);
+  const report = findProjectReport(app);
+  return report ? rejectRoutes(found, report) : found;
+}
+
+function readRoutes(appCalls: readonly AppCall[], checker: ts.TypeChecker): CollectedRoutes {
   const duplicateCalls = findDuplicateCalls(appCalls);
   const routes: FoundRoute[] = [];
   const problems: Problem[] = [];
@@ -32,19 +37,16 @@ export function collectRoutes(
     if (route.ok) routes.push(route.value);
     else problems.push(route.problem);
   }
-  if (unsupportedVersion)
-    return rejectRoutes({ routes, problems }, reportRouteOnUnsupportedVersion);
-  // One app may be mounted on another, or run as a separate server. Neither is converted.
-  return appCount > 1
-    ? rejectRoutes({ routes, problems }, reportMultipleApps)
-    : { routes, problems };
+  return { routes, problems };
 }
 
-/** Reports every route for a reason that lies in the project as a whole. */
-function rejectRoutes(
-  { routes, problems }: CollectedRoutes,
-  report: (route: ts.Node) => Problem,
-): CollectedRoutes {
-  const rejected = routes.map(({ call }) => report(call));
-  return { routes: [], problems: [...problems, ...rejected] };
+/** The message for every route, when the project as a whole cannot be converted. */
+function findProjectReport({ unsupportedVersion, appCount }: ScannedApp): ReportRoute | undefined {
+  if (unsupportedVersion) return reportRouteOnUnsupportedVersion;
+  // One app may be mounted on another, or run as a separate server. Neither is converted.
+  return appCount > 1 ? reportMultipleApps : undefined;
+}
+
+function rejectRoutes({ routes, problems }: CollectedRoutes, report: ReportRoute): CollectedRoutes {
+  return { routes: [], problems: [...problems, ...routes.map(({ call }) => report(call))] };
 }

@@ -9,15 +9,6 @@ export function findImports(file: ts.SourceFile): ts.StringLiteralLike[] {
   );
 }
 
-/** True for `require(name)` and `import(name)`, whose file is known only when the program runs. */
-export function hasComputedImport(file: ts.SourceFile): boolean {
-  const [computed] = findNodes(file, (node) => {
-    const specifier = findRequiredSpecifier(node);
-    return specifier !== undefined && !ts.isStringLiteralLike(specifier);
-  });
-  return computed !== undefined;
-}
-
 function findImport(node: ts.Node): ts.StringLiteralLike | undefined {
   // A source file has no parent, and it is not an import itself.
   if (ts.isSourceFile(node) || isTypeOnly(node)) return;

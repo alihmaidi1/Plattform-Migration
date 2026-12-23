@@ -28,8 +28,7 @@ add its rule to `.dependency-cruiser.js` in the same change.
 src/analysis/
   index.ts             the door: analyzeProject
   analyze-project.ts   the main function, a list of steps
-  scan-files.ts        step 1: uses of Express, and files that cannot be read
-  loads-whole-app.ts         part of step 1: code that loads the whole file of the app
+  scan/                step 1: uses of Express, and files that cannot be read
   imports/             follows imports to the files that they load
   interference/        rejects routes that earlier unsupported code may affect
   build-report.ts      last step: plain routes and diagnostics with file and line
@@ -42,7 +41,7 @@ src/analysis/
 
 `problems/`, `project/` and `comments/` import no other folder of the analysis. `express/` may
 use `problems/`, and `routes/` may use both. `imports/` uses `express/` and
-`project/`, and `interference/` may use all of them. Add a folder when a part has several
+`project/`, and `scan/` and `interference/` may use all of these, but not each other. Add a folder when a part has several
 files of its own, not for a single file.
 
 ### Folders inside `src/generation/`
@@ -51,12 +50,27 @@ files of its own, not for a single file.
 src/generation/
   index.ts             the door: generateProject
   generate-project.ts  the main function
-  controllers/         groups routes and writes each controller
+  controllers/         groups routes, and writes each controller and its actions
   names/               project, controller and action names
-  csharp/              C# strings and values
+  csharp/              C# strings, comments and values
   templates/           reads and fills the files of templates/aspnet/
   problems/            what ASP.NET Core cannot repeat, and its messages
 ```
+
+### Folders inside `src/cli/`
+
+```
+src/cli/
+  index.ts             starts the program
+  program.ts           the commands, their arguments and how they end
+  convert.ts           the main function of `convert`, a list of steps
+  format-report.ts     the text that the user sees
+  read-package-json.ts the version and description of the tool
+  files/               checks the folders of the user and writes the new files
+  errors/              what stops the command, and how a failure is explained
+```
+
+`errors/` imports no other folder of the CLI, and `files/` may use `errors/`.
 
 ### Every folder has one door (rule 3)
 
@@ -145,6 +159,8 @@ same bug comes back. Before you write a check, look for the function that alread
 | Do two paths match the same requests? | `normalizePath` in `analysis/routes/` |
 | Which file does this import load? | `resolveSpecifier` in `analysis/project/` |
 | Which controller does this path belong to? | `nameController` in `generation/names/` |
+| In which order are routes and problems shown? | `sortBySource` in `models/` |
+| May this folder be written to? | `checkSeparate` in `cli/files/` |
 
 - If the owner answers almost what you need, extend it. Do not write a second version
   next to the caller.

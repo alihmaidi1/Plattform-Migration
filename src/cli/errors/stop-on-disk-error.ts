@@ -1,5 +1,8 @@
 import { StopError } from "./stop-error.js";
 
+/** Tells the user first that a failure of the disk changed nothing. */
+export const NOTHING_WRITTEN = "Nothing was written, because the disk reported an error.";
+
 /**
  * Runs a step that works with files of the user. A failure of the disk, such as a folder without
  * permission, stops the command with a message. Any other error is a fault of the tool.

@@ -43,4 +43,6 @@ function with a block or expression body. A literal is a string, number, boolean
   reported, but not its effect on the supported route.
 - An app imported through a path alias from `tsconfig.json`, such as `@/app`, is
   not recognized, so routes added to it in that file are not reported.
+- An app that another file loads with `require("./app")` or `import("./app")` is not
+  recognized either, so routes added to it there are not reported.
 - Symbolic links, `node_modules` and folders that start with a dot are not read.

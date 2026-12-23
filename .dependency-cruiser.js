@@ -59,8 +59,7 @@ export default {
       name: "disk-only-in-cli-and-project",
       comment: "ESLint also stops src/analysis/ from writing: the source project is read only.",
       severity: "error",
-      // source-project.ts moves into project/ when src/analysis/ gets its folders.
-      from: { path: "^src/", pathNot: "^src/(cli/|analysis/(project/|source-project\\.ts$))" },
+      from: { path: "^src/", pathNot: "^src/(cli|analysis/project)/" },
       to: { path: "^(node:)?fs(/promises)?$" },
     },
     {

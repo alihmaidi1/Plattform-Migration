@@ -1,6 +1,6 @@
 ---
 name: migration-testing
-description: How to test the migration engine with Vitest, fixtures, dotnet build and source-to-target HTTP comparison. Use when adding a fixture or test, checking that generated C# builds and behaves like the Express source, or preparing a release.
+description: How to test the migration engine with Vitest, fixtures, dotnet build and source-to-target HTTP comparison. Use when adding a fixture or test, checking that generated C# builds and behaves like the Express source.
 ---
 
 # Testing a migration
@@ -169,51 +169,7 @@ editor would lay out the generated code differently. It does not check the lengt
 
 ## Differential test (13.3, 31.2)
 
-```ts
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { setTimeout as delay } from "node:timers/promises";
-
-export interface Observed { status: number; contentType: string | null; body: unknown }
-
-export async function startServer(
-  command: string, args: string[], url: string, env: Record<string, string> = {},
-) {
-  const child = spawn(command, args, { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
-  let output = "";
-  child.stdout.on("data", (chunk) => { output += chunk; });
-  child.stderr.on("data", (chunk) => { output += chunk; });
-  await once(child, "spawn"); // rejects when the command does not exist
-
-  const stop = async () => {
-    if (child.exitCode !== null || child.signalCode !== null) return;
-    const exited = once(child, "exit");
-    child.kill();
-    await exited;
-  };
-
-  const deadline = Date.now() + 15_000;
-  while (Date.now() < deadline) {
-    if (child.exitCode !== null) break;
-    try {
-      await fetch(url);
-      return { stop };
-    } catch {
-      await delay(100);
-    }
-  }
-  await stop();
-  throw new Error(`Server did not start at ${url}\n${output}`);
-}
-
-export async function observe(url: string, init?: RequestInit): Promise<Observed> {
-  const response = await fetch(url, init);
-  const contentType = response.headers.get("content-type");
-  const text = await response.text();
-  const body = contentType?.startsWith("application/json") && text ? JSON.parse(text) : text;
-  return { status: response.status, contentType, body };
-}
-```
+`tests/e2e/servers.ts` starts the servers on free ports and reads their answers.
 
 Start both servers, send each request in `requests.json` to both, and compare
 the observations with `toEqual`. Also compare the source with the expected
@@ -259,9 +215,4 @@ for those cases only, so never write that the target is fully equivalent.
 
 Never delete, skip or loosen a failing test to get a green run.
 
-## Release gate (39.3, 42.4)
-
-- All fixtures pass, old and new.
-- The generated output builds and runs.
-- The source is unchanged and unsupported patterns are reported.
-- README, changelog and known limitations are updated.
+Before a release, go through `release-check`.

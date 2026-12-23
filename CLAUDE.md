@@ -45,6 +45,7 @@ JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
 | Adding or updating a package | `dependency-management` |
 | Changing the checks on GitHub | `ci-cd` |
 | Finishing work or making a decision | `project-docs` |
+| Preparing or publishing a release | `release-check` |
 
 Do not use the account skills `architecture-patterns`, `ddd-patterns`,
 `testing-patterns` or `database-optimization` in this project (D-001).

@@ -71,13 +71,13 @@ limitations.
 
 ## Progress
 
-The current release is [V0.1](docs/spec/releases/v0.1.md), built in three stages:
+The latest release is V0.1. The [changelog](CHANGELOG.md) says what it can do and how it was
+tested.
 
-| Stage | State |
-| --- | --- |
-| Read direct GET routes with a static JSON response | Done |
-| Add `migration convert` and generate the ASP.NET Core project | Done |
-| Check the release and publish V0.1 | Not started |
+| Release | Adds | State |
+| --- | --- | --- |
+| [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD | Not started |
 
 [Status](docs/status.md) says what comes next.
 

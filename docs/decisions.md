@@ -265,3 +265,17 @@
   almost every project names a plain version. Stopping for an unknown version was rejected, because a missing or open version is
   common in example projects and says nothing against the routes.
 - Consequence: A new major version of Express has to be compared before it is added.
+
+## D-019: A release is a Git tag and a GitHub release, and V0.1 is version 0.1.0
+
+- Date: 2026-12-23
+- Status: Proposed
+- Context: The specification asks for a Git tag and a changelog (section 39.3) and names
+  releases V0.1 to V2.0. npm versions have three numbers.
+- Decision: V0.1 is `0.1.0` in `package.json` and the tag `v0.1.0`. A fix after it is `0.1.1`.
+  `CHANGELOG.md` has an entry for each version, and the GitHub release repeats it. Nothing is
+  published to npm.
+- Reason: Publishing to npm was rejected for now, because the tool converts too little for
+  people who do not know the project.
+- Consequence: Users clone the repository. Publishing to npm later needs a free package name
+  and a licence.

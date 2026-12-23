@@ -95,8 +95,8 @@ Check these rules on every change:
   `models`.
 - Only `src/analysis/` imports `typescript`. No `ts.Node`, `ts.Symbol` or other
   compiler type appears in a model.
-- Only `src/cli/` imports `commander`, writes to the console or calls
-  `process.exit`. Other modules return values.
+- Only `src/cli/` imports `commander`, writes to the console or sets the exit code. Other
+  modules return values.
 - Only `src/generation/` knows C#, .NET or ASP.NET names, and it knows nothing of
   Express (rule 4).
 - Only `src/cli/` writes to the disk. Only `src/cli/`, `src/analysis/project/` and
@@ -114,30 +114,8 @@ return { method: "GET", path: "/hello", response: { status: 200, body: { ok: tru
 
 A model describes what an endpoint does, not how Express or ASP.NET says it.
 
-```ts
-// src/models/route.ts
-export type JsonValue =
-  | null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
-
-export interface RouteModel {
-  method: "GET";
-  path: string;
-  response: { status: number; body: JsonValue };
-  source: SourceLocation;
-  comments: string[];
-  lostComments: SourceLocation[];
-}
-
-// src/models/diagnostic.ts
-export interface Diagnostic {
-  code: DiagnosticCode;
-  message: string;
-  source: SourceLocation;
-}
-
-// src/models/source-location.ts
-export interface SourceLocation { file: string; line: number }
-```
+The types are in `src/models/`: `RouteModel`, `JsonValue`, `Diagnostic`, `SourceLocation` and
+`GeneratedFile`.
 
 Before adding a field, ask whether a different source framework could fill it
 and a different target could consume it. Names such as `router`, `reqHandler`,

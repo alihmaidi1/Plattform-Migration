@@ -27,46 +27,10 @@ solution file, Swagger, HTTPS redirection or authentication: the source has none
 them, and redirection would change the answers. DTOs come in V0.2 and services in
 V0.3.
 
-### `HelloApi.csproj`
+### The project file and `Program.cs`
 
-```xml
-<Project Sdk="Microsoft.NET.Sdk.Web">
-
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
-
-</Project>
-```
-
-### `Program.cs`
-
-```csharp
-using Microsoft.AspNetCore.Mvc.Formatters;
-
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services
-    .AddControllers(options =>
-    {
-        // Send null and plain strings as JSON, like every other value.
-        options.OutputFormatters.RemoveType<HttpNoContentOutputFormatter>();
-        options.OutputFormatters.RemoveType<StringOutputFormatter>();
-    })
-    .AddJsonOptions(options =>
-    {
-        // Keep JSON keys exactly as they are written in the controllers.
-        options.JsonSerializerOptions.PropertyNamingPolicy = null;
-    });
-
-var app = builder.Build();
-
-app.MapControllers();
-
-app.Run();
-```
+Both are in `templates/aspnet/` and are copied without a change. `Program.cs` removes two
+output formatters and sets `PropertyNamingPolicy` to `null`.
 
 Each of the three settings removes a real difference. Without them `Message` becomes
 `message`, `Ok(null)` answers 204 without a body, and `Ok("hi")` answers `text/plain`.

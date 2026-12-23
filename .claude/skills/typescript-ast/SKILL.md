@@ -21,18 +21,7 @@ inside that folder. Do not upgrade the major version as part of other work.
 
 ## Create one program
 
-```ts
-const program = ts.createProgram(rootFiles, {
-  noEmit: true,
-  allowJs: true,
-  noLib: true,
-  types: [],
-  target: ts.ScriptTarget.ES2022,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-});
-const checker = program.getTypeChecker();
-```
+`loadProject` in `src/analysis/project/` holds the compiler options. The reasons for them:
 
 - Build one program per run. The checker is needed to resolve identifiers.
 - `Bundler` finds both `./app` and `./app.js`. With `NodeNext`, an import without
@@ -52,34 +41,7 @@ const checker = program.getTypeChecker();
 `app` is only a convention, and `map.get("/hello")` looks like a route. Follow
 the identifier to its declaration, then to the import.
 
-```ts
-/** The `const app = express()` that a symbol refers to, also through an import. */
-export function findAppDeclaration(
-  symbol: ts.Symbol,
-  checker: ts.TypeChecker,
-): ts.VariableDeclaration | undefined {
-  // getAliasedSymbol throws for a symbol that is not an alias.
-  const isAlias = (symbol.flags & ts.SymbolFlags.Alias) !== 0;
-  const target = isAlias ? checker.getAliasedSymbol(symbol) : symbol;
-  const declaration = target.valueDeclaration;
-  if (!declaration || !ts.isVariableDeclaration(declaration)) return;
-  return isConst(declaration) && callsExpress(declaration.initializer, checker)
-    ? declaration
-    : undefined;
-}
-
-function isConst(declaration: ts.VariableDeclaration): boolean {
-  return (ts.getCombinedNodeFlags(declaration) & ts.NodeFlags.Const) !== 0;
-}
-
-function callsExpress(node: ts.Expression | undefined, checker: ts.TypeChecker): boolean {
-  if (!node || !ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return false;
-  const symbol = findSymbol(node.expression, checker);
-  return symbol !== undefined && isExpressDefaultImport(symbol);
-}
-```
-
-This is `src/analysis/express/find-app-declaration.ts`. It covers
+`findAppDeclaration` in `src/analysis/express/` does this. It covers
 `import express from "express"` and a `const` app. Anything else, such as `require`,
 `import * as express` or a `let` app, is unsupported until a fixture covers it. For a named import, call `checker.getAliasedSymbol` only when
 the symbol has `ts.SymbolFlags.Alias`; on other symbols it throws.
@@ -112,71 +74,8 @@ a route that earlier unsupported code may affect (D-011). `app.listen` is expect
 
 ## Evaluate literals explicitly
 
-```ts
-/** Reads a literal expression. The problem points at the exact part that is not a literal. */
-export function readJson(node: ts.Expression): Result<JsonValue> {
-  if (
-    ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isSatisfiesExpression(node)
-  ) {
-    return readJson(node.expression);
-  }
-  if (ts.isStringLiteralLike(node)) return success(node.text);
-  if (ts.isNumericLiteral(node)) return readNumber(node, node, 1);
-  if (
-    ts.isPrefixUnaryExpression(node) &&
-    node.operator === ts.SyntaxKind.MinusToken &&
-    ts.isNumericLiteral(node.operand)
-  ) {
-    return readNumber(node, node.operand, -1);
-  }
-  if (node.kind === ts.SyntaxKind.TrueKeyword) return success(true);
-  if (node.kind === ts.SyntaxKind.FalseKeyword) return success(false);
-  if (node.kind === ts.SyntaxKind.NullKeyword) return success(null);
-  if (ts.isArrayLiteralExpression(node)) return readArray(node);
-  if (ts.isObjectLiteralExpression(node)) return readObject(node);
-  return failure(reportResponseBody(node));
-}
-
-function readNumber(
-  node: ts.Expression,
-  literal: ts.NumericLiteral,
-  sign: 1 | -1,
-): Result<JsonValue> {
-  const value = sign * Number(literal.text);
-  // JSON has no Infinity: JSON.stringify writes null for it.
-  return Number.isFinite(value) ? success(value) : failure(reportResponseBody(node));
-}
-
-function readArray(node: ts.ArrayLiteralExpression): Result<JsonValue> {
-  const items: JsonValue[] = [];
-  for (const element of node.elements) {
-    const item = readJson(element);
-    if (!item.ok) return item;
-    items.push(item.value);
-  }
-  return success(items);
-}
-
-function readObject(node: ts.ObjectLiteralExpression): Result<JsonValue> {
-  const entries: [string, JsonValue][] = [];
-  for (const property of node.properties) {
-    if (!ts.isPropertyAssignment(property)) return failure(reportResponseBody(property));
-    const name = property.name;
-    if (!ts.isIdentifier(name) && !ts.isStringLiteral(name))
-      return failure(reportResponseBody(name));
-    // This key sets the prototype instead of a property, so the JSON does not contain it.
-    if (name.text === "__proto__") return failure(reportResponseBody(name));
-    const item = readJson(property.initializer);
-    if (!item.ok) return item;
-    entries.push([name.text, item.value]);
-  }
-  return success(Object.fromEntries(entries));
-}
-```
-
-This is `src/analysis/routes/read-json.ts`. Notes:
+`readJson` in `src/analysis/routes/` goes through the `ts.is*` guards of each kind of literal
+and returns a `Result`:
 
 - Report the exact node that failed, so the diagnostic points at
   `Date.now()` and not at the whole route.

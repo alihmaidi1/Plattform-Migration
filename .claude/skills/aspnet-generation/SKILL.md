@@ -151,6 +151,33 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
   end a line in C#. Write them as `\u` and four digits, never as `\x`, which reads a
   varying number of digits. Leave other text, such as Arabic, readable.
 
+## Long lines
+
+An array of plain values stays on one line while that line fits in 100 characters,
+including its indent and what stands around it. Otherwise each item gets its own line, as
+in an array of objects. Never break inside a string: a long text stays long.
+
+The layout never changes a value. Decide it only where the C# text is written, in
+`src/generation/csharp/`, and not in the route model.
+
+## Comments of the source
+
+A comment often holds what the code cannot say, such as "used by the mobile app". Copy the
+comments that belong to a route to its action (D-015):
+
+```csharp
+    // Source: src/app.ts:7
+    // Do not change: used by the mobile app.
+    [HttpGet("/plans")]
+```
+
+- Write each line with `//`, also when the source uses `/* */` or `/** */`. Text such as
+  `*/` or `///` then has no meaning in C#.
+- Keep the words as they are. Do not translate or shorten them.
+- `writeComment` keeps characters that end a line in C# inside the comment.
+
+`typescript-ast` says which comments belong to a route and what happens to the others.
+
 ## Report what ASP.NET Core cannot repeat
 
 Express serves these routes, but the generated project would answer differently or not
@@ -189,7 +216,8 @@ template.replace("{{actions}}", () => actions);
 
 ## Before you finish
 
-1. The project builds with `dotnet build -warnaserror`.
+1. The project builds with `dotnet build -warnaserror`, and `dotnet format
+   --verify-no-changes` has nothing to change.
 2. Its answers match the source, as described in `migration-testing`.
 3. Each row above that the change touches has a generation test.
 4. Read one generated controller. Would a .NET developer accept it in a review?

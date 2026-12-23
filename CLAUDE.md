@@ -36,10 +36,14 @@ JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
 | --- | --- |
 | Starting or resuming a feature | `feature-slice` |
 | Deciding where code goes | `engine-architecture` |
+| Choosing a structure, principle or design pattern | `design-principles` |
 | Writing or refactoring code | `clean-code` |
 | Reading Express source | `typescript-ast` |
 | Generating C# | `aspnet-generation` |
+| Changing what the command prints or how it ends | `cli-behavior` |
 | Writing tests or fixtures | `migration-testing` |
+| Adding or updating a package | `dependency-management` |
+| Changing the checks on GitHub | `ci-cd` |
 | Finishing work or making a decision | `project-docs` |
 
 Do not use the account skills `architecture-patterns`, `ddd-patterns`,

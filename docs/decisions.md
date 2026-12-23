@@ -182,7 +182,7 @@
 ## D-013: Lessons from other projects go into the existing skills
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: Ali names open source projects to learn from, such as ESLint. Most are far larger
   than this engine, and copying their structure would break rule 10 of `clean-code`.
 - Decision: Try an idea on this engine first. Add it to the skill that already covers the
@@ -193,3 +193,59 @@
   existing ones and nobody would know which to follow.
 - Consequence: Ideas for a later release wait in that file and must be read when the
   release starts.
+
+## D-014: A fault of the tool ends with exit code 2
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: A wrong folder and an unexpected exception both end with exit code 1. A script
+  cannot tell whether the user or the tool has to change.
+- Decision: Exit code 1 means that the user has to change something. Exit code 2 means that
+  the tool failed. The `cli-behavior` skill has the full table.
+- Reason: ESLint also separates the two in this way. A code for each kind of mistake was
+  rejected, because nobody needs it yet.
+- Consequence: Scripts may depend on these codes, so a change needs a new decision. D-012
+  still decides between 0 and 1.
+
+## D-015: Comments that belong to a route are copied or reported
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Comments are not part of the syntax tree, so a converted route loses them without
+  a word in the report. They can hold rules that the code does not show.
+- Decision: Copy the comments directly above a converted route to its action. Report a
+  comment inside the route or behind it, and still convert the route. The table is in
+  `typescript-ast`.
+- Reason: Copying comments from inside a handler was rejected for now, because the generated
+  code has another shape and the comment could end up at the wrong value. Not converting such
+  a route was rejected, because its behavior is not in doubt.
+- Consequence: A route can be converted and still have an entry in the report. Exit code 0
+  stays right for it (D-012).
+
+## D-016: Two more skills cover dependencies and the checks on GitHub
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Ali asked that the skills cover separation of concerns, dependency management,
+  testability, extensibility, error handling, type safety, maintainability and CI/CD.
+- Decision: Add `dependency-management` and `ci-cd`. The other topics have a home already,
+  so their missing rules go there: error handling and extensibility to
+  `engine-architecture`, type safety to `clean-code`, testability to `migration-testing`.
+- Reason: A skill for each topic was rejected, because one rule would then stand in several
+  places and the copies would drift apart.
+- Consequence: Publishing stays with `release-check` (D-007).
+
+## D-017: One skill covers design principles and patterns
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: D-006 rejected general skills for SOLID and design patterns. Ali later asked for
+  one, and wants it to cover nearly every pattern with an example.
+- Decision: Add `design-principles`. Its main file goes from the problem to the pattern. The
+  patterns are in reference files by group, which are read only when needed. Each entry says
+  where the engine uses the pattern or may need it, and when not to use it.
+- Reason: A skill for each principle was rejected, because they answer the same question. A
+  plain catalog was rejected, because it pushes toward layers that nobody needs, which was
+  the reason in D-006.
+- Consequence: The code examples have to compile. Check them when TypeScript or .NET changes.
+  Rule 10 of `clean-code` still decides when an abstraction is allowed.

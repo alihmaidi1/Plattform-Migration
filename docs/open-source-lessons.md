@@ -118,3 +118,79 @@ own skills in `.agents/skills/`.
 | Function limit of 40 lines and file limit of 400 lines | Ours are 50 and 300, and the longest file is far below |
 | Speed as a core requirement, with benchmarks | No speed problem has been measured |
 | A change file for every pull request | One package with one version does not need it |
+
+## oclif
+
+[oclif/core](https://github.com/oclif/core) at `2f53f3b` (version 5.1.18), read on
+2026-12-23. It is a library for building command line tools, so it shows what users expect
+from one. Ali agreed to what is taken here before it was written.
+
+### Taken
+
+| Idea in oclif | Where it is now |
+| --- | --- |
+| Errors carry a suggestion and point to the help (`src/errors/`, `src/parser/errors.ts`) | "An error says what to do next" in `cli-behavior` |
+| Each kind of failure has an exit code (`src/errors/handle.ts`) | "Exit codes" in `cli-behavior`, with two codes for failures |
+| A closed output is not a failure (`src/command.ts`) | "The reader may leave early" in `cli-behavior` |
+| Tests run on Linux and Windows (`.github/workflows/test.yml`) | "Windows" in `migration-testing` |
+| Integration tests start the real program | "The built command" in `migration-testing` |
+
+### Already here
+
+- Results go to standard output and errors to standard error.
+- Tests capture both outputs and the exit code.
+
+### Waits
+
+- **When a program needs to read the report:** a `--json` option. With it, standard output
+  holds only the JSON.
+- **When real projects can be converted:** each pull request also runs against other public
+  repositories, as oclif does with its plugins.
+
+### Left out
+
+| In oclif | Why not here |
+| --- | --- |
+| The library itself | Commander is enough for one command |
+| Plugins and hooks | Section 16 of the specification covers extensions, and no part of V0.1 needs them |
+| A class for each command | Rule 10 of `clean-code`: a function is enough |
+| Settings and caches shared by the whole program | Rule 5 of `clean-code`: data goes in and a result comes out |
+| Exit codes that each project can configure | Fixed codes are easier to rely on |
+
+## Prettier
+
+[prettier/prettier](https://github.com/prettier/prettier) at `de63a37`, read on 2026-12-23.
+It reads code as a syntax tree and writes it again, which is close to how this engine writes
+C#. Ali agreed to what is taken here before it was written.
+
+### Taken
+
+| Idea in Prettier | Where it is now |
+| --- | --- |
+| It stops when a comment was not printed (`src/main/comments/print.js`) | "Comments are not nodes" in `typescript-ast`, "Comments of the source" in `aspnet-generation`, D-015 |
+| Tests format each file again with other line endings and a byte order mark (`tests/config/format-test/`) | "Changes that must not change the result" in `migration-testing` |
+| Formatting the output again changes nothing | `dotnet format --verify-no-changes` in `migration-testing` |
+| A list stays on one line only while it fits (`src/language-js/print/array.js`) | "Long lines" in `aspnet-generation` |
+| Each change is described with its input and the output before and after (`changelog_unreleased/TEMPLATE.md`) | "Pull requests that change the output" in `project-docs` |
+
+### Already here
+
+- Line endings `\r\n` and `\r` and a byte order mark did not change the output when tried.
+- `dotnet format` had nothing to change in the output for the values of `hard-values.ts`.
+- A file with a syntax error is reported and not read, although the compiler repairs it.
+
+### Waits
+
+- **When the engine writes C# expressions and not only values:** a small layout step that
+  gets the parts of the code and decides where lines break, like the `Doc` commands
+  (`commands.md`).
+- **When real projects can be converted:** convert them with the engine before and after a
+  change, and read the differences.
+
+### Left out
+
+| In Prettier | Why not here |
+| --- | --- |
+| Languages as plugins | One source and one target language in V0.1 |
+| Options for the layout | One form is easier to test, and Prettier itself accepts no new ones |
+| Snapshots of the whole output of each test | They are approved without being read. Expected text for a few files, and comparing with Express, shows more |

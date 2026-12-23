@@ -104,6 +104,18 @@ it is `Proposed`, and it also goes under "Open questions" in the status file.
 - A known difference is a change in observable behavior that was accepted. Link
   its decision. A difference that nobody has accepted is a bug.
 
+## Pull requests that change the output
+
+When the same source now gives other C# code or another report, show it in the description
+with one small example, so that the change can be judged without reading the engine:
+
+1. The Express source.
+2. The result before the change.
+3. The result after it.
+
+Copy both results from real runs, never from memory. When the output stays the same, say so
+in one line instead.
+
 ## Writing rules
 
 - Write facts, not a diary: no "today I tried".

@@ -38,14 +38,27 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
   the files written so far stay in the output folder.
 - An unexpected error while reading, such as for an array nested 2,000 levels deep, does not
   name the source file.
+- A mistyped command, such as `migration convrt a b`, is reported as too many arguments.
+- A fault of the tool ends with exit code 1, like a mistake of the user (D-014).
+- When the reader of the output closes it early, such as `| head`, the command can end with a
+  stack trace, although the files are written.
+- Pull requests are tested on Linux only, not on Windows.
+- Comments of a converted route are neither copied nor reported (D-015).
+- An array of plain values is written on one line, however long it is.
+- A project on Express 3 is converted without a warning, although only 4 and 5 were compared.
+- Node.js 22.12 is promised, but pull requests test only the newest version of 22.
+- The linter does not report `as` in `src/`, and two places use it on unchecked data.
+- Some facts are written twice: the indent of `Action.cs`, and limits that messages repeat.
+- No test covers line endings, a byte order mark or the layout of the generated code.
 
 ## In progress
 
-- Nothing.
+- The known gaps above, after the skills are merged: first those of the command and
+  Windows, then those of the generated code, then the rest.
 
 ## Next
 
-1. Learn from the open source projects that Ali names, so far ESLint and pnpm. See
+1. Learn from the open source projects that Ali names, so far ESLint, pnpm, oclif and Prettier. See
    [the lessons](open-source-lessons.md).
 2. Write the `release-check` skill, go through it, and release V0.1.
 
@@ -56,5 +69,3 @@ include the skill review of D-010.
 ## Open questions
 
 - D-012, the exit codes of `convert`, waits for Ali.
-- D-013, how lessons from other projects are used, and a `rule-engine` skill at V0.8, waits
-  for Ali.

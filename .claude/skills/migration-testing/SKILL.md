@@ -9,12 +9,13 @@ A conversion is correct when the generated project builds and gives the same
 observable result as the source. Compilation alone is not enough (specification
 section 13.1). Section numbers refer to the v1.4 specification.
 
-## Four levels
+## Levels
 
 | Level | Proves | Needs |
 | --- | --- | --- |
 | Analysis | A source snippet gives the expected model or diagnostic | Vitest |
 | Generation | A model gives the expected C# files | Vitest |
+| Command | The built command prints and ends as `cli-behavior` says | `npm run build` |
 | Build | The generated project compiles | .NET SDK |
 | Differential | Source and target answer the same requests alike | .NET SDK, running servers |
 
@@ -22,6 +23,33 @@ Write most cases at the first two levels. Use the last two once per fixture.
 Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
 value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
 as not run. They must never pass silently.
+
+## The built command
+
+`tests/cli/run.ts` calls the functions of the command inside the test. It is fast and right
+for messages and reports, but it does not see what happens to a real process. Start
+`dist/cli/index.js` with `spawn` for these cases:
+
+- Standard output that is closed early.
+- An unexpected exception, with its exit code.
+- The version and one conversion, to prove that the build contains the templates.
+
+Keep these tests few, because each one starts Node.js.
+
+## Windows
+
+Users run the tool on Windows, so it has to pass its tests there as well as on Linux. When
+you write code or a test:
+
+- Build paths with `join` and compare them with `join`. Paths in reports and in
+  `GeneratedFile` always use `/`.
+- Two names that differ only in case are the same file.
+- Link folders in tests with the type `"junction"`, which needs no special rights.
+- Do not call `sh` or tools such as `head`. Write the step in Node.js.
+- Stop a started program before you delete its folder. Windows does not delete files in use.
+
+If a case cannot exist on Windows, skip it with `it.skipIf(process.platform === "win32")`
+and say why in its name or in a comment, so that the report shows it.
 
 ## Fixtures (43.3)
 
@@ -55,6 +83,32 @@ Compare the complete result of a case, all routes and all diagnostics. A test th
 looks for one expected diagnostic misses a second, wrong one. Give a supported form and its near miss
 one difference, so that a failure shows which detail matters.
 
+## Code that is easy to test
+
+A test that is hard to write shows a problem in the code, not in the test.
+
+- If a test needs a disk, a clock or a replaced module, move that part to the edge and hand
+  its result to a plain function (rule 5 of `clean-code`).
+- Do not replace a function of the engine with a fake one. The fake keeps passing after the
+  real one has changed. Use a small source snippet or model instead.
+- Test through the door of a module, such as `analyzeProject`. Then a refactoring does not
+  touch the tests. Test an inner function alone only when it has many cases of its own.
+- A test does not depend on another test, on the order or on a fixed port.
+
+## Finding what no test reaches
+
+Now and then, and before a release, measure which lines the tests never run:
+
+```
+npm install --no-save @vitest/coverage-v8@<version of vitest>
+npx vitest run --project fast --coverage --coverage.include='src/**'
+```
+
+Read the list of lines, not the percentage. For each line decide: add the missing case, or
+delete code that cannot be reached. A line that ran is not yet a line that was checked, so
+the number is no goal, and no check requires one. `src/cli/index.ts` shows as not reached,
+because only `npm run test:e2e` starts it.
+
 ## Fixing a bug
 
 1. Shrink the source that shows it to the few lines that still fail.
@@ -82,6 +136,18 @@ in a scratch test that you do not commit:
 This checks reading. For writing, add the difficult values to `tests/e2e/hard-values.ts`,
 because only a running project shows what C# sends.
 
+## Changes that must not change the result
+
+Some changes to a source file mean nothing. Convert the file with and without them, and
+expect the same output and the same lines in the report:
+
+- Line endings `\r\n`, as Git writes them on Windows, instead of `\n`.
+- A byte order mark (`\ufeff`) at the start of the file.
+- Other indentation and quotes, or a trailing comma.
+
+One test over an app with several routes and problems is enough. It needs no expected
+output of its own, so it stays right when the output changes.
+
 ## Safety tests
 
 - Hash every file in the source folder before and after a conversion. The hashes
@@ -97,6 +163,9 @@ Write output to a fresh `fs.mkdtemp` folder, never inside `fixtures/`.
 Run `dotnet build <project> -o <dir>` and assert on the exit code. On failure,
 include the compiler output in the assertion message. Target `net10.0`, the
 current LTS release.
+
+Also run `dotnet format <project> --verify-no-changes`. It fails when a .NET developer's
+editor would lay out the generated code differently. It does not check the length of lines.
 
 ## Differential test (13.3, 31.2)
 

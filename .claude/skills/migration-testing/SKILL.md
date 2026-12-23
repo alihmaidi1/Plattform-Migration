@@ -1,0 +1,160 @@
+---
+name: migration-testing
+description: How to test the migration engine with Vitest, fixtures, dotnet build and source-to-target HTTP comparison. Use when adding a fixture or test, checking that generated C# builds and behaves like the Express source, or preparing a release.
+---
+
+# Testing a migration
+
+A conversion is correct when the generated project builds and gives the same
+observable result as the source. Compilation alone is not enough (specification
+section 13.1). Section numbers refer to the v1.4 specification.
+
+## Four levels
+
+| Level | Proves | Needs |
+| --- | --- | --- |
+| Analysis | A source snippet gives the expected model or diagnostic | Vitest |
+| Generation | A model gives the expected C# files | Vitest |
+| Build | The generated project compiles | .NET SDK |
+| Differential | Source and target answer the same requests alike | .NET SDK, running servers |
+
+Write most cases at the first two levels. Use the last two once per fixture.
+Keep build and differential tests in their own Vitest project so the fast ones
+can run alone. If the .NET SDK is missing, those tests must fail or be reported
+as not run. They must never pass silently.
+
+## Fixtures (43.3)
+
+```
+fixtures/hello-api/
+  package.json
+  src/app.ts            the Express source
+  expected/requests.json   requests to send, with expected status and body
+  expected/report.json     expected diagnostics
+```
+
+- `hello-api` comes first. Later releases add `student-crud`, `business-rules`,
+  `messy-students`, `prisma-students` and `order-management`.
+- The source must read its port from `process.env.PORT`.
+- Include unsupported routes on purpose. `expected/report.json` proves that they
+  are reported and not dropped.
+- Write expected values from the source's real behavior. Run it if unsure.
+  Never copy them from the generated target.
+- Do not edit a fixture to make a test pass.
+
+## Cases for every new pattern
+
+1. The supported form, plus each accepted variation.
+2. Near misses that must give a diagnostic, checked by code, file and line.
+3. Look-alikes that must give nothing, such as `map.get("/x")` and
+   `app.get("env")`.
+4. Every earlier fixture (43.4).
+
+## Safety tests
+
+- Hash every file in the source folder before and after a conversion. The hashes
+  must match.
+- Convert into a folder that already holds one of the target files. The run must
+  fail and leave that folder unchanged.
+- Convert twice into two empty folders. The outputs must be identical.
+
+Write output to a fresh `fs.mkdtemp` folder, never inside `fixtures/`.
+
+## Build test
+
+Run `dotnet build <project> -o <dir>` and assert on the exit code. On failure,
+include the compiler output in the assertion message. Target `net10.0`, the
+current LTS release.
+
+## Differential test (13.3, 31.2)
+
+```ts
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+
+export interface Observed { status: number; contentType: string | null; body: unknown }
+
+export async function startServer(
+  command: string, args: string[], url: string, env: Record<string, string> = {},
+) {
+  const child = spawn(command, args, { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  let output = "";
+  child.stdout.on("data", (chunk) => { output += chunk; });
+  child.stderr.on("data", (chunk) => { output += chunk; });
+  await once(child, "spawn"); // rejects when the command does not exist
+
+  const stop = async () => {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    const exited = once(child, "exit");
+    child.kill();
+    await exited;
+  };
+
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) break;
+    try {
+      await fetch(url);
+      return { stop };
+    } catch {
+      await delay(100);
+    }
+  }
+  await stop();
+  throw new Error(`Server did not start at ${url}\n${output}`);
+}
+
+export async function observe(url: string, init?: RequestInit): Promise<Observed> {
+  const response = await fetch(url, init);
+  const contentType = response.headers.get("content-type");
+  const text = await response.text();
+  const body = contentType?.startsWith("application/json") && text ? JSON.parse(text) : text;
+  return { status: response.status, contentType, body };
+}
+```
+
+Start both servers, send each request in `requests.json` to both, and compare
+the observations with `toEqual`. Also compare the source with the expected
+values, so that a broken fixture cannot hide behind two equal errors.
+
+- Start the target with `dotnet <dir>/<Name>.dll --urls http://127.0.0.1:<port>`.
+  `dotnet run` starts a child process that can survive `kill()`.
+- Stop both servers in `finally` or `afterAll`.
+- Compare parsed JSON, not text. Key order and whitespace are not behavior.
+- Compare status and content type as well as the body.
+- Normalize only documented nondeterministic values, such as generated IDs and
+  timestamps, one named field at a time.
+
+## Known Express and ASP.NET Core differences
+
+Checked with Express 4 and 5 and .NET 10. Each one needs a decision in the
+generator or an entry in the known limitations.
+
+| Case | Express | ASP.NET Core controller default |
+| --- | --- | --- |
+| JSON key `Message` | `Message` | `message`, unless `JsonSerializerOptions.PropertyNamingPolicy = null` |
+| `res.json(null)` | 200 with body `null` | `Ok(null)` gives 204 with no body |
+| `HEAD` on a GET route | 200 | 405 with `[HttpGet]` only |
+| `POST` on a GET-only route | 404 | 405 |
+| Unknown route | 404 with an HTML body | 404 with an empty body |
+
+Path matching ignores case and a trailing slash in both, by default.
+
+The first row is easy to miss, because fixtures with only lower-case keys pass.
+Keep a fixture key that starts with a capital letter.
+
+## Report results honestly (13.4)
+
+Use `Passed`, `Failed`, `Partially Passed`, `Not Testable` or
+`Requires Human Review`. List what was not tested. Passing cases are evidence
+for those cases only, so never write that the target is fully equivalent.
+
+Never delete, skip or loosen a failing test to get a green run.
+
+## Release gate (39.3, 42.4)
+
+- All fixtures pass, old and new.
+- The generated output builds and runs.
+- The source is unchanged and unsupported patterns are reported.
+- README, changelog and known limitations are updated.

@@ -1,0 +1,102 @@
+---
+name: project-docs
+description: When and how to update the decision log, current status and supported patterns list in docs/. Use when finishing or pausing work, making a technical decision, changing what the engine supports, or picking up where an earlier session stopped.
+---
+
+# Project documents
+
+Three short files let a new session continue without asking again. Create each
+one the first time there is something to put in it.
+
+| File | Answers | Update when |
+| --- | --- | --- |
+| `docs/status.md` | Where are we, and what is next? | A slice ends or work pauses |
+| `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
+| `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
+
+Update them in the same pull request as the code. Read `docs/status.md` first
+when starting work.
+
+## docs/status.md
+
+Describes the present only. Rewrite it each time and keep it under one page. Git
+holds the history.
+
+```md
+# Status
+
+Updated: YYYY-MM-DD
+Release in progress: V0.1
+
+## Works now
+- ...
+
+## In progress
+- <slice>: <what is done, what remains, which branch>
+
+## Next
+- ...
+
+## Open questions
+- <question>, waiting for <whom>
+```
+
+List something under "Works now" only if a test proves it. Say so when a test is
+failing or was not run.
+
+## docs/decisions.md
+
+Add new entries at the end. Do not edit or delete an accepted entry. If a
+decision changes, add a new entry and set the old one's status to
+`Replaced by D-NNN`.
+
+```md
+## D-001: <decision in one sentence>
+
+- Date: YYYY-MM-DD
+- Status: Proposed | Accepted | Replaced by D-NNN
+- Context: <the problem, in one or two sentences>
+- Decision: <what we do>
+- Reason: <why, and which alternative was rejected>
+- Consequence: <what this makes harder, or when to revisit it>
+```
+
+Record a decision when it picks between real alternatives and affects later
+work, such as a library, a version, an output layout or how to treat a behavior
+difference. Skip choices that the code makes obvious and rules that the
+specification already sets.
+
+Mark a decision `Accepted` only when the user made or confirmed it. Otherwise
+it is `Proposed`, and it also goes under "Open questions" in the status file.
+
+## docs/supported-patterns.md
+
+```md
+# Supported patterns
+
+| Source pattern | Since | Result | Fixture |
+| --- | --- | --- | --- |
+
+## Reported as unsupported
+
+| Source pattern | Diagnostic code | Planned release |
+| --- | --- | --- |
+
+## Known differences
+
+| Case | Source | Target | Reason |
+| --- | --- | --- | --- |
+```
+
+- A supported row needs a fixture with a passing test.
+- Diagnostic codes must match the ones in the code.
+- A known difference is a change in observable behavior that was accepted. Link
+  its decision. A difference that nobody has accepted is a bug.
+
+## Writing rules
+
+- Write facts, not a diary: no "today I tried".
+- Give each fact one home and link to it from elsewhere. `README.md` links to
+  the supported patterns instead of copying them.
+- Do not copy text from the specification. Cite the section number.
+- Never include secrets, credentials or content from a user's source project.

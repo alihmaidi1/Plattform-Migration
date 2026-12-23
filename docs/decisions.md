@@ -76,3 +76,25 @@
   current release does not need.
 - Consequence: Development needs Node.js 22.13 or later because of ESLint 10. The
   built command still supports 22.12 (D-005).
+
+## D-007: Missing skills, the review agent and the fixture rule are added when due
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Later work needs guidance that does not exist yet. Written before there
+  is code to base it on, it would have to be rewritten.
+- Decision: Add each item at the point below, without asking Ali again.
+
+  | Item | Kind | Due |
+  | --- | --- | --- |
+  | `aspnet-generation` | Skill: shape of the generated C#, such as controllers, names, folders and matching JSON | Before the slice that generates C#, the second of V0.1 |
+  | Specification reviewer | Read-only agent in `.claude/agents/` that compares code with the specification | After the first V0.1 slice is merged |
+  | Edit block on `fixtures/hello-api/` | Deny rule in `.claude/settings.json` | Once Ali approves `hello-api`. Cloud threads ignore the rule, so also check its changes in the pull request |
+  | `release-check` | Skill: release gates and acceptance criteria | Before V0.1 is released |
+  | `canonical-model` | Skill: design and versioning of the behavioral model | Start of V0.4 |
+  | `prisma-to-efcore` | Skill: Prisma schema and queries to EF Core | Start of V0.6 |
+
+- Reason: Ali chose this over writing them all now. A second agent that checks
+  behavior was dropped because the differential tests cover it.
+- Consequence: Each item goes through a pull request like any other change. An
+  item that is not in this table still needs Ali's agreement.

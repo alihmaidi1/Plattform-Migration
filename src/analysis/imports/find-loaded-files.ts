@@ -1,0 +1,28 @@
+import type ts from "typescript";
+import { findModuleFile, type SourceProject } from "../project/index.js";
+import { findImports, hasComputedImport } from "./find-imports.js";
+
+const DECLARATION_END = /\.d\.([cm]?)ts$/;
+
+/** The project's files that may run because a file loads them, directly or through other files. */
+export function findLoadedFiles(
+  start: ts.SourceFile,
+  project: SourceProject,
+): ReadonlySet<ts.SourceFile> {
+  const loaded = new Set([start]);
+  // The loop also visits the files that are added while it runs.
+  for (const file of loaded) {
+    // A name such as "./plugins/" + name may be any file.
+    if (hasComputedImport(file)) return new Set(project.files);
+    for (const imported of findImportedFiles(file, project)) loaded.add(imported);
+  }
+  return loaded;
+}
+
+function findImportedFiles(file: ts.SourceFile, project: SourceProject): ts.SourceFile[] {
+  const paths = findImports(file).map((specifier) =>
+    // The compiler prefers "secure.d.ts", but "secure.js" is the file that runs.
+    findModuleFile(specifier, project)?.fileName.replace(DECLARATION_END, ".$1js"),
+  );
+  return project.files.filter(({ fileName }) => paths.includes(fileName));
+}

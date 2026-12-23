@@ -4,7 +4,7 @@ import { type Problem, reportMultipleApps } from "../problems/index.js";
 import { findDuplicateCalls } from "./find-duplicate-calls.js";
 import { type FoundRoute, readRoute } from "./read-route.js";
 
-interface CollectedRoutes {
+export interface CollectedRoutes {
   routes: FoundRoute[];
   problems: Problem[];
 }

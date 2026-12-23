@@ -107,7 +107,8 @@ A route is supported when all of these hold:
 Everything else that is a call on the app gets a diagnostic: other methods,
 `app.use`, `Router()`, middleware arguments, named handlers, dynamic bodies.
 Middleware matters even when the route itself is supported, because
-`app.use(...)` can change every response. `app.listen` is expected and ignored.
+`app.use(...)` can change every response. `src/analysis/interference/` therefore rejects
+a route that earlier unsupported code may affect (D-011). `app.listen` is expected and ignored.
 
 ## Evaluate literals explicitly
 

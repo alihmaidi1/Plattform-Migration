@@ -11,6 +11,14 @@ export function reportSyntaxError(error: ts.DiagnosticWithLocation): Problem {
   };
 }
 
+export function reportMissingImport(specifier: ts.Node): Problem {
+  return problemAt(
+    specifier,
+    "unresolved-import",
+    "The imported file does not exist, so routes that it adds, or that are added through it, are not read.",
+  );
+}
+
 export function reportJavaScriptFile(node: ts.Node): Problem {
   return problemAt(
     node,

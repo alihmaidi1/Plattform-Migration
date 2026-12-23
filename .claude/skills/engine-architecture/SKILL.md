@@ -30,6 +30,8 @@ src/analysis/
   analyze-project.ts   the main function, a list of steps
   scan-files.ts        step 1: uses of Express, and files that cannot be read
   loads-whole-app.ts         part of step 1: code that loads the whole file of the app
+  imports/             follows imports to the files that they load
+  interference/        rejects routes that earlier unsupported code may affect
   build-report.ts      last step: plain routes and diagnostics with file and line
   project/             opens the source project and lists its files
   express/             finds where Express and the app are used
@@ -38,7 +40,8 @@ src/analysis/
 ```
 
 `problems/` and `project/` import no other folder of the analysis. `express/` may
-use `problems/`, and `routes/` may use both. Add a folder when a part has several
+use `problems/`, and `routes/` may use both. `imports/` uses `express/` and
+`project/`, and `interference/` may use all of them. Add a folder when a part has several
 files of its own, not for a single file.
 
 ### Every folder has one door (rule 3)

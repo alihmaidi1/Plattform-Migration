@@ -118,7 +118,6 @@ describe("where the app goes", () => {
     it.each([
       ["a module without the app", `const { port } = require("./config");`],
       ["a package", `const { readFileSync } = require("node:fs");`],
-      ["a missing file", `const missing = require("./missing");`],
       ["require for its side effects", `require("./app");`],
       ["import() for its side effects", `await import("./app");`],
       ["a type import", `import type * as web from "./app";\nlet a: typeof import("./app");`],
@@ -134,6 +133,81 @@ describe("where the app goes", () => {
     const result = analyzeFiles({ "app.ts": source });
     expect(result.routes).toEqual([]);
     expect(summarize(result)).toEqual(["unsupported-multiple-apps app.ts:4"]);
+  });
+});
+
+describe("imports of the project's own files", () => {
+  const app = `import express from "express";\nexport const app = express();\n${route}`;
+  const aliases = { "@/*": ["./src/*"], "#main": ["./src/app.ts"] };
+
+  it.each([
+    ["paths", { "tsconfig.json": { compilerOptions: { paths: aliases } } }],
+    [
+      "paths with baseUrl",
+      { "tsconfig.json": { compilerOptions: { baseUrl: ".", paths: aliases } } },
+    ],
+    [
+      "paths from an extended file",
+      {
+        "tsconfig.json": { extends: "./config/base.json" },
+        "config/base.json": {
+          compilerOptions: { paths: { "@/*": ["../src/*"], "#main": ["../src/app.ts"] } },
+        },
+      },
+    ],
+  ])("follows an alias from %s", (_name, configs) => {
+    const texts = Object.entries(configs).map(([path, config]) => [path, JSON.stringify(config)]);
+    const result = analyzeFiles({
+      ...(Object.fromEntries(texts) as Record<string, string>),
+      "src/app.ts": app,
+      "src/one.ts": `import { app } from "@/app";\n${route}`,
+      "src/two.ts": `import { app } from "#main";\n${route}`,
+      "src/three.ts": `const { app } = require("@/app");\n${route}`,
+    });
+    expect(result.routes.map((found) => found.source.file)).toEqual(["src/app.ts"]);
+    expect(summarize(result)).toEqual([
+      "unsupported-route-registration src/one.ts:2",
+      "unsupported-app-usage src/three.ts:1",
+      "unsupported-route-registration src/two.ts:2",
+    ]);
+  });
+
+  it.each([
+    `import { app } from "./missing";`,
+    `import "./missing.js";`,
+    `export * from "../missing";`,
+    `const missing = require("./missing");`,
+    `await import("./missing");`,
+    `import { app } from "@/missing";`,
+  ])("reports %s when the file does not exist", (statement) => {
+    const result = analyzeFiles({
+      "tsconfig.json": JSON.stringify({ compilerOptions: { paths: aliases } }),
+      "src/routes.ts": `\n${statement}\n${route}`,
+    });
+    expect(result.routes).toEqual([]);
+    expect(summarize(result)).toEqual(["unresolved-import src/routes.ts:2"]);
+  });
+
+  it.each([
+    `import pg from "pg";`,
+    `import x from "@scope/package";`,
+    `import logo from "./logo.svg";`,
+    `import logo from "@/icon.svg";`,
+    `import data from "./data.json";`,
+    `import type { A } from "./missing";`,
+    `export type { A } from "./missing";`,
+    `import type a = require("./missing");`,
+    `import type { A } from "./types";`,
+  ])("does not report %s", (statement) => {
+    const result = analyzeFiles({
+      "tsconfig.json": `{ "compilerOptions": { "paths": { "@/*": ["./src/*"], "*": ["./lib/*"] } } }`,
+      "routes.ts": statement,
+      "logo.svg": "",
+      "src/icon.svg": "",
+      "data.json": "{}",
+      "types.d.ts": "export type A = 1;",
+    });
+    expect(result.diagnostics).toEqual([]);
   });
 });
 

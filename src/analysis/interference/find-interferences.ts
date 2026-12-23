@@ -1,0 +1,68 @@
+import ts from "typescript";
+import type { ExpressUsage } from "../express/index.js";
+import type { Problem } from "../problems/index.js";
+import { changesExpress, wrapsApp } from "./code-around-app.js";
+import { findPathTest, type PathTest } from "./find-path-test.js";
+
+/**
+ * `in-place` code runs where it stands. A function runs `any-time` after its file is loaded.
+ * Code `around-app` runs for every request, even when it is added after the routes.
+ */
+export type Timing = "in-place" | "any-time" | "around-app";
+
+/** Unsupported code that may answer a request, or change the response, before a route does. */
+export interface Interference {
+  file: ts.SourceFile;
+  position: number;
+  timing: Timing;
+  mayAffect: PathTest;
+}
+
+export function findInterferences(
+  usages: readonly ExpressUsage[],
+  unreadCode: readonly Problem[],
+): Interference[] {
+  return [
+    ...usages.flatMap(findInUsage),
+    ...unreadCode.map(({ file, position }) => ({
+      file,
+      position,
+      timing: "in-place" as const,
+      mayAffect: () => true,
+    })),
+  ];
+}
+
+function findInUsage(usage: ExpressUsage): Interference[] {
+  switch (usage.kind) {
+    case "app-created":
+    case "harmless-call":
+      return [];
+    case "unsupported-express-usage":
+      return changesExpress(usage.node) ? [interferenceAround(usage.node)] : [];
+    case "unsupported-app-usage":
+      return [
+        wrapsApp(usage.node)
+          ? interferenceAround(usage.node)
+          : interferenceAt(usage.node, () => true),
+      ];
+    case "app-call": {
+      const mayAffect = findPathTest(usage.appCall);
+      const chained = usage.chainedNames.map((name) => interferenceAt(name, () => true));
+      return mayAffect ? [interferenceAt(usage.appCall.call, mayAffect), ...chained] : chained;
+    }
+  }
+}
+
+function interferenceAt(node: ts.Node, mayAffect: PathTest): Interference {
+  return {
+    file: node.getSourceFile(),
+    position: node.getStart(),
+    timing: ts.findAncestor(node, ts.isFunctionLike) ? "any-time" : "in-place",
+    mayAffect,
+  };
+}
+
+function interferenceAround(node: ts.Node): Interference {
+  return { ...interferenceAt(node, () => true), timing: "around-app" };
+}

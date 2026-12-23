@@ -11,6 +11,10 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - A file that loads the whole module of the app, such as with `require("./app")`, is
   reported, because routes added there are not read. The cases that are still missed
   are in the [known limitations](supported-patterns.md#known-limitations-of-the-analysis).
+- A route that earlier unsupported code may affect, such as one after `app.use(...)`, is
+  reported and not read (D-011).
+- Imports through the aliases of `tsconfig.json`, such as `@/app`, are followed, and an
+  import of a project file that does not exist is reported.
 - The `migration` command starts and prints its help and version. It has no
   `convert` command yet, so nothing is converted.
 - Every pull request is type checked, linted, tested and built on Node.js 22 and

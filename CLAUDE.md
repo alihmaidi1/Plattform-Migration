@@ -45,8 +45,18 @@ Do not use the account skills `architecture-patterns`, `ddd-patterns`,
 
 ## Commands
 
-There is no code yet, so there are no build or test commands. Add them here with
-the project scaffold.
+| Command | Does |
+| --- | --- |
+| `npm ci` | Installs dependencies; run it first in a fresh clone |
+| `npm run typecheck` | Checks types in `src/` and `tests/` |
+| `npm test` | Runs all tests |
+| `npx vitest run <file>` | Runs one test file |
+| `npm run build` | Compiles `src/` to `dist/` |
+| `node dist/cli/index.js` | Runs the built `migration` command |
+
+A hook runs the type check and the tests after each Edit or Write to code. It
+does not see files changed through the shell, so run both yourself after that.
+GitHub runs all of them for every pull request.
 
 ## Working agreements
 

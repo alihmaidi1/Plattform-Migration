@@ -57,10 +57,17 @@ Do not use the account skills `architecture-patterns`, `ddd-patterns`,
 | `npm run build` | Compiles `src/` to `dist/` |
 | `node dist/cli/index.js` | Runs the built `migration` command |
 
-A hook runs the type check and the tests after each Edit or Write to code. It
-does not see files changed through the shell, so run both yourself after that.
-It does not run `npm run lint`, so run that before you commit.
-GitHub runs all of them for every pull request.
+Run `npm run typecheck`, `npm run lint` and `npm test` yourself before you
+commit. GitHub runs them for every pull request.
+
+`.claude/settings.json` works only when Claude Code is started in this
+repository. There, a hook also runs the type check and the tests after each Edit
+or Write to code. Cloud threads of a Claude project ignore its hooks and
+permission rules, so there nothing checks an edit or blocks a change to a `.env`
+file for you.
+
+Building generated projects needs the .NET 10 SDK (D-004). If `dotnet` is missing
+in a cloud thread, run `apt-get update && apt-get install -y dotnet-sdk-10.0`.
 
 ## Working agreements
 

@@ -33,7 +33,8 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
    and compare responses. The `aspnet-generation` skill describes the output.
 
 Skills, agents and rules that are still missing, and when each one is due, are in
-[D-007](decisions.md). Add them when due, without asking.
+[D-007](decisions.md). Add them when due, without asking. `release-check` must
+include the skill review of D-010.
 
 ## Open questions
 

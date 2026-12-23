@@ -135,3 +135,20 @@
   V0.2.
 - Consequence: V0.2 and V0.3 add DTOs and services, and may replace the anonymous
   objects.
+
+## D-010: Every release ends with a review of the skills
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: A skill stays useful after its stage, because later work returns to the same
+  code. One that no longer matches the code is harmful, since Claude follows it anyway.
+- Decision: The `release-check` skill (D-007) includes a step that goes through every
+  skill in `.claude/skills/` and does one of these:
+  - Keep it when it still matches the code, even if the release did not use it.
+  - Update it when the code has changed and it describes something old.
+  - Merge it when another skill has the same rules.
+  - Delete it when the part it explains is gone from the project.
+- Reason: Deleting a skill when its stage ends was rejected. An unused skill costs
+  almost nothing, because only its name and description are loaded until it is needed.
+- Consequence: A release is not finished until this review is done. Git keeps deleted
+  skills.

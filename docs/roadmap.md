@@ -18,8 +18,8 @@ reported with its file and line.
 | V0.3 | Routes in `express.Router()` files. The output is organized into folders for controllers, services, models and DTOs, and services are registered | Routers are new: no release of the specification names them |
 | V0.4 | Calculations, loops, and the operations on lists and text that V0.2 does not need. The behavioral model is versioned and checked against a schema | A small model starts in V0.2 |
 | V0.5 | Classes. A route that mixes checks, decisions and responses is split into controller and service, where V0.2 converts it as it stands. Findings are confirmed, inferred or unresolved | Following functions moved to V0.2. Classes are new |
-| V0.6 | Prisma with PostgreSQL to EF Core, with `async` and `await` | `async` and `await` from V0.7, because every Prisma call needs them |
-| V0.7 | Workflows of several steps, `try`, `throw` and the error handler of the app | The error handler from V1.6 |
+| V0.6 | Prisma with PostgreSQL to EF Core, with `async`, `await`, `try`, `catch` and `throw` | `async`, `await` and errors from V0.7, because routes with Prisma need them. Ali agreed to `try`, `catch` and `throw` on 2026-12-23 |
+| V0.7 | Workflows of several steps and the error handler of the app | The error handler from V1.6 |
 | V0.8 | Rules for external libraries, and rules of the user's project | The first library rules are new. The specification asks for the rule engine only |
 | V0.9 | `validate` compares the source with the result and reports differences and what was not tested | Nothing |
 | V1.0 | The whole workflow, feature by feature, with approval, resume and rollback | Nothing |
@@ -56,10 +56,6 @@ A DTO describes the values that a request normally holds. It must not reject wha
 
 ## Conflicts that need a decision
 
-Both come from something that is needed before the release that brings it:
-
-- **`try` and `catch` come in V0.7, but Prisma in V0.6.** Routes that use a database usually wrap their
-  calls in `try`, so V0.6 would report most of them. Proposal: move `try`, `catch` and `throw` to V0.6.
 - **The trial version comes after V0.6, but rules for libraries in V0.8.** Until then `app.use(cors())`
   is not supported, and every later route is left out (D-011). Many real projects would give nothing.
   Proposal: publish the trial version after V0.8. This would change D-022.

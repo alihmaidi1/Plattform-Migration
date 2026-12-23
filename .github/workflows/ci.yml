@@ -59,3 +59,28 @@ jobs:
           node --version
           npm test
           node dist/cli/index.js convert fixtures/hello-api "$RUNNER_TEMP/oldest-node-output"
+
+  # Publishes a version when main has one without a tag, so merging a release pull request is
+  # what publishes it (D-020). It starts only after every check above has passed.
+  release:
+    name: Release
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # Creates the tag and the release. No other job may write.
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Publish the version if it has no tag yet
+        run: |
+          version=$(node -p 'JSON.parse(fs.readFileSync("package.json", "utf8")).version')
+          tag=$(git ls-remote --tags origin "refs/tags/v$version")
+          if [ -n "$tag" ]; then
+            echo "Version $version is already published."
+            exit 0
+          fi
+          node .github/scripts/release-notes.mjs "$version" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "V$version" --notes-file "$RUNNER_TEMP/notes.md"

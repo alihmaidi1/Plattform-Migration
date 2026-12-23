@@ -41,6 +41,8 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), no
   `fixtures/hello-api/`, and run the type check and tests after each edit to code.
   Cloud threads of a Claude project ignore these settings, so Claude runs the
   checks itself there.
+- The workflow has a job that publishes a version of `package.json` without a tag after a merge
+  to `main` (D-020). It has not published a version yet: Ali published V0.1 by hand.
 - `spec-reviewer` is a read-only agent that compares a change with the
   specification and with the readability rules in `clean-code` (D-008).
 

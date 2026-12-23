@@ -6,7 +6,8 @@ description: Rules for the GitHub Actions workflow that checks every pull reques
 # Checks on GitHub
 
 Every pull request runs `.github/workflows/ci.yml`, and `main` accepts it only when the
-required checks pass. Publishing a release is part of `release-check`, not of this skill.
+required checks pass. On `main`, the job `Release` then publishes a new version; `release-check`
+says how.
 
 ## The same command everywhere
 
@@ -58,6 +59,7 @@ Ali.
 The repository is public, so anybody can open a pull request that runs in the workflow.
 
 - Keep `permissions: contents: read`. A job that needs more gets it alone, with the reason.
+  Only `Release` has more. It never runs for a pull request.
 - No secrets in this workflow. Do not use `pull_request_target`, which would give the code of
   a stranger access to them.
 - Do not put text from a pull request, such as its title or branch name, into a `run` step

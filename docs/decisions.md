@@ -279,3 +279,17 @@
   people who do not know the project.
 - Consequence: Users clone the repository. Publishing to npm later needs a free package name
   and a licence.
+
+## D-020: GitHub publishes a release when its pull request is merged
+
+- Date: 2026-12-23
+- Status: Proposed
+- Context: Claude's sessions may not create GitHub releases, so Ali had to publish V0.1 by hand.
+  Ali asked that later releases need no such step.
+- Decision: A job in `ci.yml` runs on `main` after all checks have passed. When the version in
+  `package.json` has no tag, it creates the tag and the release from `CHANGELOG.md`. Only this
+  job may write to the repository. Merging a release pull request is the approval to publish.
+- Reason: A personal access token was rejected, because it is a secret that lasts and can do more
+  than this one step. The token of the job ends with the job.
+- Consequence: Whoever merges a change of the version publishes it. The version changes only in a
+  release pull request.

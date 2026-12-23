@@ -48,8 +48,8 @@ A skill that this release did not use stays, as long as it is right.
 
 ## 3. The release pull request
 
-It describes the project as it is after publishing, so do not merge it before Ali agrees to
-publish.
+Merging it publishes the version, so say that in the pull request and to Ali, and do not merge
+it before Ali agrees to publish.
 
 - **Version:** V0.1 is `0.1.0` (D-019). Change it with
   `npm version <version> --no-git-tag-version`, which also updates the lockfile.
@@ -71,14 +71,15 @@ It is for somebody who uses the tool and does not know its code:
 
 ## 4. Publish, after Ali's yes
 
-1. Merge the pull request and wait until the checks of that commit on `main` pass.
-2. Create the release with its tag on exactly that commit. The text is the changelog entry:
+Merging the release pull request publishes it (D-020). When the checks on `main` pass, the job
+`Release` in `ci.yml` creates the tag and the GitHub release from the changelog entry. It does
+so for every version in `package.json` that has no tag, so never change the version in another
+pull request.
 
-   ```
-   gh api repos/<owner>/<repo>/releases -f tag_name=v0.1.0 -f target_commitish=<full commit hash> \
-     -f name="V0.1" -F body=@<file with the entry>
-   ```
-
+1. Before merging, read the text that will be published:
+   `node .github/scripts/release-notes.mjs <version> alihmaidi1/Plattform-Migration`.
+2. Merge, and wait until the job `Release` on `main` has passed. Sessions cannot create a
+   release themselves.
 3. Clone the tag into an empty folder, build it and run `--version` and one conversion.
 4. Send Ali the link.
 

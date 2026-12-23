@@ -22,14 +22,12 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## In progress
 
-- Readability (D-008): the rules and their checks are in place. The code in
-  `src/analysis/` still has to be arranged by them, without a change in behavior.
+- Nothing.
 
 ## Next
 
-1. Arrange `src/analysis/` by the ten rules.
-2. Add the `aspnet-generation` skill.
-3. Second V0.1 slice: add `migration convert`, generate the C# project, build it
+1. Add the `aspnet-generation` skill.
+2. Second V0.1 slice: add `migration convert`, generate the C# project, build it
    and compare responses.
 
 Skills, agents and rules that are still missing, and when each one is due, are in

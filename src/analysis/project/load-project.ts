@@ -1,0 +1,39 @@
+import { resolve } from "node:path";
+import ts from "typescript";
+import { listSourceFiles } from "./list-source-files.js";
+
+export interface SourceProject {
+  root: string;
+  program: ts.Program;
+  checker: ts.TypeChecker;
+  /** The project's own files, in a fixed order. */
+  files: readonly ts.SourceFile[];
+}
+
+const COMPILER_OPTIONS: ts.CompilerOptions = {
+  noEmit: true,
+  // JavaScript is parsed only to report where it uses Express.
+  allowJs: true,
+  // Symbols are enough to find routes, so the standard library is not loaded.
+  noLib: true,
+  types: [],
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ESNext,
+  // Finds "./app" and "./app.js" alike, whatever module system the project uses.
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+};
+
+/** Parses the project without writing to it. Throws when the folder cannot be read. */
+export function loadProject(folder: string): SourceProject {
+  const root = resolve(folder);
+  const paths = listSourceFiles(root);
+  const program = ts.createProgram(paths, COMPILER_OPTIONS);
+  const files = paths.map((path) => getFile(program, path));
+  return { root, program, checker: program.getTypeChecker(), files };
+}
+
+function getFile(program: ts.Program, path: string): ts.SourceFile {
+  const file = program.getSourceFile(path);
+  if (!file) throw new Error(`Cannot read source file ${path}`);
+  return file;
+}

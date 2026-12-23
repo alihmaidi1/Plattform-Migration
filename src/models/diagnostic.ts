@@ -1,8 +1,10 @@
 import type { SourceLocation } from "./source-location.js";
 
 export type DiagnosticCode =
+  | "affected-route"
   | "duplicate-route"
   | "syntax-error"
+  | "unresolved-import"
   | "unsupported-app-call"
   | "unsupported-app-usage"
   | "unsupported-express-usage"

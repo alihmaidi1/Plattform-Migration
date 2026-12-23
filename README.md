@@ -26,7 +26,8 @@ the engine reads:
 
 It reports what it cannot convert, such as a POST route or a computed response,
 with the file and line. It also reports a file that loads the app with
-`require("./app")`, because routes added there are not read.
+`require("./app")`, because routes added there are not read. A route that unsupported
+code before it may affect, such as `app.use(checkLogin)`, is reported and not converted.
 [Supported patterns](docs/supported-patterns.md) has the full list and the known
 limitations.
 

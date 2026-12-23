@@ -9,7 +9,8 @@
 
 The app must be `const app = express()` with `import express from "express"`, and
 the route a statement at the top level of the same file. The handler is an inline
-function with a block or expression body. A literal is a string, number, boolean,
+function with a block or expression body. No unsupported code may run before the route
+and affect it; see [Affected routes](#affected-routes). A literal is a string, number, boolean,
 `null`, array or object made only of literals.
 
 `app.listen(...)` and `app.get("setting")` are expected and are not reported.
@@ -30,6 +31,7 @@ Neither is a `require("./app");` or `import("./app");` whose result is not used.
 | `app.use(...)` | `unsupported-middleware` | V1.6 |
 | Other calls, such as `app.all`, `app.route` and `app.set` | `unsupported-app-call` | Not planned |
 | A route in a function, condition, chain or another file | `unsupported-route-registration` | Not planned |
+| A supported route that earlier unsupported code may affect | `affected-route` | Not planned |
 | A second GET route for the same path | `duplicate-route` | Not planned |
 | Passing the app on, such as `registerRoutes(app)` | `unsupported-app-usage` | Not planned |
 | Loading the whole file of the app, such as `require("./app")`, `import("./app")` or `import * as x from "./app"` | `unsupported-app-usage` | Not planned |
@@ -37,17 +39,42 @@ Neither is a `require("./app");` or `import("./app");` whose result is not used.
 | Routes in a project with more than one app | `unsupported-multiple-apps` | Not planned |
 | A JavaScript file that uses Express or loads the app | `unsupported-source-language` | Not planned |
 | A file with a syntax error | `syntax-error` | Not planned |
+| An import of a project file that does not exist, by a relative path or an alias | `unresolved-import` | Not planned |
+
+## Affected routes
+
+A supported route is not converted when unsupported code may run before it and answer
+first or change its response (D-011). Each cause is reported too, at its own line.
+
+| Earlier code | Affects |
+| --- | --- |
+| `app.use(fn)` | Every later route |
+| `app.use("/admin", fn)` | Later routes at `/admin` and below it |
+| `app.get("/users/:id", ...)` and other patterns | Later routes at `/users` and below it |
+| `app.all("/a", ...)` and `app.route("/a")` | A later route `/a` |
+| Passing the app on, such as `createServer(app)`, and chained calls | Every later route |
+| Mounting or calling the app, such as `root.use("/api", app)`, and changes to `express.response` | Every route |
+
+"Later" is the order in the file. Code inside a function may be called at any time, so it
+affects every route. Code in another file counts only when the file of the app loads
+that file, directly or through others, or loads a file with a computed name.
 
 ## Known limitations of the analysis
 
-- A supported route is still read when middleware or an earlier pattern route,
-  such as `/:page`, could answer first. The middleware or pattern route is
-  reported, but not its effect on the supported route.
-- An app imported through a path alias from `tsconfig.json`, such as `@/app`, is
-  not recognized, so routes added to it in that file are not reported.
+- `app.set(...)` and similar settings are reported, but not their effect on routes, such
+  as `json replacer` or `case sensitive routing`.
+- Harmless middleware, such as `express.json()`, stops the conversion of later routes
+  like any other middleware.
+- Path aliases are read only from `tsconfig.json` in the root of the source folder and
+  the files it extends. An app imported through an alias from anywhere else, such as a
+  second configuration file or a base configuration in a package that is not installed,
+  is not recognized or reported. Nor is an error in `tsconfig.json` itself.
+- An unresolved name that may be a package, such as `src/app` with a wrong `baseUrl`, is
+  not reported.
+- The routes of an app whose file imports a missing file are still read. The missing file
+  is reported, but not what it might do to the app.
 - An app that another file loads through a computed name, such as `require(name)`, or
   through a function other than `require` and `import`, is not recognized either.
 - When the app is created in an unsupported way or in a JavaScript file, only that file
   is reported. Routes that other files add to the app are not reported one by one.
-- A relative import or `require` of a file that does not exist is not reported.
 - Symbolic links, `node_modules` and folders that start with a dot are not read.

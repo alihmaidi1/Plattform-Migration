@@ -1,4 +1,5 @@
 import { buildReport, type ProjectAnalysis } from "./build-report.js";
+import { collectUnaffectedRoutes } from "./interference/index.js";
 import { loadProject } from "./project/index.js";
 import { collectRoutes } from "./routes/index.js";
 import { scanFiles } from "./scan-files.js";
@@ -7,6 +8,7 @@ import { scanFiles } from "./scan-files.js";
 export function analyzeProject(folder: string): ProjectAnalysis {
   const project = loadProject(folder);
   const scan = scanFiles(project);
-  const { routes, problems } = collectRoutes(scan, project.checker);
-  return buildReport(routes, [...scan.problems, ...problems], project.root);
+  const found = collectRoutes(scan, project.checker);
+  const { routes, problems } = collectUnaffectedRoutes(found.routes, scan, project);
+  return buildReport(routes, [...scan.problems, ...found.problems, ...problems], project.root);
 }

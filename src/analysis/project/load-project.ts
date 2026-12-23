@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import ts from "typescript";
 import { listSourceFiles } from "./list-source-files.js";
+import { loadPathAliases } from "./load-path-aliases.js";
 
 export interface SourceProject {
   root: string;
@@ -27,7 +28,7 @@ const COMPILER_OPTIONS: ts.CompilerOptions = {
 export function loadProject(folder: string): SourceProject {
   const root = resolve(folder);
   const paths = listSourceFiles(root);
-  const program = ts.createProgram(paths, COMPILER_OPTIONS);
+  const program = ts.createProgram(paths, { ...COMPILER_OPTIONS, ...loadPathAliases(root) });
   const files = paths.map((path) => getFile(program, path));
   return { root, program, checker: program.getTypeChecker(), files };
 }

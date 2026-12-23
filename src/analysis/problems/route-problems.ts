@@ -1,4 +1,5 @@
-import type ts from "typescript";
+import { basename } from "node:path";
+import ts from "typescript";
 import { type Problem, problemAt } from "./problem.js";
 
 export function reportMultipleApps(route: ts.Node): Problem {
@@ -42,6 +43,20 @@ export function reportDuplicateRoute(call: ts.Node): Problem {
     call,
     "duplicate-route",
     "An earlier GET route matches the same path, so this one may never answer.",
+  );
+}
+
+/** The cause has its own problem too, with its full path. */
+export function reportAffectedRoute(
+  route: ts.Node,
+  cause: { file: ts.SourceFile; position: number },
+): Problem {
+  const { line } = ts.getLineAndCharacterOfPosition(cause.file, cause.position);
+  const place = `${basename(cause.file.fileName)}:${String(line + 1)}`;
+  return problemAt(
+    route,
+    "affected-route",
+    `The unsupported code at ${place} may run before this route and answer first or change its response.`,
   );
 }
 

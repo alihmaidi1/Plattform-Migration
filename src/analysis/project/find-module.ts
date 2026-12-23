@@ -1,19 +1,21 @@
-import ts from "typescript";
+import type ts from "typescript";
 import type { SourceProject } from "./load-project.js";
+import { resolveSpecifier } from "./resolve-specifier.js";
 
-/** The module that a specifier such as "./app" names, when the program contains its file. */
+/** The file that a specifier such as "./app" names, when the program contains it. */
+export function findModuleFile(
+  specifier: ts.StringLiteralLike,
+  { program }: SourceProject,
+): ts.SourceFile | undefined {
+  const resolved = resolveSpecifier(specifier, program);
+  return resolved && program.getSourceFile(resolved.resolvedFileName);
+}
+
+/** The symbol of that file. A file without imports and exports has none. */
 export function findModule(
-  specifier: ts.Expression,
-  { program, checker }: SourceProject,
+  specifier: ts.StringLiteralLike,
+  project: SourceProject,
 ): ts.Symbol | undefined {
-  if (!ts.isStringLiteralLike(specifier)) return;
-  // The checker does not follow a call to require() in a TypeScript file.
-  const { resolvedModule } = ts.resolveModuleName(
-    specifier.text,
-    specifier.getSourceFile().fileName,
-    program.getCompilerOptions(),
-    ts.sys,
-  );
-  const file = resolvedModule && program.getSourceFile(resolvedModule.resolvedFileName);
-  return file && checker.getSymbolAtLocation(file);
+  const file = findModuleFile(specifier, project);
+  return file && project.checker.getSymbolAtLocation(file);
 }

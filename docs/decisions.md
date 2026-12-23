@@ -152,3 +152,17 @@
   almost nothing, because only its name and description are loaded until it is needed.
 - Consequence: A release is not finished until this review is done. Git keeps deleted
   skills.
+
+## D-011: A route that earlier unsupported code may affect is not converted
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The engine reported `app.use(checkLogin)` but still read the route after it.
+  The generated project would have served that route without the login check.
+- Decision: Report such a route as `affected-route` and do not convert it. When the order
+  or the path cannot be known, assume that the route is affected.
+- Reason: A missing route is noticed, while an open one may not be. Converting it with a
+  warning was rejected, because the generated project runs without anybody reading the
+  report.
+- Consequence: Fewer routes are converted from projects that use middleware, even harmless
+  middleware such as `express.json()`. V1.6 adds middleware patterns.

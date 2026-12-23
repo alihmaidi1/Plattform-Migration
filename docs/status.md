@@ -32,13 +32,20 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - `spec-reviewer` is a read-only agent that compares a change with the
   specification and with the readability rules in `clean-code` (D-008).
 
+## Known gaps
+
+- When writing fails halfway, such as on a full disk or for a file name that is too long,
+  the files written so far stay in the output folder.
+- An unexpected error while reading, such as for an array nested 2,000 levels deep, does not
+  name the source file.
+
 ## In progress
 
 - Nothing.
 
 ## Next
 
-1. Learn from the open source projects that Ali names, starting with ESLint. See
+1. Learn from the open source projects that Ali names, so far ESLint and pnpm. See
    [the lessons](open-source-lessons.md).
 2. Write the `release-check` skill, go through it, and release V0.1.
 

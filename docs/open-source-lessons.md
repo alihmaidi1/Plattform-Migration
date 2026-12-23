@@ -64,3 +64,57 @@ For V0.8, the rule engine:
 | Errors that rules throw or push into a shared report object | `Result` shows every failure in the type |
 | Comments that switch a rule off | `clean-code` does not allow them in the engine |
 | Caching, threads and loading rules on demand | No speed problem has been measured |
+
+## pnpm
+
+[pnpm/pnpm](https://github.com/pnpm/pnpm) at `73379fc`, read on 2026-12-23. It is a package
+manager and is now written in Rust, so its code is not a model for this engine. Its value is in
+how it keeps a large code base healthy: it has a written philosophy, a review guide and its
+own skills in `.agents/skills/`.
+
+### Taken
+
+| Idea in pnpm | Where it is now |
+| --- | --- |
+| Bugs return when one decision is made in several places (`defect-hotspots`) | "One question, one owner" in `engine-architecture`, and a check in `spec-reviewer` |
+| Before a fix, look whether earlier fixes repaired the same thing (`implement-change`) | "Fixing a bug" in `migration-testing` |
+| Extend what exists before adding something new (`PHILOSOPHY.md`) | Step 3 of `feature-slice` |
+| A `bool` is only for a real yes or no (`CODE_STYLE_GUIDE.md`) | "Types carry the rules" in `clean-code` |
+| Catch only the expected error, and name the path in the message (`AGENTS.md`) | Rule 8 in `clean-code` |
+| Text that cannot go out of date (`AGENTS.md`) | "Writing rules" in `project-docs` |
+
+### Already here
+
+- A test never passes silently because a tool is missing.
+- Tests use real folders and the real command, not fakes.
+- Unsafe input is refused by default. Here an unsupported route is left out and reported.
+- One pull request does one thing.
+
+### Tried on this engine
+
+- Writing stops halfway when the disk is full or a file name is too long, such as for a route
+  with a segment of 300 characters. The files written before that stay, and after a full disk
+  they block the next run as conflicts. pnpm writes to a temporary place first and renames at
+  the end. The gap is in [the status](status.md).
+- No function in `src/` takes a `boolean` that switches its behavior.
+- One small second owner: `find-path-test.ts` ignores case itself for folders, next to
+  `normalizePath`.
+
+### Waits
+
+- **Release of V0.1, in `release-check`:** release notes start with what the user sees, leave
+  out internal changes and leave out bugs that no release had.
+- **When the history is longer:** a script that finds the files where fixes repeat. There are
+  too few fixes to learn from now.
+- **First cache or partial analysis:** a test runs the fast way and the full way on the same
+  input and compares the results.
+
+### Left out
+
+| In pnpm | Why not here |
+| --- | --- |
+| More than a hundred small packages | This engine is one package, with folders and checked imports as borders |
+| Replacing the disk and the clock in tests through extra type parameters | Real temporary folders are enough, and rule 10 forbids the extra layer |
+| Function limit of 40 lines and file limit of 400 lines | Ours are 50 and 300, and the longest file is far below |
+| Speed as a core requirement, with benchmarks | No speed problem has been measured |
+| A change file for every pull request | One package with one version does not need it |

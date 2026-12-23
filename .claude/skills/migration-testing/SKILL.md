@@ -59,8 +59,11 @@ one difference, so that a failure shows which detail matters.
 
 1. Shrink the source that shows it to the few lines that still fail.
 2. Add those lines as a case and see it fail for the expected reason.
-3. Fix the engine, and look for the same mistake in the code next to it.
-4. Keep the case, even when it looks odd. Say in its name or in a comment what it protects.
+3. Look at earlier fixes of the same file with `git log --oneline -- <file>`. If one of them
+   repaired the same thing, the cause is still there. Usually two places answer one
+   question; see "One question, one owner" in `engine-architecture`.
+4. Fix the cause, and look for the same mistake in the code next to it.
+5. Keep the case, even when it looks odd. Say in its name or in a comment what it protects.
 
 ## Random values
 

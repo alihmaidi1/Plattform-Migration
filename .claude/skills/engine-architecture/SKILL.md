@@ -130,6 +130,25 @@ generation decision, so `src/generation/` derives it from the path.
 `source` is evidence. Every finding and diagnostic carries it, with a file path
 relative to the source project.
 
+## One question, one owner
+
+When two places answer the same question, a later fix reaches only one of them and the
+same bug comes back. Before you write a check, look for the function that already answers it:
+
+| Question | Owner |
+| --- | --- |
+| Is this name the Express app? | `findAppDeclaration` in `analysis/express/` |
+| Is this path plain text that can be converted? | `readPath` in `analysis/routes/` |
+| Do two paths match the same requests? | `normalizePath` in `analysis/routes/` |
+| Which file does this import load? | `resolveSpecifier` in `analysis/project/` |
+| Which controller does this path belong to? | `nameController` in `generation/names/` |
+
+- If the owner answers almost what you need, extend it. Do not write a second version
+  next to the caller.
+- Pass on an answer that an earlier step already found instead of working it out again.
+- Two questions that only look alike keep two owners. Express and C# both ignore case in
+  some names, for different reasons.
+
 ## Pipeline
 
 ```

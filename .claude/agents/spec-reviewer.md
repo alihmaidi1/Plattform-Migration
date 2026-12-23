@@ -32,6 +32,8 @@ the changed files, say what is missing and stop.
   for a pattern that counts as supported?
 - **Safety:** can the source be written to, or a user's file overwritten?
 - **Invariants:** does anything conflict with section 26?
+- **One owner:** does new code answer a question that a function already answers, such as
+  whether two paths are the same? Name both places.
 - **Scope:** does the change build something that belongs to a later release?
 - **Documents:** do `README.md`, `docs/supported-patterns.md` and `docs/status.md`
   describe the change, and claim only what a test proves? Do the diagnostic codes match the code?

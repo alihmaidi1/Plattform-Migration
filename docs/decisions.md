@@ -183,7 +183,7 @@
 
 - Date: 2026-12-23
 - Status: Proposed
-- Context: Ali names open source projects to learn from, first ESLint. Most are far larger
+- Context: Ali names open source projects to learn from, such as ESLint. Most are far larger
   than this engine, and copying their structure would break rule 10 of `clean-code`.
 - Decision: Try an idea on this engine first. Add it to the skill that already covers the
   subject. Write a new skill only for a subject that no skill covers and that the current

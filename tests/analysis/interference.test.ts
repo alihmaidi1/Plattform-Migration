@@ -30,6 +30,62 @@ describe("unsupported code before a route", () => {
     expect(summarize(result)).toContain("affected-route app.ts:4");
   });
 
+  // A call on the app returns the app, so whoever gets the result can add middleware.
+  it.each([
+    ["a function", `secure(app.get("/a", (req, res) => res.json(1)));`],
+    ["a constant", `const api = app.set("x", 1);\napi.use(checkLogin);`],
+    ["a call in brackets", `(app.set("x", 1)).use(checkLogin);`],
+    ["a call by a computed name", `app.set("x", 1)["use"](checkLogin);`],
+    ["the caller of a function", `const setUp = () => app.set("x", 1);`],
+    ["a function, after a chain", `secure(app.set("x", 1).set("y", 2));`],
+  ])("rejects the route when the result of a call on the app goes to %s", (_name, statement) => {
+    const result = analyzeApp(`${statement}\n${about}`);
+    expect(readPaths(result)).toEqual([]);
+    expect(summarize(result)).toContainEqual(
+      expect.stringMatching(/^unsupported-(app-usage|route-)/),
+    );
+  });
+
+  it.each([
+    ["app-usage", "a function that gets the app", `app.post("/login", createLogin(app));`],
+    ["app-usage", "a handler that uses the app", `app.post("/b", () => { secure(app); });`],
+    ["middleware", "a handler that adds middleware", `app.post("/b", () => { app.use(secure); });`],
+  ])("reports %s for %s inside a call on the app", (code, _name, statement) => {
+    const result = analyzeApp(`${statement}\n${about}`);
+    expect(summarize(result).sort()).toEqual(
+      [
+        "affected-route app.ts:4",
+        `unsupported-${code} app.ts:3`,
+        "unsupported-http-method app.ts:3",
+      ].sort(),
+    );
+  });
+
+  it("reports a route that is an argument, and the function that gets the app", () => {
+    const result = analyzeApp(`secure(app.get("/a", (req, res) => res.json(1)));`);
+    expect(result.routes).toEqual([]);
+    expect(summarize(result)).toEqual([
+      "unsupported-app-usage app.ts:3",
+      "unsupported-route-registration app.ts:3",
+    ]);
+  });
+
+  it.each([
+    `void app.set("x", 1);`,
+    `if (a) app.set("x", 1);`,
+    `a && app.set("x", 1);`,
+    `a ? (app.set("x", 1)) : undefined;`,
+    `["/a"].forEach((path) => app.post(path, handler));`,
+    `app.locals.title = "x";`,
+    `const isOn = app.enabled("x");`,
+    `const server = app.set("x", 1).listen(3000);`,
+    `app.post("/b", (req, res) => res.json(app.get("env")));`,
+  ])("keeps the route after %s, which passes nothing on", (statement) => {
+    const result = analyzeApp(`${statement}\n${about}`);
+    expect(readPaths(result)).toEqual(["/about"]);
+    expect(result.diagnostics).toHaveLength(1);
+  });
+
   it.each([
     ["middleware on another path", `app.use("/admin", checkLogin);`],
     ["middleware on a path that only starts alike", `app.use("/ab", checkLogin);`],
@@ -53,14 +109,50 @@ describe("unsupported code before a route", () => {
     expect(readPaths(result)).toEqual(["/about"]);
   });
 
-  it.each([`root.use("/api", app);`, `createServer((req, res) => app(req, res));`])(
-    "rejects a route before %s, which runs before the whole app",
-    (statement) => {
-      const result = analyzeApp(`${about}\n${statement}`);
-      expect(readPaths(result)).toEqual([]);
-      expect(summarize(result)).toContain("affected-route app.ts:3");
-    },
-  );
+  it.each([
+    `root.use("/api", app);`,
+    `root.use("/api", app.set("a", 1).set("b", 2));`,
+    `app.response.json = wrap;`,
+    `createServer((req, res) => app(req, res));`,
+  ])("rejects a route before %s, which runs before the whole app", (statement) => {
+    const result = analyzeApp(`${about}\n${statement}`);
+    expect(readPaths(result)).toEqual([]);
+    expect(summarize(result)).toContain("affected-route app.ts:3");
+  });
+
+  it.each([
+    [`import express, { response } from "express";`, `response.json = wrap;`],
+    [`import express, { request as r } from "express";`, `change(r);`],
+    [`import express, { application } from "express";`, `application.get = wrap;`],
+    [`import express from "express";`, `express["response"].json = wrap;`],
+    [`import express from "express";`, `const { response } = express;`],
+    [`import express from "express";`, `change(express);`],
+    [`import express from "express";`, `const { Router, ...rest } = express;`],
+    [`import express from "express";`, `express[name].json = wrap;`],
+    [`import express, { default as e } from "express";`, `e.response.json = wrap;`],
+  ])("rejects every route after %s and %s", (start, change) => {
+    const result = analyzeFiles({
+      "app.ts": `${start}\nconst app = express();\n${about}\n${change}`,
+    });
+    expect(summarize(result)).toEqual([
+      "affected-route app.ts:3",
+      "unsupported-express-usage app.ts:4",
+    ]);
+  });
+
+  it("keeps the routes when express is used for something else", () => {
+    const result = analyzeFiles({
+      "app.ts": `import express, { Router } from "express";\nconst app = express();\n${about}\nexpress.Router();\nRouter();\nconst { json, static: files } = express;\nexpress["static"]("public");`,
+    });
+    expect(readPaths(result)).toEqual(["/about"]);
+  });
+
+  it("keeps a route when the handler of another one reads app.locals", () => {
+    const result = analyzeApp(
+      `${about}\napp.post("/b", (req, res) => res.json(app.locals.count));`,
+    );
+    expect(readPaths(result)).toEqual(["/about"]);
+  });
 
   it("rejects a route before a function that may be called earlier", () => {
     const result = analyzeApp(`secure();\n${about}\nfunction secure() { app.use(checkLogin); }`);

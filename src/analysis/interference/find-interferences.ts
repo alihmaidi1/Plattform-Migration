@@ -1,8 +1,9 @@
 import ts from "typescript";
 import type { ExpressUsage } from "../express/index.js";
 import type { Problem } from "../problems/index.js";
-import { changesExpress, wrapsApp } from "./code-around-app.js";
 import { findPathTest, type PathTest } from "./find-path-test.js";
+import { usesOnlyLocals } from "./uses-only-locals.js";
+import { wrapsApp } from "./wraps-app.js";
 
 /**
  * `in-place` code runs where it stands. A function runs `any-time` after its file is loaded.
@@ -39,8 +40,9 @@ function findInUsage(usage: ExpressUsage): Interference[] {
     case "harmless-call":
       return [];
     case "unsupported-express-usage":
-      return changesExpress(usage.node) ? [interferenceAround(usage.node)] : [];
+      return usage.reachesEveryApp ? [interferenceAround(usage.node)] : [];
     case "unsupported-app-usage":
+      if (usesOnlyLocals(usage.node)) return [];
       return [
         wrapsApp(usage.node)
           ? interferenceAround(usage.node)

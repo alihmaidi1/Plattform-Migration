@@ -1,6 +1,6 @@
 import ts from "typescript";
 import type { RouteModel } from "../../models/index.js";
-import type { AppCall } from "../express/index.js";
+import { type AppCall, findEndOfChain } from "../express/index.js";
 import {
   failure,
   type Problem,
@@ -57,11 +57,7 @@ function reportOtherCall({ method, call }: AppCall): Problem {
 
 /** The statement of a route at the top level. In a function or condition it may never run. */
 function findDirectStatement({ call, app }: AppCall): ts.Statement | undefined {
-  let current: ts.Node = call;
-  while (ts.isPropertyAccessExpression(current.parent) || ts.isCallExpression(current.parent)) {
-    current = current.parent;
-  }
-  const statement = current.parent;
+  const statement = findEndOfChain(call).parent;
   const isDirect = ts.isExpressionStatement(statement) && statement.parent === app.getSourceFile();
   return isDirect ? statement : undefined;
 }

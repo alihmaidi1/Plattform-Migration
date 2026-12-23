@@ -156,6 +156,7 @@ same bug comes back. Before you write a check, look for the function that alread
 | --- | --- |
 | Is this name the Express app? | `findAppDeclaration` in `analysis/express/` |
 | Is this path plain text that can be converted? | `readPath` in `analysis/routes/` |
+| Which call ends a chain? | `findEndOfChain` in `analysis/express/` |
 | Do two paths match the same requests? | `normalizePath` in `analysis/routes/` |
 | Which file does this import load? | `resolveSpecifier` in `analysis/project/` |
 | Which controller does this path belong to? | `nameController` in `generation/names/` |

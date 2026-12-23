@@ -56,6 +56,10 @@ it before Ali agrees to publish.
 - **`CHANGELOG.md`:** a new entry at the top, with the date of publishing.
 - **`README.md`, `docs/status.md`:** as in `project-docs`.
 - **"Skills still due" in `docs/status.md`:** add what is due before the next release starts.
+- **`docs/publishing-plan.md`:** read all of it and ask whether each step, date and condition is
+  still right after what this release changed or showed. Update it in this pull request, and tell
+  Ali what changed, or that nothing did. When it happens and what comes first are Ali's choices
+  (D-022): propose a change to them and wait for the answer.
 
 ### The changelog entry
 

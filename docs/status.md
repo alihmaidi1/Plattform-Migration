@@ -22,12 +22,11 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 1. First V0.1 slice: read a direct GET route from `hello-api` and extract its
    JSON response.
-2. Once `hello-api` is approved, add a rule to `.claude/settings.json` that stops
-   Claude from editing it. Cloud threads ignore that rule, so changes to it are
-   also reviewed in the pull request.
+2. Add the specification reviewer agent and the `aspnet-generation` skill.
+3. Second V0.1 slice: generate the C# project, build it and compare responses.
 
-Before V0.1 is released, add a release-check skill. Review agents wait until
-there is code to review.
+Skills, agents and rules that are still missing, and when each one is due, are in
+[D-007](decisions.md). Add them when due, without asking.
 
 ## Open questions
 

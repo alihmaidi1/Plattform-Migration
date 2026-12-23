@@ -1,0 +1,49 @@
+# Decisions
+
+## D-001: Work uses the skills in this repository, not the ASP.NET account skills
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Ali's account has ASP.NET skills built on Carter and MediatR. The
+  specification asks for controllers (V0.1 and V0.3).
+- Decision: Use only the five skills in `.claude/skills/`. Do not use
+  `architecture-patterns`, `ddd-patterns`, `testing-patterns` or
+  `database-optimization` here.
+- Reason: The account skills would steer the generated code to a different
+  structure from the one the specification describes.
+- Consequence: Guidance for ASP.NET generation, the canonical model and Prisma
+  to EF Core is added as new skills when a release needs it.
+
+## D-002: The specification is read from short files in `docs/spec/`
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The specification is a 64-page PDF. Reading all of it for each task
+  is slow and fills the context.
+- Decision: Keep one file per section and one per release, with the wording
+  unchanged.
+- Reason: A section number leads straight to its file. Summaries were rejected
+  because they could drop a requirement.
+- Consequence: A new version of the PDF means updating these files in the same
+  change.
+
+## D-003: The engine uses the TypeScript 6.0 compiler API
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The specification requires the TypeScript Compiler API but names no
+  version. TypeScript 7 has a new and different API.
+- Decision: Pin `typescript` to `~6.0.3`.
+- Reason: `ts.createProgram` is not available from the `typescript` entry point
+  in 7.1, and most documentation covers the 6.0 API.
+- Consequence: Moving to 7.x later means rewriting code in `src/analysis/`,
+  which is the only folder that imports `typescript`.
+
+## D-004: Generated projects target .NET 10
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The specification asks for a supported .NET SDK but names no version.
+- Decision: Generate projects for `net10.0`.
+- Reason: It is the current long-term support release.
+- Consequence: Users need the .NET 10 SDK to build the output.

@@ -1,0 +1,55 @@
+# Universal Software Migration Platform
+
+A command line tool that reads an Express.js + TypeScript project and generates
+an ASP.NET Core + C# project with the same observable behavior.
+
+**Current release: V0.1.** Convert one direct GET route with a static JSON
+response into a controller project that builds and gives the same status and
+JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
+
+## Start here
+
+1. Read `docs/status.md` for what works, what is next and what is open.
+2. Read `docs/decisions.md` before choosing a library, version or layout.
+3. Open only the specification sections you need. `section 13.3` is in
+   `docs/spec/13-*.md`, and the index is `docs/spec/README.md`.
+
+## Rules that always apply
+
+- The source project is read only. Never write to it.
+- Report every unsupported pattern with its file and line. Never guess and never
+  skip it silently.
+- Never overwrite a user's files in the output folder.
+- All earlier tests and fixtures pass before a new capability is added. Never
+  delete, skip or loosen a test to get there.
+- Detect code through the TypeScript Compiler API, never with text matching.
+- Build only what the current release needs. If a request belongs to a later
+  release, name that release and ask first.
+- The invariants in section 26 are settled. Report a conflict with them instead
+  of working around it.
+- Do not claim that something works unless a test or a command showed it. Say
+  what was not run.
+
+## Skills
+
+| When | Skill |
+| --- | --- |
+| Starting or resuming a feature | `feature-slice` |
+| Deciding where code goes | `engine-architecture` |
+| Reading Express source | `typescript-ast` |
+| Writing tests or fixtures | `migration-testing` |
+| Finishing work or making a decision | `project-docs` |
+
+Do not use the account skills `architecture-patterns`, `ddd-patterns`,
+`testing-patterns` or `database-optimization` in this project (D-001).
+
+## Commands
+
+There is no code yet, so there are no build or test commands. Add them here with
+the project scaffold.
+
+## Working agreements
+
+- One capability per pull request, with its tests and document updates.
+- Write code, documents and commit messages in English. Reply in the language
+  the user writes in.

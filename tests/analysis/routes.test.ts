@@ -69,6 +69,11 @@ describe("unsupported routes", () => {
     expect(summarize(result)).toEqual([`${code} app.ts:3`]);
   });
 
+  it("names the lowest and the highest status", () => {
+    const result = analyzeApp(`app.get("/a", (req, res) => res.status(99).json(1));`);
+    expect(result.diagnostics[0]?.message).toContain("from 200 to 599");
+  });
+
   it("points at the value that is not static", () => {
     const result = analyzeApp(
       `app.get("/a", (req, res) => {\n  res.json({\n    now: Date.now(),\n  });\n});`,

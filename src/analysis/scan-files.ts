@@ -7,6 +7,7 @@ import {
   importsApp,
   loadsExpress,
   reportUsage,
+  SUPPORTED_MAJORS,
 } from "./express/index.js";
 import { findImports } from "./imports/index.js";
 import { loadsWholeApp } from "./loads-whole-app.js";
@@ -55,7 +56,9 @@ export function scanFiles(project: SourceProject): ScanResult {
     usages,
     unreadCode,
     problems: [
-      ...(unsupportedVersion ? [reportUnsupportedVersion(unsupportedVersion)] : []),
+      ...(unsupportedVersion
+        ? [reportUnsupportedVersion(unsupportedVersion, SUPPORTED_MAJORS)]
+        : []),
       ...unreadCode,
       ...missingImports,
       ...usages.flatMap(reportUsage),

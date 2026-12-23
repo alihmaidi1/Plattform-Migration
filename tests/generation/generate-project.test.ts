@@ -214,6 +214,11 @@ describe("routes that ASP.NET Core cannot repeat", () => {
     expect(result.files.map(({ path }) => path)).not.toContain("Controllers/AController.cs");
   });
 
+  it("names the deepest level", () => {
+    const { diagnostics } = generateProject("shop", [route("/a", nest(32))]);
+    expect(diagnostics[0]?.message).toContain("more than 31 nested levels");
+  });
+
   it("keeps 31 levels", () => {
     expect(generateProject("shop", [route("/a", nest(31))]).diagnostics).toEqual([]);
   });

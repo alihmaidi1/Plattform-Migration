@@ -17,10 +17,10 @@ export function reportBrokenText({ source }: RouteModel): Diagnostic {
   };
 }
 
-export function reportDeepNesting({ source }: RouteModel): Diagnostic {
+export function reportDeepNesting({ source }: RouteModel, deepest: number): Diagnostic {
   return {
     code: "unsupported-by-target",
-    message: "The response has more than 31 nested levels, which ASP.NET Core may not send.",
+    message: `The response has more than ${String(deepest)} nested levels, which ASP.NET Core may not send.`,
     source,
   };
 }

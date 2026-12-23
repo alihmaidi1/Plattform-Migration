@@ -9,11 +9,11 @@ export function reportExpressUsage(node: ts.Node): Problem {
   );
 }
 
-export function reportUnsupportedVersion(version: ts.Node): Problem {
+export function reportUnsupportedVersion(version: ts.Node, supported: readonly number[]): Problem {
   return problemAt(
     version,
     "unsupported-express-version",
-    "Only Express 4 and 5 are supported, so no route of the project is converted.",
+    `Only Express ${supported.join(" and ")} are supported, so no route of the project is converted.`,
   );
 }
 

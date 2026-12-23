@@ -14,7 +14,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "test": "vitest run --project fast",
-    "test:e2e": "npm ci --prefix fixtures/hello-api && vitest run --project e2e",
+    "test:e2e": "npm run build && npm ci --prefix fixtures/hello-api && vitest run --project e2e",
     "lint": "eslint . && depcruise src tests && prettier --check .",
     "format": "prettier --write ."
   },

@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { listSourceFiles } from "./list-source-files.js";
 import { loadPathAliases } from "./load-path-aliases.js";
+import { addFileToError } from "./add-file-to-error.js";
 
 export interface SourceProject {
   root: string;
@@ -28,13 +30,27 @@ const COMPILER_OPTIONS: ts.CompilerOptions = {
 export function loadProject(folder: string): SourceProject {
   const root = resolve(folder);
   const paths = listSourceFiles(root);
-  const program = ts.createProgram(paths, { ...COMPILER_OPTIONS, ...loadPathAliases(root) });
+  const options = { ...COMPILER_OPTIONS, ...loadPathAliases(root) };
+  const program = ts.createProgram(paths, options, createHost(options));
   const files = paths.map((path) => getFile(program, path));
   return { root, program, checker: program.getTypeChecker(), files };
 }
 
+/** The usual host of the compiler, with the name of the file in every parser failure. */
+function createHost(options: ts.CompilerOptions): ts.CompilerHost {
+  const host = ts.createCompilerHost(options);
+  return {
+    ...host,
+    getSourceFile: (path, ...rest) => addFileToError(path, () => host.getSourceFile(path, ...rest)),
+  };
+}
+
 function getFile(program: ts.Program, path: string): ts.SourceFile {
   const file = program.getSourceFile(path);
-  if (!file) throw new Error(`Cannot read source file ${path}`);
+  if (!file) {
+    // The compiler hides why it could not read the file. This throws the error of the disk.
+    readFileSync(path);
+    throw new Error(`Cannot read source file ${path}`);
+  }
   return file;
 }

@@ -64,7 +64,7 @@ When you start or finish a slice or release, add what is due without asking.
 | `npm run lint` | Runs ESLint, the module boundary check and the format check |
 | `npm run format` | Formats code with Prettier |
 | `npm test` | Runs all tests that do not need .NET |
-| `npm run test:e2e` | Converts, builds and compares with Express; needs .NET 10 |
+| `npm run test:e2e` | Runs the built command, then converts, builds and compares with Express; needs .NET 10 |
 | `npx vitest run <file>` | Runs one test file |
 | `npm run build` | Compiles `src/` to `dist/` |
 | `node dist/cli/index.js` | Runs the built `migration` command |

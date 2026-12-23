@@ -36,8 +36,9 @@ patterns and reports them with their line.
 - About 60 ways to write a route and its response: none was dropped without a report.
 - 4,000 random JSON literals: 2,443 were converted, each equal to what JavaScript gives,
   and 1,557 were reported.
-- An array nested 2,000 levels deep stops the run with a stack trace that does not name the
-  source file. ESLint adds the file, line and rule to such an error.
+- An array nested 2,000 levels deep stopped the run with a stack trace that did not name the
+  source file. ESLint adds the file, line and rule to such an error. Here the error now names
+  the file.
 
 ### Waits for a later release
 
@@ -93,9 +94,10 @@ own skills in `.agents/skills/`.
 ### Tried on this engine
 
 - Writing stops halfway when the disk is full or a file name is too long, such as for a route
-  with a segment of 300 characters. The files written before that stay, and after a full disk
-  they block the next run as conflicts. pnpm writes to a temporary place first and renames at
-  the end. The gap is in [the status](status.md).
+  with a segment of 300 characters. The files written before that stayed, and after a full disk
+  they blocked the next run as conflicts. pnpm writes to a temporary place first and renames
+  at the end. Here the files are removed again, because the output folder may hold files of
+  the user.
 - No function in `src/` takes a `boolean` that switches its behavior.
 - One small second owner: `find-path-test.ts` ignores case itself for folders, next to
   `normalizePath`.

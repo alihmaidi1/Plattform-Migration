@@ -11,10 +11,7 @@ const packageJson = JSON.parse(
 
 export function createProgram(): Command {
   const program = new Command("migration");
-  program
-    .description(packageJson.description)
-    .version(packageJson.version)
-    .action(() => program.outputHelp());
+  program.description(packageJson.description).version(packageJson.version);
   program
     .command("convert")
     .description("Convert an Express project into a new ASP.NET Core project")
@@ -24,6 +21,11 @@ export function createProgram(): Command {
   return program;
 }
 
+/** Runs the command with what the user typed after its name. Without anything, it prints the help. */
+export async function runProgram(program: Command, args: readonly string[]): Promise<void> {
+  await program.parseAsync(args.length > 0 ? args : ["--help"], { from: "user" });
+}
+
 function runConvert(source: string, output: string, _options: unknown, command: Command): void {
   try {
     const conversion = convert(source, output);
@@ -31,7 +33,7 @@ function runConvert(source: string, output: string, _options: unknown, command: 
     if (conversion.routes.length === 0) throw new StopError(explainNoRoutes(conversion, source));
   } catch (error) {
     // Anything else is a bug, and its stack trace helps to find it.
-    if (!(error instanceof StopError) && !isSystemError(error)) throw error;
+    if (!(error instanceof StopError)) throw error;
     command.configureOutput().writeErr?.(`error: ${error.message}\n`);
     // Not command.error: it ends the process, which can cut off the report on Windows.
     process.exitCode = 1;
@@ -42,9 +44,4 @@ function explainNoRoutes({ diagnostics }: Conversion, source: string): string {
   return diagnostics.length > 0
     ? "No route could be converted, so nothing was written."
     : `No Express routes were found in ${source}, so nothing was written.`;
-}
-
-/** True for a failure of the disk, such as a folder without write permission. */
-function isSystemError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error && "syscall" in error;
 }

@@ -19,11 +19,16 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
   for each first path segment (D-009) and prints the converted routes and the problems.
 - It never writes to the source and never overwrites a file. Without a route to convert,
   it writes nothing and ends with exit code 1.
-- `npm run test:e2e` builds the generated projects without warnings and compares status,
+- When writing fails halfway, the files of that run are removed again. Empty folders stay.
+- A fault of the tool ends with exit code 2 (D-014). When a file cannot be parsed because of
+  it, the error names the file.
+- `npm run test:e2e` also runs the built command as its own program. It builds the generated
+  projects without warnings and compares status,
   content type and JSON with Express, for `hello-api` and for an app of unusual names and
   values.
 - Every pull request is type checked, linted, tested, built and compared with
-  Express on Node.js 22 and 26. Linting covers code rules, module boundaries and formatting (D-006).
+  Express on Node.js 22 and 26 on Linux, and on Node.js 26 on Windows.
+  Linting covers code rules, module boundaries and formatting (D-006).
 - When Claude Code is started in this repository, its settings allow the usual npm
   and dotnet commands, block its edit tools on `.env` files and
   `fixtures/hello-api/`, and run the type check and tests after each edit to code.
@@ -34,15 +39,6 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Known gaps
 
-- When writing fails halfway, such as on a full disk or for a file name that is too long,
-  the files written so far stay in the output folder.
-- An unexpected error while reading, such as for an array nested 2,000 levels deep, does not
-  name the source file.
-- A mistyped command, such as `migration convrt a b`, is reported as too many arguments.
-- A fault of the tool ends with exit code 1, like a mistake of the user (D-014).
-- When the reader of the output closes it early, such as `| head`, the command can end with a
-  stack trace, although the files are written.
-- Pull requests are tested on Linux only, not on Windows.
 - Comments of a converted route are neither copied nor reported (D-015).
 - An array of plain values is written on one line, however long it is.
 - A project on Express 3 is converted without a warning, although only 4 and 5 were compared.
@@ -53,8 +49,7 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## In progress
 
-- The known gaps above, after the skills are merged: first those of the command and
-  Windows, then those of the generated code, then the rest.
+- The known gaps above, in the next pull requests.
 
 ## Next
 

@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -87,6 +88,20 @@ describe("migration convert", () => {
     expect(readdirSync(output)).toEqual(["Controllers"]);
   });
 
+  it("leaves no files when one of them cannot be written", async () => {
+    // The controller would have a file name that no system accepts.
+    const long = "b".repeat(300);
+    const source = writeSource(
+      `import express from "express";\nconst app = express();\napp.get("/a", (req, res) => res.json(1));\napp.get("/${long}", (req, res) => res.json(1));`,
+    );
+    mkdirSync(output);
+    writeFileSync(join(output, "notes.txt"), "mine");
+    const { exitCode, stderr } = await run("convert", source, output);
+    expect(exitCode).toBe(1);
+    expect(stderr).toMatch(/^error: Writing failed, so .* were removed\.\nE/);
+    expect(readFiles(output)).toEqual(["mine"]);
+  });
+
   it("keeps other files in the output folder", async () => {
     mkdirSync(output);
     writeFileSync(join(output, "notes.txt"), "mine");
@@ -99,6 +114,18 @@ describe("migration convert", () => {
     expect(exitCode).toBe(1);
     expect(stderr).toMatch(/^error: The source folder does not exist: .*missing\n$/);
   });
+
+  // Neither root nor Windows is stopped by these permissions.
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "stops when a source file cannot be read",
+    async () => {
+      const source = writeSource("let a = 1;");
+      chmodSync(join(source, "app.ts"), 0);
+      const { exitCode, stderr } = await run("convert", source, output);
+      expect(exitCode).toBe(1);
+      expect(stderr).toMatch(/^error: Nothing was written.*\nEACCES: .*app\.ts/);
+    },
+  );
 
   it("stops when the output is a file", async () => {
     writeFileSync(output, "mine");

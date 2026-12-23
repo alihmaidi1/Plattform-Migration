@@ -1,19 +1,14 @@
 # Universal Software Migration Platform
 
-A command line tool that reads an Express.js + TypeScript project and generates
-an ASP.NET Core + C# project with the same observable behavior.
+The goal is a command line tool that reads an Express.js + TypeScript project and
+generates an ASP.NET Core + C# project with the same observable behavior.
 
-## Progress
+**Today it cannot convert a project yet.** The engine can read simple routes from an
+Express project. Generating C# is the next stage.
 
-The tool cannot convert a project yet. The current release is
-[V0.1](docs/spec/releases/v0.1.md), built in two stages:
+## Example
 
-| Stage | State |
-| --- | --- |
-| Read direct GET routes with a static JSON response | Done, but no command runs it yet |
-| Add `migration convert` and generate the ASP.NET Core project | Not started |
-
-From a route like this one, the engine reads the path, the status and the JSON:
+From a route like this one:
 
 ```ts
 app.get("/maintenance", (_req, res) => {
@@ -21,10 +16,41 @@ app.get("/maintenance", (_req, res) => {
 });
 ```
 
+the engine reads:
+
+| Part | Value |
+| --- | --- |
+| Path | `/maintenance` |
+| Status | `503` |
+| JSON | `{ "available": false, "retryAfterSeconds": 30 }` |
+
 It reports what it cannot convert, such as a POST route or a computed response,
 with the file and line. [Supported patterns](docs/supported-patterns.md) has the
-full list and the known limitations, and [Status](docs/status.md) says what comes
-next.
+full list and the known limitations.
+
+## Progress
+
+The current release is [V0.1](docs/spec/releases/v0.1.md), built in two stages:
+
+| Stage | State |
+| --- | --- |
+| Read direct GET routes with a static JSON response | Done, but no command runs it yet |
+| Add `migration convert` and generate the ASP.NET Core project | Not started |
+
+[Status](docs/status.md) says what comes next.
+
+## Development
+
+Requires Node.js 22.13 or later for development.
+
+| Command | Does |
+| --- | --- |
+| `npm ci` | Installs the dependencies; run it first |
+| `npm run typecheck` | Checks the types |
+| `npm run lint` | Checks the code rules, folder imports and formatting |
+| `npm test` | Runs all tests |
+| `npm run build` | Compiles the tool to `dist/` |
+| `node dist/cli/index.js --help` | Runs the built tool, which only shows its help and version for now |
 
 ## Code organization
 
@@ -34,20 +60,5 @@ next.
 | `src/analysis/` | Reads the Express project |
 | `src/models/` | Holds the data that the parts share |
 
-The C# generation gets its own folder, `src/generation/`, in the next stage. Ten
-rules keep the code readable. They are in the
-[clean-code skill](.claude/skills/clean-code/SKILL.md), and `npm run lint` checks
-the ones about imports and disk access.
-
-## Development
-
-Requires Node.js 22.13 or later for development.
-
-```sh
-npm ci
-npm run typecheck
-npm run lint
-npm test
-npm run build
-node dist/cli/index.js --help
-```
+The C# generation gets its own folder, `src/generation/`, in the next stage. The
+code follows ten [readability rules](.claude/skills/clean-code/SKILL.md).

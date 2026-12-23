@@ -7,7 +7,8 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 - The `migration` command starts and prints its help and version. It has no
   `convert` command yet, so nothing is converted.
-- Every pull request is type checked, tested and built on Node.js 22 and 26.
+- Every pull request is type checked, linted, tested and built on Node.js 22 and
+  26. Linting covers code rules, module boundaries and formatting (D-006).
 - Claude has settings that allow the usual npm and dotnet commands, block its edit
   tools on `.env` files, and run the type check and tests after each edit to code.
 

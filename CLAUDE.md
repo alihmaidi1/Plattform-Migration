@@ -36,6 +36,7 @@ JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
 | --- | --- |
 | Starting or resuming a feature | `feature-slice` |
 | Deciding where code goes | `engine-architecture` |
+| Writing or refactoring code | `clean-code` |
 | Reading Express source | `typescript-ast` |
 | Writing tests or fixtures | `migration-testing` |
 | Finishing work or making a decision | `project-docs` |
@@ -49,6 +50,8 @@ Do not use the account skills `architecture-patterns`, `ddd-patterns`,
 | --- | --- |
 | `npm ci` | Installs dependencies; run it first in a fresh clone |
 | `npm run typecheck` | Checks types in `src/` and `tests/` |
+| `npm run lint` | Runs ESLint, the module boundary check and the format check |
+| `npm run format` | Formats code with Prettier |
 | `npm test` | Runs all tests |
 | `npx vitest run <file>` | Runs one test file |
 | `npm run build` | Compiles `src/` to `dist/` |
@@ -56,6 +59,7 @@ Do not use the account skills `architecture-patterns`, `ddd-patterns`,
 
 A hook runs the type check and the tests after each Edit or Write to code. It
 does not see files changed through the shell, so run both yourself after that.
+It does not run `npm run lint`, so run that before you commit.
 GitHub runs all of them for every pull request.
 
 ## Working agreements

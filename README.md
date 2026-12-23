@@ -8,11 +8,12 @@ It does not convert anything yet. See [the current status](docs/status.md) and
 
 ## Development
 
-Requires Node.js 22.12 or later.
+Requires Node.js 22.13 or later for development.
 
 ```sh
 npm ci
 npm run typecheck
+npm run lint
 npm test
 npm run build
 node dist/cli/index.js --help

@@ -61,3 +61,18 @@
   little from it.
 - Consequence: Node.js 22 reaches its end of life on 2027-04-30. Raise the
   minimum then.
+
+## D-006: ESLint, Prettier and dependency-cruiser check every pull request
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The code is written over many sessions. Rules that exist only in a
+  skill can be missed, and the engine has almost no code yet to bring in line.
+- Decision: `npm run lint` runs the three tools, and pull requests run it. The
+  `clean-code` skill, the sixth skill in `.claude/skills/`, covers what they
+  cannot check. Size and complexity limits apply to `src/` only.
+- Reason: A failing check stops a problem before it is merged. General skills for
+  SOLID or design patterns were rejected because they push toward layers that the
+  current release does not need.
+- Consequence: Development needs Node.js 22.13 or later because of ESLint 10. The
+  built command still supports 22.12 (D-005).

@@ -40,7 +40,8 @@ passes means that the capability exists or the test checks nothing.
 ## 3. Implement the thinnest path
 
 Work in pipeline order: model, analysis, generation, CLI. Follow
-`engine-architecture` for where code goes and `typescript-ast` for analysis.
+`engine-architecture` for where code goes, `clean-code` for how it is written and
+`typescript-ast` for analysis.
 
 - Write only what the acceptance criteria need.
 - Anything not handled gives a diagnostic. This is part of the slice, not a
@@ -49,7 +50,8 @@ Work in pipeline order: model, analysis, generation, CLI. Follow
 
 ## 4. Verify
 
-1. The new tests pass, at the levels the slice touches.
+1. The new tests pass, at the levels the slice touches, and so does
+   `npm run lint`.
 2. Every earlier fixture passes.
 3. The generated project builds and its responses match the source.
 4. The source folder is unchanged.

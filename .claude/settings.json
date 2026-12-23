@@ -12,10 +12,7 @@
       "Bash(dotnet run *)",
       "Bash(dotnet test *)"
     ],
-    "deny": [
-      "Edit(**/.env)",
-      "Edit(**/.env.*)"
-    ]
+    "deny": ["Edit(**/.env)", "Edit(**/.env.*)"]
   },
   "hooks": {
     "PostToolUse": [

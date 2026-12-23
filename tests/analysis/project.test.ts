@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeProject } from "../../src/analysis/analyze-project.js";
+import { analyzeProject } from "../../src/analysis/index.js";
 import { analyzeApp, analyzeFiles, summarize } from "./analyze-source.js";
 
 const route = `app.get("/a", (req, res) => { res.json(1); });`;

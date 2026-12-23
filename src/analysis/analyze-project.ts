@@ -1,6 +1,5 @@
 import ts from "typescript";
-import type { Diagnostic } from "../models/diagnostic.js";
-import type { RouteModel } from "../models/route.js";
+import type { Diagnostic, RouteModel } from "../models/index.js";
 import { isExpressSpecifier, loadsExpressIndirectly } from "./express-symbols.js";
 import { type AppCall, findExpressUsages } from "./express-usage.js";
 import type { Problem } from "./problem.js";

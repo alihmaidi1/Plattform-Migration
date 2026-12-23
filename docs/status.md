@@ -18,16 +18,18 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
   Cloud threads of a Claude project ignore these settings, so Claude runs the
   checks itself there.
 - `spec-reviewer` is a read-only agent that compares a change with the
-  specification. It has not reviewed a pull request yet.
+  specification and with the readability rules in `clean-code` (D-008).
 
 ## In progress
 
-- Nothing.
+- Readability (D-008): the rules and their checks are in place. The code in
+  `src/analysis/` still has to be arranged by them, without a change in behavior.
 
 ## Next
 
-1. Add the `aspnet-generation` skill.
-2. Second V0.1 slice: add `migration convert`, generate the C# project, build it
+1. Arrange `src/analysis/` by the ten rules.
+2. Add the `aspnet-generation` skill.
+3. Second V0.1 slice: add `migration convert`, generate the C# project, build it
    and compare responses.
 
 Skills, agents and rules that are still missing, and when each one is due, are in

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { analyzeProject } from "../../src/analysis/analyze-project.js";
+import { analyzeProject } from "../../src/analysis/index.js";
 
 /** Analyzes a project that holds the given files, by relative path. */
 export function analyzeFiles(files: Record<string, string>) {

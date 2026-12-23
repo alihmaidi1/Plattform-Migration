@@ -1,5 +1,5 @@
 import type ts from "typescript";
-import type { DiagnosticCode } from "../models/diagnostic.js";
+import type { DiagnosticCode } from "../models/index.js";
 
 /** Something the engine cannot convert, with the node that shows it. */
 export interface Problem {

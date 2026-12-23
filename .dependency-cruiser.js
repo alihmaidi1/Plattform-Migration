@@ -23,6 +23,47 @@ export default {
       to: { path: "^src/", pathNot: "^src/(generation|models)/" },
     },
     {
+      name: "folders-have-one-door",
+      comment: "Import a folder through its index.ts. Only files in the same folder see its parts.",
+      severity: "error",
+      from: { path: "^(src/.+)/[^/]+$" },
+      to: { path: "^src/", pathNot: ["^$1/[^/]+$", "/index\\.ts$"] },
+    },
+    {
+      name: "inner-folders-are-private",
+      comment: "Another module uses src/analysis/index.ts, not src/analysis/routes/index.ts.",
+      severity: "error",
+      from: { path: "^src/([^/]+)/" },
+      to: { path: "^src/[^/]+/.+/", pathNot: "^src/$1/" },
+    },
+    {
+      name: "analysis-base-folders-stand-alone",
+      severity: "error",
+      from: { path: "^src/analysis/(problems|project)/" },
+      to: { path: "^src/analysis/", pathNot: "^src/analysis/$1/" },
+    },
+    {
+      name: "express-uses-only-problems",
+      severity: "error",
+      from: { path: "^src/analysis/express/" },
+      to: { path: "^src/analysis/", pathNot: "^src/analysis/(express|problems)/" },
+    },
+    {
+      name: "tests-use-the-door",
+      comment: "src/cli/index.ts starts the program, so tests import program.ts instead.",
+      severity: "error",
+      from: { path: "^tests/" },
+      to: { path: "^src/", pathNot: ["^src/(?!cli/)[^/]+/index\\.ts$", "^src/cli/program\\.ts$"] },
+    },
+    {
+      name: "disk-only-in-cli-and-project",
+      comment: "ESLint also stops src/analysis/ from writing: the source project is read only.",
+      severity: "error",
+      // source-project.ts moves into project/ when src/analysis/ gets its folders.
+      from: { path: "^src/", pathNot: "^src/(cli/|analysis/(project/|source-project\\.ts$))" },
+      to: { path: "^(node:)?fs(/promises)?$" },
+    },
+    {
       name: "typescript-only-in-analysis",
       comment: "D-003: a later move to another compiler API stays in one folder.",
       severity: "error",

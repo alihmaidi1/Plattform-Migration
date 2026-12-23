@@ -1,5 +1,5 @@
 import ts from "typescript";
-import type { RouteModel } from "../models/route.js";
+import type { RouteModel } from "../models/index.js";
 import { evaluateLiteral } from "./json-literal.js";
 import { type Result, unsupported } from "./problem.js";
 

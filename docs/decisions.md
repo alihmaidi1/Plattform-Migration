@@ -98,3 +98,23 @@
   behavior was dropped because the differential tests cover it.
 - Consequence: Each item goes through a pull request like any other change. An
   item that is not in this table still needs Ali's agreement.
+
+## D-008: Ten rules keep the engine readable, and `src/analysis/` is split into folders
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Ali found the code of the first slice hard to follow, although it passed
+  every check. The analysis was nine files side by side, failures had several shapes
+  and messages sat inside the logic. Ali named the developerFolio project, with a
+  folder per feature and a file per step, as the model.
+- Decision: Follow the ten rules in the `clean-code` skill. Split `src/analysis/`
+  into `project`, `express`, `routes` and `problems`, as described in
+  `engine-architecture`. Tools check the imports and the disk access of rules 3, 4
+  and 5, and `spec-reviewer` checks the rest.
+- Reason: Size and complexity limits do not measure whether code is easy to
+  understand. A separate skill was rejected because its rules would overlap with the
+  two that exist. MediatR, endpoints and an interface per service were not taken
+  over: they suit a server that answers many requests, not a tool that runs steps in
+  order.
+- Consequence: Folders are imported only through their `index.ts`, so each new folder
+  needs one. `src/cli/index.ts` is the exception, because it starts the program.

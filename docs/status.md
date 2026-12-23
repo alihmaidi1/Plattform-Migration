@@ -30,8 +30,11 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
   projects without warnings, checks their layout with `dotnet format`, and compares status,
   content type and JSON with Express, for `hello-api` and for an app of unusual names and
   values.
+- A project whose `package.json` names another version of Express than 4 or 5 is reported and not
+  converted (D-018).
 - Every pull request is type checked, linted, tested, built and compared with
   Express on Node.js 22 and 26 on Linux, and on Node.js 26 on Windows.
+  The tests and the command also run on Node.js 22.12, the oldest promised version.
   Linting covers code rules, module boundaries and formatting (D-006).
 - When Claude Code is started in this repository, its settings allow the usual npm
   and dotnet commands, block its edit tools on `.env` files and
@@ -43,14 +46,14 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Known gaps
 
-- A project on Express 3 is converted without a warning, although only 4 and 5 were compared.
-- Node.js 22.12 is promised, but pull requests test only the newest version of 22.
-- The linter does not report `as` in `src/`, and two places use it on unchecked data.
 - Some facts are written twice: the indent of `Action.cs`, and limits that messages repeat.
 
 ## In progress
 
-- The known gaps above, in the next pull request.
+- The known gap above, in the next pull request.
+## In progress
+
+- Nothing.
 
 ## Next
 
@@ -65,3 +68,4 @@ include the skill review of D-010.
 ## Open questions
 
 - D-012, the exit codes of `convert`, waits for Ali.
+- D-018, what happens when the version of Express is not known, waits for Ali.

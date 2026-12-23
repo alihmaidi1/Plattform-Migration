@@ -249,3 +249,19 @@
   the reason in D-006.
 - Consequence: The code examples have to compile. Check them when TypeScript or .NET changes.
   Rule 10 of `clean-code` still decides when an abstraction is allowed.
+
+## D-018: Only Express 4 and 5 are converted
+
+- Date: 2026-12-23
+- Status: Proposed
+- Context: Section 21 allows an unknown framework version only where compatibility is
+  established. Every pull request compares the generated projects with Express 5.
+  The same tests passed once with Express 4.22.3 on 2026-12-23, and a project on
+  Express 3 was converted without a word.
+- Decision: When `package.json` names another version, such as `^3.0.0`, report that line
+  and every route, and convert nothing. When it names none, or a range that is not plain, convert and
+  list this under the known limitations.
+- Reason: A package that reads every kind of range was rejected for now, because
+  almost every project names a plain version. Stopping for an unknown version was rejected, because a missing or open version is
+  common in example projects and says nothing against the routes.
+- Consequence: A new major version of Express has to be compared before it is added.

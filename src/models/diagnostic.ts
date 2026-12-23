@@ -9,6 +9,7 @@ export type DiagnosticCode =
   | "unsupported-app-usage"
   | "unsupported-by-target"
   | "unsupported-express-usage"
+  | "unsupported-express-version"
   | "unsupported-http-method"
   | "unsupported-middleware"
   | "unsupported-multiple-apps"

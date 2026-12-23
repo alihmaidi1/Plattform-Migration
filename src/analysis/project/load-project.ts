@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { listSourceFiles } from "./list-source-files.js";
+import { loadManifest } from "./load-manifest.js";
 import { loadPathAliases } from "./load-path-aliases.js";
 import { addFileToError } from "./add-file-to-error.js";
 
@@ -11,6 +12,8 @@ export interface SourceProject {
   checker: ts.TypeChecker;
   /** The project's own files, in a fixed order. */
   files: readonly ts.SourceFile[];
+  /** The package.json, which is missing in a folder that is not a package. */
+  manifest: ts.SourceFile | undefined;
 }
 
 const COMPILER_OPTIONS: ts.CompilerOptions = {
@@ -33,7 +36,13 @@ export function loadProject(folder: string): SourceProject {
   const options = { ...COMPILER_OPTIONS, ...loadPathAliases(root) };
   const program = ts.createProgram(paths, options, createHost(options));
   const files = paths.map((path) => getFile(program, path));
-  return { root, program, checker: program.getTypeChecker(), files };
+  return {
+    root,
+    program,
+    checker: program.getTypeChecker(),
+    files,
+    manifest: loadManifest(root),
+  };
 }
 
 /** The usual host of the compiler, with the name of the file in every parser failure. */

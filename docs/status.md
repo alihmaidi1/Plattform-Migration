@@ -38,4 +38,4 @@ include the skill review of D-010.
 
 ## Open questions
 
-- The shape of the generated C# project (D-009), waiting for Ali.
+- None.

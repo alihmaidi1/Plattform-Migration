@@ -122,7 +122,7 @@
 ## D-009: Generated code uses one controller per first path segment and anonymous objects
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: The specification asks for a project file, `Program.cs` and controllers in
   V0.1, but not how to group routes, name them or write the static JSON.
 - Decision: Routes that share the first path segment share a controller. Each action

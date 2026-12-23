@@ -5,7 +5,7 @@ description: When and how to update the README, decision log, current status and
 
 # Project documents
 
-`README.md` tells a reader what the tool does now. Three short files in `docs/` let
+`README.md` tells a reader what the tool does now. Four short files in `docs/` let
 a new session continue without asking again. Create each one the first time there is something to put in it.
 
 | File | Answers | Update when |
@@ -14,6 +14,7 @@ a new session continue without asking again. Create each one the first time ther
 | `docs/status.md` | Where are we, and what is next? | A slice ends or work pauses |
 | `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
 | `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
+| `docs/open-source-lessons.md` | What did we learn from other projects? | Ali names a project to learn from, or a postponed idea is used |
 
 Update them in the same pull request as the code. Read `docs/status.md` first
 when starting work.

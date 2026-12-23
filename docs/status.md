@@ -38,7 +38,9 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Next
 
-1. Write the `release-check` skill, go through it, and release V0.1.
+1. Learn from the open source projects that Ali names, starting with ESLint. See
+   [the lessons](open-source-lessons.md).
+2. Write the `release-check` skill, go through it, and release V0.1.
 
 Skills, agents and rules that are still missing, and when each one is due, are in
 [D-007](decisions.md). Add them when due, without asking. `release-check` must
@@ -47,3 +49,5 @@ include the skill review of D-010.
 ## Open questions
 
 - D-012, the exit codes of `convert`, waits for Ali.
+- D-013, how lessons from other projects are used, and a `rule-engine` skill at V0.8, waits
+  for Ali.

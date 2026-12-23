@@ -191,7 +191,16 @@ if (extra) {
 if (extra) return failure(reportSeveralHandlers(call));
 ```
 
-A comment explains why. If it explains what, rename something instead.
+A comment explains why. If it explains what, rename something instead. When a check exists
+only for a rare case, the comment shows that case, because nobody can guess it from the code:
+
+```ts
+// Wrong: repeats the code.
+// Skip the first argument if it is a spread.
+
+// Right: shows the source that needs the check.
+// app.get(...args) may hold a path and a handler, so it is not a setting like app.get("env").
+```
 
 ### 10. No layer before two real uses
 

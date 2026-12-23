@@ -188,6 +188,32 @@ This is `src/analysis/routes/read-json.ts`. Notes:
 - `Object.fromEntries` reproduces JavaScript's rules: a repeated key keeps the
   last value, and integer-like keys come first.
 
+## Try every way to write the same code
+
+JavaScript has several ways to write one call, and an author tries only the one they
+think of. Before a pattern counts as done, go through these forms for each part of it: the
+target, the method name, the arguments and the values.
+
+| Form | Example | Today |
+| --- | --- | --- |
+| Optional call | `app?.get(...)`, `res?.json(1)` | Read |
+| Type argument | `app.get<Params>(...)` | Read |
+| Escaped letters | `"/\u0061"`, `app.\u0067et(...)` | Read as `/a` and `get` |
+| Parentheses | `(app).get(...)`, `res.json((1))` | Read around a JSON value, else reported |
+| `as` and `satisfies` | `(app as Express).get(...)`, `res.json({} as X)` | Read around a JSON value, else reported |
+| `!` and `<X>` | `app!.get(...)`, `res.json(<X>{})` | Reported |
+| Name in brackets | `app["get"](...)`, `{ ["a"]: 1 }` | Reported |
+| Taken out first | `const { get } = app`, `app.get.call(app, ...)` | Reported |
+| Part of a larger expression | `x && app.get(...)`, `void app.get(...)` | Reported |
+| Same name, other value | `{ const app = new Map(); app.get("/a", f); }` | Ignored |
+
+Each form is either read with the same result as the plain one, or reported. Reporting is
+always acceptable. Silence is a bug, unless the code has nothing to do with Express. Add the
+forms that the change affects as cases, and update the table when a result changes.
+
+Compare `node.text` or `name.text`, never the source text, so that escapes are already
+resolved.
+
 ## Report unsupported patterns
 
 ```ts

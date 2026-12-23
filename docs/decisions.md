@@ -178,3 +178,18 @@
 - Reason: Almost every real project has unsupported routes, and a partial result is the
   normal case. Failing on every problem was rejected, because it looks like a crash.
 - Consequence: A script that needs every route must read the report.
+
+## D-013: Lessons from other projects go into the existing skills
+
+- Date: 2026-12-23
+- Status: Proposed
+- Context: Ali names open source projects to learn from, first ESLint. Most are far larger
+  than this engine, and copying their structure would break rule 10 of `clean-code`.
+- Decision: Try an idea on this engine first. Add it to the skill that already covers the
+  subject. Write a new skill only for a subject that no skill covers and that the current
+  release needs. `docs/open-source-lessons.md` records what was taken, postponed and left
+  out. Add a `rule-engine` skill to the list of D-007, due at the start of V0.8.
+- Reason: A skill for each project was rejected, because its rules would overlap with the
+  existing ones and nobody would know which to follow.
+- Consequence: Ideas for a later release wait in that file and must be read when the
+  release starts.

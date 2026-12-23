@@ -178,7 +178,7 @@ export function explain(question: string, assistant: Assistant = noAssistant): s
 }
 ```
 
-- **Here:** `() => true` for code that may affect every path. V1.1 has to work without an AI
+- **Here:** `() => true` for code that may affect every path. V1.0 has to work without an AI
   provider.
 - **Not when:** the user should know that something is missing. Silence is a bug here.
 
@@ -291,7 +291,7 @@ export async function retry<T>(call: () => Promise<T>, attempts: number, wait: n
 }
 ```
 
-- **Here:** only the tests, which wait until a server answers. V1.1 needs limits for an AI
+- **Here:** only the tests, which wait until a server answers. V1.0 needs limits for an AI
   provider.
 - **Not when:** the failure will come again, such as a wrong argument, or when doing it twice
   does harm. See Idempotency Key in `dotnet.md`.

@@ -30,7 +30,7 @@ export function toTable({ dbName, name, fields }: LibraryModel): Table {
 ```
 
 - **Here:** `buildReport` turns nodes of the compiler into plain routes and lines. V0.6 needs
-  the same for Prisma, and V1.1 for an AI provider.
+  the same for Prisma, and V1.0 for an AI provider.
 - **Not when:** the shapes are the same. A copy of each field only adds a place to forget one.
 
 ## Bridge

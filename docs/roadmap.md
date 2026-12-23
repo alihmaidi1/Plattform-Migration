@@ -22,11 +22,11 @@ reported with its file and line.
 | V0.7 | Workflows of several steps and the error handler of the app | The error handler from V1.6 |
 | V0.8 | Rules for external libraries, and rules of the user's project | The first library rules are new. The specification asks for the rule engine only |
 | V0.9 | `validate` compares the source with the result and reports differences and what was not tested | Nothing |
-| V1.0 | The whole workflow, feature by feature, with approval, resume and rollback | Nothing |
-| V1.1 | AI proposes a meaning for code that stayed unresolved | Nothing |
+| V1.0 | The whole workflow, feature by feature, with approval, resume and rollback. AI decides on the design where no rule covers a case, and asks before it is written (D-026) | The first use of AI from V1.1 |
+| V1.1 | AI explains code whose meaning stayed unresolved | The connection to an AI provider moved to V1.0 |
 | V1.2 | AI proposes more tests | Nothing |
-| V1.3 | AI proposes a rule where none exists | Nothing |
-| V1.4 | AI explains a difference that the comparison found | Nothing |
+| V1.3 | Approved AI decisions become general rules | Deciding where no rule exists moved to V1.0 |
+| V1.4 | AI explains a difference that the comparison found, and proposes another decision | Nothing |
 | V1.5 | Features that depend on each other, in the right order. V1.0 already keeps approvals and resumes | Nothing |
 | V1.6 | Middleware that changes the response or runs after it | The usual forms moved to V0.2 and V0.7 |
 | V1.7 | Prisma transactions | Nothing |
@@ -54,6 +54,33 @@ Each one is a pull request that ends with a comparison with Express:
 
 A DTO describes the values that a request normally holds. It must not reject what Express accepts
 (D-023).
+
+## The role of AI
+
+Rules convert everything that they cover. Where no rule covers a case, AI is responsible for the
+architecture and design decision (D-026).
+
+- **It decides** where code goes, how a large function is divided, which pattern fits, and what
+  replaces a library without a rule.
+- **It never decides** what the project does. Answers, data and the database stay as in the source.
+- **The user is asked** before a decision is written to the output, and sees the decision, its reason,
+  the alternatives, the line in the source and the result of the checks.
+
+The following is proposed, and Ali has not commented on it:
+
+- It starts in V1.0, because it needs the rules of V0.8 to know what they do not cover, and the
+  comparison of V0.9 to check the result.
+- A decision is tried in a temporary copy first. The project has to build and answer like Express.
+  After a limited number of attempts the case stays unresolved in the report. What the comparison
+  cannot see, such as whether an email arrives, is named in the question.
+- An approved decision is saved as a rule of the user's project. The same case is then not asked again,
+  and the next run gives the same result.
+- Without an AI provider, or when nobody can answer, the case is reported and not converted. The rest
+  works as before.
+
+Example: a route saves an order and sends an email with a library that has no rule. Rules convert the
+saving and the response. AI decides on a separate `EmailService.cs`, because three places send email,
+and the tool asks before it writes the file.
 
 ## In no release
 

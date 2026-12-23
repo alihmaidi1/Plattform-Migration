@@ -365,3 +365,17 @@
   longer waits for V1.6, which changes that part of D-021. The small behavioral model starts in V0.2, so
   the `canonical-model` skill of D-007 is due before its second slice, not in V0.4. The trial version on npm stays after
   V0.6 (D-022).
+
+## D-026: AI decides on the design where no rule covers a case, after asking the user
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The specification lets AI help with separate questions from V1.1 on. Ali wants it to be
+  responsible for architecture and design decisions in the cases that the rules cannot cover.
+- Decision: Rules come first. Where none covers a case, AI makes the design decision, and the tool asks
+  the user before it writes the result. AI does not decide what the project does.
+- Reason: Writing a decision that passed its checks without asking, and showing it in the report, was
+  proposed because a large project may have many. Ali chose to be asked.
+- Consequence: A run can stop for an answer. The other parts of the role, such as its start in V1.0, are
+  proposed in the [roadmap](roadmap.md#the-role-of-ai) and belong to D-025. Approval before use also
+  follows sections 8.4 and 26.

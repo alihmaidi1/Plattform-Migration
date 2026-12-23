@@ -85,6 +85,7 @@ Add each one at its time, without asking (D-007, D-013):
 
 ## Open questions
 
-- The order of the releases (D-025), waiting for Ali.
+- The order of the releases (D-025), waiting for Ali. It includes when AI
+  starts and how its decisions are checked ([role of AI](roadmap.md#the-role-of-ai)).
 - The public repository has no licence, so others may not use or change the code. Ali chooses one
   before the trial version on npm at the latest (D-022).

@@ -39,6 +39,7 @@ JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
 | Writing or refactoring code | `clean-code` |
 | Reading Express source | `typescript-ast` |
 | Generating C# | `aspnet-generation` |
+| Changing what the command prints or how it ends | `cli-behavior` |
 | Writing tests or fixtures | `migration-testing` |
 | Finishing work or making a decision | `project-docs` |
 

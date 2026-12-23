@@ -182,7 +182,7 @@
 ## D-013: Lessons from other projects go into the existing skills
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: Ali names open source projects to learn from, such as ESLint. Most are far larger
   than this engine, and copying their structure would break rule 10 of `clean-code`.
 - Decision: Try an idea on this engine first. Add it to the skill that already covers the
@@ -193,3 +193,16 @@
   existing ones and nobody would know which to follow.
 - Consequence: Ideas for a later release wait in that file and must be read when the
   release starts.
+
+## D-014: A fault of the tool ends with exit code 2
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: A wrong folder and an unexpected exception both end with exit code 1. A script
+  cannot tell whether the user or the tool has to change.
+- Decision: Exit code 1 means that the user has to change something. Exit code 2 means that
+  the tool failed. The `cli-behavior` skill has the full table.
+- Reason: ESLint also separates the two in this way. A code for each kind of mistake was
+  rejected, because nobody needs it yet.
+- Consequence: Scripts may depend on these codes, so a change needs a new decision. D-012
+  still decides between 0 and 1.

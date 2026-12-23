@@ -13,7 +13,7 @@ Universal Software Migration Platform specification, v1.4.
 
 | Path | Responsibility | May import |
 | --- | --- | --- |
-| `src/cli/` | Parse arguments, run the pipeline, print the report, set the exit code | everything below |
+| `src/cli/` | Parse arguments, run the pipeline, print the report, set the exit code (see `cli-behavior`) | everything below |
 | `src/analysis/` | Read source files, find routes, produce models and diagnostics | `src/models/` |
 | `src/generation/` | Turn models into C# files | `src/models/` |
 | `src/models/` | Internal representations and diagnostics | nothing in `src/` |

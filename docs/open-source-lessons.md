@@ -118,3 +118,41 @@ own skills in `.agents/skills/`.
 | Function limit of 40 lines and file limit of 400 lines | Ours are 50 and 300, and the longest file is far below |
 | Speed as a core requirement, with benchmarks | No speed problem has been measured |
 | A change file for every pull request | One package with one version does not need it |
+
+## oclif
+
+[oclif/core](https://github.com/oclif/core) at `2f53f3b` (version 5.1.18), read on
+2026-12-23. It is a library for building command line tools, so it shows what users expect
+from one. Ali agreed to what is taken here before it was written.
+
+### Taken
+
+| Idea in oclif | Where it is now |
+| --- | --- |
+| Errors carry a suggestion and point to the help (`src/errors/`, `src/parser/errors.ts`) | "An error says what to do next" in `cli-behavior` |
+| Each kind of failure has an exit code (`src/errors/handle.ts`) | "Exit codes" in `cli-behavior`, with two codes for failures |
+| A closed output is not a failure (`src/command.ts`) | "The reader may leave early" in `cli-behavior` |
+| Tests run on Linux and Windows (`.github/workflows/test.yml`) | "Windows" in `migration-testing` |
+| Integration tests start the real program | "The built command" in `migration-testing` |
+
+### Already here
+
+- Results go to standard output and errors to standard error.
+- Tests capture both outputs and the exit code.
+
+### Waits
+
+- **When a program needs to read the report:** a `--json` option. With it, standard output
+  holds only the JSON.
+- **When real projects can be converted:** each pull request also runs against other public
+  repositories, as oclif does with its plugins.
+
+### Left out
+
+| In oclif | Why not here |
+| --- | --- |
+| The library itself | Commander is enough for one command |
+| Plugins and hooks | Section 16 of the specification covers extensions, and no part of V0.1 needs them |
+| A class for each command | Rule 10 of `clean-code`: a function is enough |
+| Settings and caches shared by the whole program | Rule 5 of `clean-code`: data goes in and a result comes out |
+| Exit codes that each project can configure | Fixed codes are easier to rely on |

@@ -9,12 +9,13 @@ A conversion is correct when the generated project builds and gives the same
 observable result as the source. Compilation alone is not enough (specification
 section 13.1). Section numbers refer to the v1.4 specification.
 
-## Four levels
+## Levels
 
 | Level | Proves | Needs |
 | --- | --- | --- |
 | Analysis | A source snippet gives the expected model or diagnostic | Vitest |
 | Generation | A model gives the expected C# files | Vitest |
+| Command | The built command prints and ends as `cli-behavior` says | `npm run build` |
 | Build | The generated project compiles | .NET SDK |
 | Differential | Source and target answer the same requests alike | .NET SDK, running servers |
 
@@ -22,6 +23,33 @@ Write most cases at the first two levels. Use the last two once per fixture.
 Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
 value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
 as not run. They must never pass silently.
+
+## The built command
+
+`tests/cli/run.ts` calls the functions of the command inside the test. It is fast and right
+for messages and reports, but it does not see what happens to a real process. Start
+`dist/cli/index.js` with `spawn` for these cases:
+
+- Standard output that is closed early.
+- An unexpected exception, with its exit code.
+- The version and one conversion, to prove that the build contains the templates.
+
+Keep these tests few, because each one starts Node.js.
+
+## Windows
+
+Users run the tool on Windows, so it has to pass its tests there as well as on Linux. When
+you write code or a test:
+
+- Build paths with `join` and compare them with `join`. Paths in reports and in
+  `GeneratedFile` always use `/`.
+- Two names that differ only in case are the same file.
+- Link folders in tests with the type `"junction"`, which needs no special rights.
+- Do not call `sh` or tools such as `head`. Write the step in Node.js.
+- Stop a started program before you delete its folder. Windows does not delete files in use.
+
+If a case cannot exist on Windows, skip it with `it.skipIf(process.platform === "win32")`
+and say why in its name or in a comment, so that the report shows it.
 
 ## Fixtures (43.3)
 

@@ -8,6 +8,8 @@ function route(path: string, body: JsonValue = 1, status = 200): RouteModel {
     path,
     response: { status, body },
     source: { file: "src/app.ts", line: 6 },
+    comments: [],
+    lostComments: [],
   };
 }
 
@@ -74,6 +76,44 @@ public class StudentsController : ControllerBase
     expect(writeControllers({ ...route("/a"), source })).toContain(
       "// Source: a\\u000ab\\u2028c.ts:1\n",
     );
+  });
+});
+
+describe("comments", () => {
+  it("writes them between the source and the route", () => {
+    const comments = ["Used by the app.", "", "  */ {{path}} $& \u2028 end"];
+    expect(writeControllers({ ...route("/a"), comments })).toContain(`    // Source: src/app.ts:6
+    // Used by the app.
+    //
+    //   */ {{path}} $& \\u2028 end
+    [HttpGet("/a")]
+`);
+  });
+});
+
+describe("long arrays", () => {
+  const lines = (body: JsonValue) => writeBody(body)?.split("\n");
+  // Around the text: 8 spaces, `return Ok(new object?[] { "" });`.
+  const longest = "a".repeat(100 - 8 - `return Ok(new object?[] { "" });`.length);
+
+  it("stay on a line of 100 characters", () => {
+    expect(lines([longest])).toHaveLength(1);
+  });
+
+  it("get a line for each item when the line is longer", () => {
+    expect(lines([`${longest}a`, 1])).toEqual([
+      "new object?[]",
+      "        {",
+      `            "${longest}a",`,
+      "            1,",
+      "        }",
+    ]);
+  });
+
+  it("count the name in front of them", () => {
+    const key = "k".repeat(20);
+    expect(lines({ [key]: [longest] })).toHaveLength(7);
+    expect(lines({ [key]: [longest.slice(24)] })).toHaveLength(4);
   });
 });
 

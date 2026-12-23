@@ -51,7 +51,7 @@
 ## D-005: The engine uses npm and needs Node.js 22.12 or later
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: The specification asks for a supported Node.js LTS version but names
   no version or package manager.
 - Decision: Use npm. Support Node.js 22.12 and later, and check pull requests on

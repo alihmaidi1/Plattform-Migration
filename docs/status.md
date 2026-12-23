@@ -27,4 +27,4 @@ there is code to review.
 
 ## Open questions
 
-- D-005 (npm, and Node.js 22.12 as the minimum), waiting for Ali.
+- None.

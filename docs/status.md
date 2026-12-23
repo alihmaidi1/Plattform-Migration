@@ -29,12 +29,12 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Next
 
-1. Add the `aspnet-generation` skill.
-2. Second V0.1 slice: add `migration convert`, generate the C# project, build it
-   and compare responses.
+1. Second V0.1 slice: add `migration convert`, generate the C# project, build it
+   and compare responses. The `aspnet-generation` skill describes the output.
 
 Skills, agents and rules that are still missing, and when each one is due, are in
-[D-007](decisions.md). Add them when due, without asking.
+[D-007](decisions.md). Add them when due, without asking. `release-check` must
+include the skill review of D-010.
 
 ## Open questions
 

@@ -128,16 +128,22 @@ values, so that a broken fixture cannot hide behind two equal errors.
 
 ## Known Express and ASP.NET Core differences
 
-Checked with Express 4 and 5 and .NET 10. Each one needs a decision in the
-generator or an entry in the known limitations.
+Checked with Express 4 and 5 and .NET 10. The rows for `"hi"`, `ETag`, `/~` and surrogate
+pairs were checked with Express 5 only. The settings in `aspnet-generation` remove the first three.
+Each of the others needs a decision in the generator or an entry in the known
+limitations.
 
 | Case | Express | ASP.NET Core controller default |
 | --- | --- | --- |
 | JSON key `Message` | `Message` | `message`, unless `JsonSerializerOptions.PropertyNamingPolicy = null` |
 | `res.json(null)` | 200 with body `null` | `Ok(null)` gives 204 with no body |
+| `res.json("hi")` | JSON | `Ok("hi")` gives `text/plain` |
 | `HEAD` on a GET route | 200 | 405 with `[HttpGet]` only |
 | `POST` on a GET-only route | 404 | 405 |
 | Unknown route | 404 with an HTML body | 404 with an empty body |
+| `If-None-Match` with the current `ETag` | 304 | 200, and no `ETag` is sent |
+| Path that starts with `/~` | Served | The application does not start |
+| String with half of a surrogate pair | Sent as it is | Sent as `\ufffd` |
 
 Path matching ignores case and a trailing slash in both, by default.
 

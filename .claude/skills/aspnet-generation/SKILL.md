@@ -1,0 +1,191 @@
+---
+name: aspnet-generation
+description: Shape of the ASP.NET Core project that the engine generates, with controllers, names, folders and JSON that matches Express. Use when writing or changing code under src/generation/ or templates/aspnet/, choosing C# names, turning a JSON value into C#, or fixing a difference between the generated project and its source.
+---
+
+# The generated ASP.NET Core project
+
+The output should look like code that a .NET developer would write by hand, and it
+must answer like the Express source. When the two conflict, the same answer wins.
+
+This skill covers the C# side only. `engine-architecture` says where the engine's own
+code goes, and `migration-testing` says how to build and compare the result.
+
+## Files (V0.1)
+
+```
+output/
+  HelloApi.csproj
+  Program.cs
+  Controllers/
+    HelloController.cs
+    MaintenanceController.cs
+```
+
+Use controllers, not Minimal APIs (V0.1 and V0.3). Do not add services, DTOs, a
+solution file, Swagger, HTTPS redirection or authentication: the source has none of
+them, and redirection would change the answers. DTOs come in V0.2 and services in
+V0.3.
+
+### `HelloApi.csproj`
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+</Project>
+```
+
+### `Program.cs`
+
+```csharp
+using Microsoft.AspNetCore.Mvc.Formatters;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddControllers(options =>
+    {
+        // Send null and plain strings as JSON, like every other value.
+        options.OutputFormatters.RemoveType<HttpNoContentOutputFormatter>();
+        options.OutputFormatters.RemoveType<StringOutputFormatter>();
+    })
+    .AddJsonOptions(options =>
+    {
+        // Keep JSON keys exactly as they are written in the controllers.
+        options.JsonSerializerOptions.PropertyNamingPolicy = null;
+    });
+
+var app = builder.Build();
+
+app.MapControllers();
+
+app.Run();
+```
+
+Each of the three settings removes a real difference. Without them `Message` becomes
+`message`, `Ok(null)` answers 204 without a body, and `Ok("hi")` answers `text/plain`.
+
+### `Controllers/HelloController.cs`
+
+```csharp
+using Microsoft.AspNetCore.Mvc;
+
+namespace HelloApi.Controllers;
+
+[ApiController]
+public class HelloController : ControllerBase
+{
+    // Source: src/app.ts:6
+    [HttpGet("/hello")]
+    public IActionResult Get()
+    {
+        return Ok(new
+        {
+            Message = "Hello, world!",
+            version = 1,
+            tags = new object?[] { "demo", "static" },
+            next = (object?)null,
+        });
+    }
+}
+```
+
+- Write the full path on each action, copied from the source. Do not put
+  `[Route("[controller]")]` on the class: a rename would then change the URL.
+- `// Source:` gives the file and line of the route, so that each action can be traced
+  back (11.4).
+- Status 200 is `Ok(value)`. Any other status is `StatusCode(503, value)`. Do not use
+  `NotFound(value)` and similar helpers, so that there is only one form to test.
+- Indent with four spaces, end lines with `\n`, and end the file with one line break.
+
+## Names
+
+A name part is the text split at every character that is not an ASCII letter or digit,
+with the first letter of each piece in upper case: `order-items` gives `OrderItems`.
+
+| Name | Rule | Example |
+| --- | --- | --- |
+| Project and namespace | The name of the source folder | `hello-api` gives `HelloApi` |
+| Controller | The first path segment. Skip a leading `api` and `v1` while another segment follows | `/api/v1/students` gives `StudentsController` |
+| Action | `Get` and the segments after that one | `/students/top` gives `GetTop` |
+
+- The path `/` gives `HomeController`.
+- If nothing is left of a name or it starts with a digit, put `App` in front of a
+  project name and `Route` in front of a controller name: `/2fa` gives
+  `Route2faController`.
+- Routes with the same controller name share one controller. Compare without case,
+  because Windows cannot hold both `FooBarController.cs` and `FoobarController.cs`. The
+  first spelling wins.
+- If an action name is taken, add the next free number: `Get`, `Get2`. Treat `GetType`
+  and `GetHashCode` as taken, because every C# object has them.
+- Keep the actions in the order of the routes, and sort the files by path.
+
+## JSON values in C#
+
+| JSON | C# |
+| --- | --- |
+| Object | `new { name = "Sara" }` |
+| Object with a key that is not a plain name, or with keys that differ only in case | `new Dictionary<string, object?> { ["retry-after"] = 30 }` |
+| Array | `new object?[] { 1, "a" }` |
+| `null` | `null`, or `(object?)null` as a property of `new { }` |
+| Whole number that fits `int` | `30` |
+| Larger whole number, up to `Number.MAX_SAFE_INTEGER` | `2147483648L` |
+| Any other number | `String(value)` with `d` after it: `0.1d`, `1e+21d` |
+| `true`, `false` | The same |
+
+- A plain name matches `/^[A-Za-z_][A-Za-z0-9_]*$/`. Write `@` before a C# keyword:
+  `@class` still sends `class`.
+- `new { a = 1, A = 2 }` compiles, but answers 500. That is why such an object needs a
+  dictionary.
+- In strings, escape `"`, `\`, control characters, and U+0085, U+2028 and U+2029, which
+  end a line in C#. Write them as `\u` and four digits, never as `\x`, which reads a
+  varying number of digits. Leave other text, such as Arabic, readable.
+
+## Report what ASP.NET Core cannot repeat
+
+Express serves these routes, but the generated project would answer differently or not
+start at all. Report the route with its file and line, and do not generate it:
+
+| Case | What ASP.NET Core does |
+| --- | --- |
+| A path that starts with `/~`, such as `/~user` | The whole application stops at startup |
+| A string or key with half of a surrogate pair, such as `"\ud800"` | Sends `\ufffd` instead |
+| Objects and arrays nested more than 31 levels deep | Can answer 500 |
+
+These are limits of the target, so `src/generation/` finds them, not `src/analysis/`.
+
+Differences that affect every route, such as `HEAD`, are listed in `migration-testing`.
+Do not add code for them to the output without a decision.
+
+## Templates
+
+- `templates/aspnet/` holds text with placeholders. Decisions, such as names and
+  escaping, stay in TypeScript, where they can be tested.
+- Only the controller needs placeholders. `Program.cs` and the project file are the same
+  for every project.
+- Replace with a function. In a replacement string, `$&` and `$'` have a special
+  meaning, so a JSON text that contains them would be damaged.
+
+```ts
+// Wrong
+template.replace("{{actions}}", actions);
+
+// Right
+template.replace("{{actions}}", () => actions);
+```
+
+- Fill each template once. A second pass would also replace a `{{name}}` that came from
+  the user's JSON.
+
+## Before you finish
+
+1. The project builds with `dotnet build -warnaserror`.
+2. Its answers match the source, as described in `migration-testing`.
+3. Each row above that the change touches has a generation test.
+4. Read one generated controller. Would a .NET developer accept it in a review?

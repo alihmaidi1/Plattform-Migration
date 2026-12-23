@@ -40,8 +40,8 @@ passes means that the capability exists or the test checks nothing.
 ## 3. Implement the thinnest path
 
 Work in pipeline order: model, analysis, generation, CLI. Follow
-`engine-architecture` for where code goes, `clean-code` for how it is written and
-`typescript-ast` for analysis.
+`engine-architecture` for where code goes, `clean-code` for how it is written,
+`typescript-ast` for analysis and `aspnet-generation` for the C# output.
 
 - Write only what the acceptance criteria need.
 - Anything not handled gives a diagnostic. This is part of the slice, not a

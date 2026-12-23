@@ -118,3 +118,37 @@
   order.
 - Consequence: Folders are imported only through their `index.ts`, so each new folder
   needs one. `src/cli/index.ts` is the exception, because it starts the program.
+
+## D-009: Generated code uses one controller per first path segment and anonymous objects
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The specification asks for a project file, `Program.cs` and controllers in
+  V0.1, but not how to group routes, name them or write the static JSON.
+- Decision: Routes that share the first path segment share a controller. Each action
+  has the full path and a comment with its source line. JSON is written as anonymous
+  objects, with a dictionary only for keys that C# cannot express. Three settings in
+  `Program.cs` keep the JSON as Express sends it. The `aspnet-generation` skill has the
+  details.
+- Reason: It looks like hand-written ASP.NET Core code. JSON as raw text would be exact
+  but hard to edit, dictionaries everywhere are harder to read, and DTO classes belong to
+  V0.2.
+- Consequence: V0.2 and V0.3 add DTOs and services, and may replace the anonymous
+  objects.
+
+## D-010: Every release ends with a review of the skills
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: A skill stays useful after its stage, because later work returns to the same
+  code. One that no longer matches the code is harmful, since Claude follows it anyway.
+- Decision: The `release-check` skill (D-007) includes a step that goes through every
+  skill in `.claude/skills/` and does one of these:
+  - Keep it when it still matches the code, even if the release did not use it.
+  - Update it when the code has changed and it describes something old.
+  - Merge it when another skill has the same rules.
+  - Delete it when the part it explains is gone from the project.
+- Reason: Deleting a skill when its stage ends was rejected. An unused skill costs
+  almost nothing, because only its name and description are loaded until it is needed.
+- Consequence: A release is not finished until this review is done. Git keeps deleted
+  skills.

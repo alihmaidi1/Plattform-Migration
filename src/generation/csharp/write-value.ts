@@ -1,13 +1,11 @@
 import type { JsonValue } from "../../models/index.js";
-import { KEYWORDS } from "./keywords.js";
+import { canBeProperties, writePropertyName } from "./property-names.js";
+import { writeNumber } from "./write-number.js";
 import { writeString } from "./write-string.js";
 
-const PLAIN_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const MAX_WIDTH = 100;
 /** What can follow a value on its line: `,` or `);`. */
 const LONGEST_END = ");";
-const INT_MAX = 2 ** 31 - 1;
-const INT_MIN = -(2 ** 31);
 
 /**
  * Writes a JSON value as a C# expression. Later lines start with the given indent.
@@ -19,11 +17,6 @@ export function writeValue(value: JsonValue, indent: string, before = ""): strin
   if (typeof value === "number") return writeNumber(value);
   if (typeof value === "boolean") return String(value);
   return Array.isArray(value) ? writeArray(value, indent, before) : writeObject(value, indent);
-}
-
-function writeNumber(value: number): string {
-  if (!Number.isSafeInteger(value)) return `${String(value)}d`;
-  return value >= INT_MIN && value <= INT_MAX ? String(value) : `${String(value)}L`;
 }
 
 function writeArray(items: readonly JsonValue[], indent: string, before: string): string {
@@ -41,38 +34,33 @@ function writeArray(items: readonly JsonValue[], indent: string, before: string)
 function writeObject(object: Record<string, JsonValue>, indent: string): string {
   const entries = Object.entries(object);
   if (entries.length === 0) return "new { }";
-  if (!canBeProperties(Object.keys(object))) {
-    return writeBlock("new Dictionary<string, object?>", indent, (inner) =>
-      entries.map(([key, value]) => {
-        const start = `[${writeString(key)}] = `;
-        return `${start}${writeValue(value, inner, start)}`;
-      }),
+  if (canBeProperties(Object.keys(object))) {
+    return writeBlock("new", indent, (inner) =>
+      entries.map(([key, value]) => writeProperty(key, value, inner)),
     );
   }
-  return writeBlock("new", indent, (inner) =>
-    entries.map(([key, value]) => {
-      const start = `${writeName(key)} = `;
-      return `${start}${writeProperty(value, inner, start)}`;
-    }),
+  return writeBlock("new Dictionary<string, object?>", indent, (inner) =>
+    entries.map(([key, value]) => writeDictionaryEntry(key, value, inner)),
   );
 }
 
-/** Keys that differ only in case compile, but ASP.NET Core then fails to write the JSON. */
-function canBeProperties(keys: readonly string[]): boolean {
-  const distinct = new Set(keys.map((key) => key.toLowerCase()));
-  return distinct.size === keys.length && keys.every((key) => PLAIN_NAME.test(key));
+function writeProperty(key: string, value: JsonValue, indent: string): string {
+  const start = `${writePropertyName(key)} = `;
+  // A property of `new { }` takes its type from the value, and a plain null has none.
+  return `${start}${value === null ? "(object?)null" : writeValue(value, indent, start)}`;
 }
 
-function writeName(key: string): string {
-  return KEYWORDS.has(key) ? `@${key}` : key;
+function writeDictionaryEntry(key: string, value: JsonValue, indent: string): string {
+  const start = `[${writeString(key)}] = `;
+  return `${start}${writeValue(value, indent, start)}`;
 }
 
-/** A property of `new { }` takes its type from the value, and a plain null has none. */
-function writeProperty(value: JsonValue, indent: string, before: string): string {
-  return value === null ? "(object?)null" : writeValue(value, indent, before);
-}
-
-function writeBlock(start: string, indent: string, writeItems: (inner: string) => string[]) {
+/** Puts each item on its own line between braces. The items start with the inner indent. */
+function writeBlock(
+  start: string,
+  indent: string,
+  writeItems: (inner: string) => string[],
+): string {
   const inner = `${indent}    `;
   const lines = writeItems(inner).map((item) => `${inner}${item},\n`);
   return `${start}\n${indent}{\n${lines.join("")}${indent}}`;

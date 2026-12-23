@@ -1,26 +1,26 @@
 import type { Diagnostic, RouteModel } from "../../models/index.js";
 
-export function reportTildePath({ source }: RouteModel): Diagnostic {
-  return {
-    code: "unsupported-by-target",
-    message: 'ASP.NET Core does not start with a route path that begins with "/~".',
-    source,
-  };
+export function reportTildePath(route: RouteModel): Diagnostic {
+  return diagnosticFor(
+    route,
+    'ASP.NET Core does not start with a route path that begins with "/~".',
+  );
 }
 
-export function reportBrokenText({ source }: RouteModel): Diagnostic {
-  return {
-    code: "unsupported-by-target",
-    message:
-      "The response has text with half of a surrogate pair, which ASP.NET Core cannot send unchanged.",
-    source,
-  };
+export function reportBrokenText(route: RouteModel): Diagnostic {
+  return diagnosticFor(
+    route,
+    "The response has text with half of a surrogate pair, which ASP.NET Core cannot send unchanged.",
+  );
 }
 
-export function reportDeepNesting({ source }: RouteModel, deepest: number): Diagnostic {
-  return {
-    code: "unsupported-by-target",
-    message: `The response has more than ${String(deepest)} nested levels, which ASP.NET Core may not send.`,
-    source,
-  };
+export function reportDeepNesting(route: RouteModel, deepest: number): Diagnostic {
+  return diagnosticFor(
+    route,
+    `The response has more than ${String(deepest)} nested levels, which ASP.NET Core may not send.`,
+  );
+}
+
+function diagnosticFor({ source }: RouteModel, message: string): Diagnostic {
+  return { code: "unsupported-by-target", message, source };
 }

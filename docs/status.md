@@ -50,9 +50,12 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Next
 
-1. Learn from the open source projects that Ali names, so far ESLint, pnpm, oclif and Prettier. See
+1. Fix the two gaps at the top of the
+   [known limitations](supported-patterns.md#known-limitations-of-the-analysis), found in the
+   review of the whole engine. They go against D-011, so they come before the release.
+2. Learn from the open source projects that Ali names, so far ESLint, pnpm, oclif and Prettier. See
    [the lessons](open-source-lessons.md).
-2. Write the `release-check` skill, go through it, and release V0.1.
+3. Write the `release-check` skill, go through it, and release V0.1.
 
 Skills, agents and rules that are still missing, and when each one is due, are in
 [D-007](decisions.md). Add them when due, without asking. `release-check` must

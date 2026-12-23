@@ -79,7 +79,7 @@ function callsExpress(node: ts.Expression | undefined, checker: ts.TypeChecker):
 }
 ```
 
-This is `src/analysis/express/find-app.ts`. It covers
+This is `src/analysis/express/find-app-declaration.ts`. It covers
 `import express from "express"` and a `const` app. Anything else, such as `require`,
 `import * as express` or a `let` app, is unsupported until a fixture covers it. For a named import, call `checker.getAliasedSymbol` only when
 the symbol has `ts.SymbolFlags.Alias`; on other symbols it throws.

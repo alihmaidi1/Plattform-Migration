@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { findAppDeclaration } from "./find-app.js";
+import { findAppDeclaration } from "./find-app-declaration.js";
 import { findSymbol } from "./find-symbol.js";
 import { isImportName } from "./identifier-position.js";
 

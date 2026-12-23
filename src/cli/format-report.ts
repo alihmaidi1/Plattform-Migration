@@ -14,23 +14,26 @@ export function formatReport({ routes, diagnostics }: Conversion, output: string
 
 function formatRoutes(routes: readonly RouteModel[], output: string): string {
   const lines = routes.map(
-    ({ method, path, source }) => `  ${method} ${path}  (${source.file}:${String(source.line)})\n`,
+    ({ method, path, source }) => `  ${method} ${path}  (${formatPlace(source)})\n`,
   );
   return `Converted ${count(routes, "route")} to ${output}:\n${lines.join("")}`;
 }
 
 /** The routes are converted, so this is not a list of problems. */
 function formatLostComments(comments: readonly SourceLocation[]): string {
-  const lines = comments.map(({ file, line }) => `  ${file}:${String(line)}\n`);
+  const lines = comments.map((place) => `  ${formatPlace(place)}\n`);
   return `Not copied from converted routes, ${count(comments, "comment")}:\n${lines.join("")}`;
 }
 
 function formatProblems(diagnostics: readonly Diagnostic[]): string {
   const lines = diagnostics.map(
-    ({ source, code, message }) =>
-      `  ${source.file}:${String(source.line)}  ${code}\n    ${message}\n`,
+    ({ source, code, message }) => `  ${formatPlace(source)}  ${code}\n    ${message}\n`,
   );
   return `Not converted, ${count(diagnostics, "problem")}:\n${lines.join("")}`;
+}
+
+function formatPlace({ file, line }: SourceLocation): string {
+  return `${file}:${String(line)}`;
 }
 
 function count(items: readonly unknown[], word: string): string {

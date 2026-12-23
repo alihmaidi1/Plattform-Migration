@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { type AppCall, findAppCall, findChainedNames, isHarmlessCall } from "./app-calls.js";
 import { isExpressImport, loadsExpressIndirectly } from "./express-imports.js";
-import { findAppDeclaration } from "./find-app.js";
+import { findAppDeclaration } from "./find-app-declaration.js";
 import { findSymbol } from "./find-symbol.js";
 import { isImportName, isInType } from "./identifier-position.js";
 

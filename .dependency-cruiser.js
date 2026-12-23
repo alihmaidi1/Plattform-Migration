@@ -49,6 +49,18 @@ export default {
       to: { path: "^src/analysis/", pathNot: "^src/analysis/(express|problems)/" },
     },
     {
+      name: "cli-errors-stand-alone",
+      severity: "error",
+      from: { path: "^src/cli/errors/" },
+      to: { path: "^src/", pathNot: "^src/cli/errors/" },
+    },
+    {
+      name: "cli-files-use-only-errors",
+      severity: "error",
+      from: { path: "^src/cli/files/" },
+      to: { path: "^src/cli/", pathNot: "^src/cli/(errors|files)/" },
+    },
+    {
       name: "tests-use-the-door",
       comment: "src/cli/index.ts starts the program, so tests import program.ts instead.",
       severity: "error",

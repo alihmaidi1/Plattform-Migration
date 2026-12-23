@@ -66,6 +66,12 @@ that file, directly or through others, or loads a file with a computed name.
 
 ## Known limitations of the analysis
 
+- An app that is passed on inside a call on the app, or through its result, is not seen, so
+  later routes are converted although D-011 says that they must not be. Examples are
+  `secure(app.get("/a", handler))`, `app.post("/login", createLogin(app))` and
+  `const api = app.set("x", 1)`. The first one gives no report at all.
+- A change to `response` that is imported by name, as in `response.json = wrap`, is reported,
+  but does not stop the conversion of the routes. The same change to `express.response` does.
 - `app.set(...)` and similar settings are reported, but not their effect on routes, such
   as `json replacer` or `case sensitive routing`.
 - Harmless middleware, such as `express.json()`, stops the conversion of later routes

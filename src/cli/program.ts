@@ -2,7 +2,7 @@ import { Command } from "commander";
 import { type Conversion, convert } from "./convert.js";
 import { formatReport } from "./format-report.js";
 import { readPackageJson } from "./read-package-json.js";
-import { StopError } from "./stop-error.js";
+import { StopError } from "./errors/index.js";
 
 export function createProgram(): Command {
   const { description, version } = readPackageJson();

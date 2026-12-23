@@ -92,7 +92,7 @@ export function analyzeProject(folder: string): ProjectAnalysis {
 // Right: the names tell the story, and each step can be read alone.
 export function analyzeProject(folder: string): ProjectAnalysis {
   const project = loadProject(folder);
-  const scan = scanFiles(project);
+  const scan = scanProject(project);
   const { routes, problems } = collectRoutes(scan, project.checker);
   return buildReport(routes, [...scan.problems, ...problems], project.root);
 }
@@ -107,7 +107,7 @@ unindented.
 - **Decide** looks at one thing and says what it is.
 - **Report** turns that answer into a problem for the user.
 
-A function that puts these together, such as `scanFiles`, only calls them.
+A function that puts these together, such as `scanFile`, only calls them.
 
 ```ts
 // Wrong: walks the tree, decides and writes the message in one place.

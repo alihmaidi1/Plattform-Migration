@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { explainFault } from "./explain-fault.js";
+import { explainFault } from "./errors/index.js";
 import { createProgram, runProgram } from "./program.js";
 
 // The reader of the output may leave early, as `head` does. The conversion is not affected.

@@ -1,5 +1,6 @@
 import type { RouteModel } from "../../models/index.js";
-import { nameAction } from "../names/index.js";
+import { splitPath } from "./split-path.js";
+import { toName } from "./to-name.js";
 
 /** Every C# object already has methods with these names. */
 const TAKEN_BY_OBJECT = ["GetType", "GetHashCode"];
@@ -12,10 +13,15 @@ export function nameActions(
   // C# does not allow a method with the name of its class.
   const taken = new Set([...TAKEN_BY_OBJECT, controller]);
   return routes.map((route) => {
-    const action = findFreeName(nameAction(route.path), taken);
+    const action = findFreeName(buildActionName(route.path), taken);
     taken.add(action);
     return { route, action };
   });
+}
+
+/** The method name, such as `GetTop` for `/api/v1/students/top`. */
+function buildActionName(path: string): string {
+  return `Get${splitPath(path).slice(1).map(toName).join("")}`;
 }
 
 function findFreeName(name: string, taken: ReadonlySet<string>): string {

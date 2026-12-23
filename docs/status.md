@@ -25,6 +25,4 @@ there is code to review.
 
 ## Open questions
 
-- Confirm TypeScript 6.0 for the engine ([D-003](decisions.md)), waiting for Ali.
-- Confirm .NET 10 for the generated projects ([D-004](decisions.md)), waiting
-  for Ali.
+- None.

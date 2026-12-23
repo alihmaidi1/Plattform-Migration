@@ -30,7 +30,7 @@
 ## D-003: The engine uses the TypeScript 6.0 compiler API
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: The specification requires the TypeScript Compiler API but names no
   version. TypeScript 7 has a new and different API.
 - Decision: Pin `typescript` to `~6.0.3`.
@@ -42,7 +42,7 @@
 ## D-004: Generated projects target .NET 10
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: The specification asks for a supported .NET SDK but names no version.
 - Decision: Generate projects for `net10.0`.
 - Reason: It is the current long-term support release.

@@ -13,8 +13,9 @@ Until step 1, versions are published on GitHub only (D-019).
 ## Why not earlier
 
 Before V0.6 the tool cannot convert a project with a database, so most real projects would give
-a poor result. V0.2 to V0.5 add the routes and the logic, and V0.6 adds the database. V0.9 adds
-the validation of the result, and V1.0 is the first release that the specification calls stable.
+a poor result. V0.2 to V0.5 add the routes and the logic, and V0.6 adds the database. External
+libraries, such as `jsonwebtoken`, get their rules in V0.8, so the trial version still reports them
+([roadmap](roadmap.md)). V0.9 adds the validation of the result, and V1.0 is the first release that the specification calls stable.
 
 ## Step 1: trial version
 

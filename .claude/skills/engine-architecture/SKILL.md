@@ -219,19 +219,9 @@ that reads it. Extract the shared interface when that second module is written, 
 ## Grow only when needed (39.2, 43.2)
 
 Add a module when its first supported capability is implemented, not before.
-The roadmap is:
+`docs/roadmap.md` says which release brings what.
 
-| Release | Addition |
-| --- | --- |
-| V0.1 | One direct GET route with static JSON |
-| V0.2 | CRUD, route parameters, request bodies, DTOs |
-| V0.3 | Controllers and services separated in the output |
-| V0.4 | Versioned behavioral model, JSON Schema, Ajv |
-| V0.5 | Business logic extraction |
-| V0.6 | Prisma to EF Core |
-| V0.8 | Rule engine |
-
-Until those releases, do not add a rule engine, plugin system, SQLite, an AI
+Until the release that needs it, do not add a rule engine, plugin system, SQLite, an AI
 provider, a dependency injection container, or an interface with one
 implementation. If a task seems to need one, say so and name the release it
 belongs to.

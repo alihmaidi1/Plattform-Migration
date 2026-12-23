@@ -13,9 +13,12 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - Every pull request is type checked, linted, tested and built on Node.js 22 and
   26. Linting covers code rules, module boundaries and formatting (D-006).
 - When Claude Code is started in this repository, its settings allow the usual npm
-  and dotnet commands, block its edit tools on `.env` files, and run the type check
-  and tests after each edit to code. Cloud threads of a Claude project ignore these
-  settings, so Claude runs the checks itself there.
+  and dotnet commands, block its edit tools on `.env` files and
+  `fixtures/hello-api/`, and run the type check and tests after each edit to code.
+  Cloud threads of a Claude project ignore these settings, so Claude runs the
+  checks itself there.
+- `spec-reviewer` is a read-only agent that compares a change with the
+  specification. It has not reviewed a pull request yet.
 
 ## In progress
 
@@ -23,7 +26,7 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Next
 
-1. Add the specification reviewer agent and the `aspnet-generation` skill.
+1. Add the `aspnet-generation` skill.
 2. Second V0.1 slice: add `migration convert`, generate the C# project, build it
    and compare responses.
 
@@ -32,5 +35,4 @@ Skills, agents and rules that are still missing, and when each one is due, are i
 
 ## Open questions
 
-- Is `fixtures/hello-api/` approved as the reference project? Waiting for Ali.
-  Its edit block (D-007) follows the approval.
+- None.

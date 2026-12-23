@@ -1,21 +1,28 @@
 ---
 name: project-docs
-description: When and how to update the decision log, current status and supported patterns list in docs/. Use when finishing or pausing work, making a technical decision, changing what the engine supports, or picking up where an earlier session stopped.
+description: When and how to update the README, decision log, current status and supported patterns list. Use when finishing or pausing work, making a technical decision, changing what the engine supports, or picking up where an earlier session stopped.
 ---
 
 # Project documents
 
-Three short files let a new session continue without asking again. Create each
-one the first time there is something to put in it.
+`README.md` tells a reader what the tool does now. Three short files in `docs/` let
+a new session continue without asking again. Create each one the first time there is something to put in it.
 
 | File | Answers | Update when |
 | --- | --- | --- |
+| `README.md` | What can the tool do today, and how is it run? | Every stage (slice) ends |
 | `docs/status.md` | Where are we, and what is next? | A slice ends or work pauses |
 | `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
 | `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
 
 Update them in the same pull request as the code. Read `docs/status.md` first
 when starting work.
+
+## README.md
+
+Update the Progress section after every stage, even when no command changed. Add
+usage instructions once a command works. Keep it short and link to the other files
+for details.
 
 ## docs/status.md
 

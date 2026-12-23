@@ -61,8 +61,8 @@ not report the slice as done.
 
 ## 5. Close the slice
 
-- Update the project documents as described in `project-docs`, in the same pull
-  request.
+- Update `README.md` and the project documents as described in `project-docs`, in
+  the same pull request.
 - In the pull request, list the acceptance criteria with the result of each,
   and what stays unsupported.
 

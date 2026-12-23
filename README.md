@@ -3,9 +3,28 @@
 A command line tool that reads an Express.js + TypeScript project and generates
 an ASP.NET Core + C# project with the same observable behavior.
 
-It does not convert anything yet. See [the current status](docs/status.md),
-[the supported patterns](docs/supported-patterns.md) and
-[the scope of V0.1](docs/spec/releases/v0.1.md).
+## Progress
+
+The tool cannot convert a project yet. The current release is
+[V0.1](docs/spec/releases/v0.1.md), built in two stages:
+
+| Stage | State |
+| --- | --- |
+| Read direct GET routes with a static JSON response | Done, but no command runs it yet |
+| Add `migration convert` and generate the ASP.NET Core project | Not started |
+
+From a route like this one, the engine reads the path, the status and the JSON:
+
+```ts
+app.get("/maintenance", (_req, res) => {
+  res.status(503).json({ available: false, retryAfterSeconds: 30 });
+});
+```
+
+It reports what it cannot convert, such as a POST route or a computed response,
+with the file and line. [Supported patterns](docs/supported-patterns.md) has the
+full list and the known limitations, and [Status](docs/status.md) says what comes
+next.
 
 ## Development
 

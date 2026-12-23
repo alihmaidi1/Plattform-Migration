@@ -4,13 +4,14 @@ import { isExpressImport, loadsExpressIndirectly } from "./express-imports.js";
 import { findAppDeclaration } from "./find-app-declaration.js";
 import { findSymbol } from "./find-symbol.js";
 import { isImportName, isInType } from "./identifier-position.js";
+import { reachesEveryApp } from "./reaches-every-app.js";
 
 export type ExpressUsage =
   | { kind: "app-created" }
   | { kind: "app-call"; appCall: AppCall; chainedNames: ts.MemberName[] }
   | { kind: "harmless-call"; call: ts.CallExpression }
   | { kind: "unsupported-app-usage"; node: ts.Node }
-  | { kind: "unsupported-express-usage"; node: ts.Node };
+  | { kind: "unsupported-express-usage"; node: ts.Node; reachesEveryApp: boolean };
 
 /** Decides how a single node uses Express. Its children are not looked at. */
 export function classifyUsage(node: ts.Node, checker: ts.TypeChecker): ExpressUsage | undefined {
@@ -20,7 +21,9 @@ export function classifyUsage(node: ts.Node, checker: ts.TypeChecker): ExpressUs
       ? { kind: "harmless-call", call: appCall.call }
       : { kind: "app-call", appCall, chainedNames: findChainedNames(appCall) };
   }
-  if (loadsExpressIndirectly(node)) return { kind: "unsupported-express-usage", node };
+  if (loadsExpressIndirectly(node)) {
+    return { kind: "unsupported-express-usage", node, reachesEveryApp: false };
+  }
   return ts.isIdentifier(node) ? classifyIdentifier(node, checker) : undefined;
 }
 
@@ -32,9 +35,12 @@ function classifyIdentifier(
   const symbol = findSymbol(identifier, checker);
   if (!symbol) return;
   if (isExpressImport(symbol)) {
-    return createsApp(identifier.parent, checker)
-      ? undefined
-      : { kind: "unsupported-express-usage", node: identifier };
+    if (createsApp(identifier.parent, checker)) return;
+    return {
+      kind: "unsupported-express-usage",
+      node: identifier,
+      reachesEveryApp: reachesEveryApp(identifier, symbol),
+    };
   }
   const app = findAppDeclaration(symbol, checker);
   return app && classifyAppName(identifier, app);

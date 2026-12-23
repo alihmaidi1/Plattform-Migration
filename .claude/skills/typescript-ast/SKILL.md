@@ -204,6 +204,7 @@ target, the method name, the arguments and the values.
 | `!` and `<X>` | `app!.get(...)`, `res.json(<X>{})` | Reported |
 | Name in brackets | `app["get"](...)`, `{ ["a"]: 1 }` | Reported |
 | Taken out first | `const { get } = app`, `app.get.call(app, ...)` | Reported |
+| Result passed on | `secure(app.get(...))`, `const api = app.set(...)` | Reported, and later routes are not read |
 | Part of a larger expression | `x && app.get(...)`, `void app.get(...)` | Reported |
 | Same name, other value | `{ const app = new Map(); app.get("/a", f); }` | Ignored |
 

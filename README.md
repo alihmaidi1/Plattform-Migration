@@ -25,6 +25,8 @@ Then open <http://localhost:5000/hello>. The C# code is in `../hello-output/Cont
 To convert your own project, use its folder instead of `fixtures/hello-api`.
 
 - The source folder is only read.
+- A route is left out when earlier code that is not converted may protect or change it, such as
+  a login check.
 - If a file with the same name is already in the output folder, nothing is written.
 - If no route can be converted, nothing is written and the exit code is 1.
 - If writing fails, for example on a full disk, the files written so far are removed.

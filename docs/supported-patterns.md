@@ -36,7 +36,7 @@ route or behind it are not, and the report lists their file and line (D-015).
 | A route in a function, condition, chain or another file | `unsupported-route-registration` | Not planned |
 | A supported route that earlier unsupported code may affect | `affected-route` | Not planned |
 | A second GET route for the same path | `duplicate-route` | Not planned |
-| Passing the app on, such as `registerRoutes(app)` | `unsupported-app-usage` | Not planned |
+| Passing the app on, such as `registerRoutes(app)`, or the result of a call on it, such as `const api = app.set("x", 1)` | `unsupported-app-usage` | Not planned |
 | Loading the whole file of the app, such as `require("./app")`, `import("./app")` or `import * as x from "./app"` | `unsupported-app-usage` | Not planned |
 | Routers, `require("express")` and other ways to use Express | `unsupported-express-usage` | Not planned |
 | A project whose `package.json` names another version of Express than 4 or 5, such as `^3.0.0` | `unsupported-express-version` | Not planned |
@@ -57,8 +57,8 @@ first or change its response (D-011). Each cause is reported too, at its own lin
 | `app.use("/admin", fn)` | Later routes at `/admin` and below it |
 | `app.get("/users/:id", ...)` and other patterns | Later routes at `/users` and below it |
 | `app.all("/a", ...)` and `app.route("/a")` | A later route `/a` |
-| Passing the app on, such as `createServer(app)`, and chained calls | Every later route |
-| Mounting or calling the app, such as `root.use("/api", app)`, and changes to `express.response` | Every route |
+| Passing the app on, such as `createServer(app)` and `app.post("/a", login(app))`, or the result of a call on the app, and chained calls | Every later route |
+| Mounting or calling the app, such as `root.use("/api", app)`, changes to `express.response`, `app.response` or an imported `response`, and passing `express` itself on | Every route |
 
 "Later" is the order in the file. Code inside a function may be called at any time, so it
 affects every route. Code in another file counts only when the file of the app loads
@@ -66,12 +66,8 @@ that file, directly or through others, or loads a file with a computed name.
 
 ## Known limitations of the analysis
 
-- An app that is passed on inside a call on the app, or through its result, is not seen, so
-  later routes are converted although D-011 says that they must not be. Examples are
-  `secure(app.get("/a", handler))`, `app.post("/login", createLogin(app))` and
-  `const api = app.set("x", 1)`. The first one gives no report at all.
-- A change to `response` that is imported by name, as in `response.json = wrap`, is reported,
-  but does not stop the conversion of the routes. The same change to `express.response` does.
+- A change to Express that is loaded with `require("express")` next to an `import`, or to
+  `express.Router` and `express.Route`, is not seen as a change of the converted routes.
 - `app.set(...)` and similar settings are reported, but not their effect on routes, such
   as `json replacer` or `case sensitive routing`.
 - Harmless middleware, such as `express.json()`, stops the conversion of later routes

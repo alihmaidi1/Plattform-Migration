@@ -149,6 +149,8 @@ function readPath(node: ts.Expression): Result<string> {
 - Do not add a second result type, such as `{ ok: false; node }`. Only the analysis
   needs `Result` today, so it lives in `src/analysis/problems/`. When generation
   needs it too, move the shape to `src/models/` instead of writing another one.
+- In a `catch`, handle only the error that you expect and throw every other one again, as
+  `src/cli/program.ts` does. An error message names the file or folder that it is about.
 - Never write an empty `catch`, and never return `null` or a default value to hide
   a case that is not handled.
 
@@ -191,7 +193,16 @@ if (extra) {
 if (extra) return failure(reportSeveralHandlers(call));
 ```
 
-A comment explains why. If it explains what, rename something instead.
+A comment explains why. If it explains what, rename something instead. When a check exists
+only for a rare case, the comment shows that case, because nobody can guess it from the code:
+
+```ts
+// Wrong: repeats the code.
+// Skip the first argument if it is a spread.
+
+// Right: shows the source that needs the check.
+// app.get(...args) may hold a path and a handler, so it is not a setting like app.get("env").
+```
 
 ### 10. No layer before two real uses
 
@@ -223,6 +234,16 @@ export function readPath(node: ts.Expression): Result<string> { /* ... */ }
 - Tell variants apart with a literal field such as `ok` or `kind`, and handle all
   of them with `switch`. The linter reports a missing case.
 - Mark parameters `readonly` when they hold arrays: `routes: readonly RouteModel[]`.
+- Use `boolean` for a fact with two answers, such as `isMissing`. A parameter that switches
+  what a function does becomes two functions, or a literal union that names the choices.
+
+```ts
+// Wrong: the call does not say what true means, and a third case has no place.
+interferenceAt(node, true);
+
+// Right: the type lists the cases, as in find-interferences.ts.
+type Timing = "in-place" | "any-time" | "around-app";
+```
 
 ## What the tools check
 

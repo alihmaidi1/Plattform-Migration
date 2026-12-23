@@ -32,13 +32,22 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - `spec-reviewer` is a read-only agent that compares a change with the
   specification and with the readability rules in `clean-code` (D-008).
 
+## Known gaps
+
+- When writing fails halfway, such as on a full disk or for a file name that is too long,
+  the files written so far stay in the output folder.
+- An unexpected error while reading, such as for an array nested 2,000 levels deep, does not
+  name the source file.
+
 ## In progress
 
 - Nothing.
 
 ## Next
 
-1. Write the `release-check` skill, go through it, and release V0.1.
+1. Learn from the open source projects that Ali names, so far ESLint and pnpm. See
+   [the lessons](open-source-lessons.md).
+2. Write the `release-check` skill, go through it, and release V0.1.
 
 Skills, agents and rules that are still missing, and when each one is due, are in
 [D-007](decisions.md). Add them when due, without asking. `release-check` must
@@ -47,3 +56,5 @@ include the skill review of D-010.
 ## Open questions
 
 - D-012, the exit codes of `convert`, waits for Ali.
+- D-013, how lessons from other projects are used, and a `rule-engine` skill at V0.8, waits
+  for Ali.

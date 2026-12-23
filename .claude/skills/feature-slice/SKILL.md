@@ -43,6 +43,8 @@ Work in pipeline order: model, analysis, generation, CLI. Follow
 `engine-architecture` for where code goes, `clean-code` for how it is written,
 `typescript-ast` for analysis and `aspnet-generation` for the C# output.
 
+- Look first for code that already does part of it, and extend that code. See "One
+  question, one owner" in `engine-architecture`.
 - Write only what the acceptance criteria need.
 - Anything not handled gives a diagnostic. This is part of the slice, not a
   follow-up.

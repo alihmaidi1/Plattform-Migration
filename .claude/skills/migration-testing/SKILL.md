@@ -48,7 +48,39 @@ fixtures/hello-api/
 2. Near misses that must give a diagnostic, checked by code, file and line.
 3. Look-alikes that must give nothing, such as `map.get("/x")` and
    `app.get("env")`.
-4. Every earlier fixture (43.4).
+4. The other ways to write the same code, from the table in `typescript-ast`.
+5. Every earlier fixture (43.4).
+
+Compare the complete result of a case, all routes and all diagnostics. A test that only
+looks for one expected diagnostic misses a second, wrong one. Give a supported form and its near miss
+one difference, so that a failure shows which detail matters.
+
+## Fixing a bug
+
+1. Shrink the source that shows it to the few lines that still fail.
+2. Add those lines as a case and see it fail for the expected reason.
+3. Look at earlier fixes of the same file with `git log --oneline -- <file>`. If one of them
+   repaired the same thing, the cause is still there. Usually two places answer one
+   question; see "One question, one owner" in `engine-architecture`.
+4. Fix the cause, and look for the same mistake in the code next to it.
+5. Keep the case, even when it looks odd. Say in its name or in a comment what it protects.
+
+## Random values
+
+Written cases hold only what somebody thought of. When you change how values are read
+(`read-json.ts`) or written (`src/generation/csharp/`), also try a few thousand random ones
+in a scratch test that you do not commit:
+
+- Build each literal from a list of difficult parts: escapes, number formats, `-0`,
+  `1e999`, repeated keys, number-like keys, `__proto__`, empty and nested values.
+- For each one, expect either a route or a diagnostic, never both or neither.
+- For a route, compare its body with what JavaScript gives: `JSON.stringify` of the
+  evaluated literal. Evaluate only text that the test itself made, never a source project.
+- Start from a fixed seed and print the literal that fails, so that it can be repeated.
+  Then treat it as a bug, as above.
+
+This checks reading. For writing, add the difficult values to `tests/e2e/hard-values.ts`,
+because only a running project shows what C# sends.
 
 ## Safety tests
 

@@ -5,7 +5,7 @@ description: When and how to update the README, decision log, current status and
 
 # Project documents
 
-`README.md` tells a reader what the tool does now. Three short files in `docs/` let
+`README.md` tells a reader what the tool does now. The short files in `docs/` below let
 a new session continue without asking again. Create each one the first time there is something to put in it.
 
 | File | Answers | Update when |
@@ -14,6 +14,7 @@ a new session continue without asking again. Create each one the first time ther
 | `docs/status.md` | Where are we, and what is next? | A slice ends or work pauses |
 | `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
 | `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
+| `docs/open-source-lessons.md` | What did we learn from other projects? | Ali names a project to learn from, or a postponed idea is used |
 
 Update them in the same pull request as the code. Read `docs/status.md` first
 when starting work.
@@ -37,6 +38,9 @@ Release in progress: V0.1
 
 ## Works now
 - ...
+
+## Known gaps
+- <what goes wrong and when, until it is fixed>
 
 ## In progress
 - <slice>: <what is done, what remains, which branch>
@@ -105,5 +109,10 @@ it is `Proposed`, and it also goes under "Open questions" in the status file.
 - Write facts, not a diary: no "today I tried".
 - Give each fact one home and link to it from elsewhere. `README.md` links to
   the supported patterns instead of copying them.
+- Write sentences that stay true when the code grows. Do not count a list that can get
+  longer ("the six skills"); name the list. Do not repeat a limit or a default; link to
+  the place that sets it.
+- A sentence about behavior is a claim. Back it with a test or a command that you ran, or
+  leave it out.
 - Do not copy text from the specification. Cite the section number.
 - Never include secrets, credentials or content from a user's source project.

@@ -8,8 +8,12 @@ async function run(...args: string[]) {
   const program = createProgram()
     .exitOverride()
     .configureOutput({
-      writeOut: (text) => { stdout += text; },
-      writeErr: (text) => { stderr += text; },
+      writeOut: (text) => {
+        stdout += text;
+      },
+      writeErr: (text) => {
+        stderr += text;
+      },
     });
   let exitCode = 0;
   try {

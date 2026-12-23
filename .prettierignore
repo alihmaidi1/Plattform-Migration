@@ -1,0 +1,7 @@
+dist/
+coverage/
+# Documents are written by hand, and the specification keeps its wording.
+*.md
+# Sample input, expected output and C# templates must keep their exact text.
+fixtures/
+templates/

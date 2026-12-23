@@ -13,14 +13,21 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint . && depcruise src tests && prettier --check .",
+    "format": "prettier --write ."
   },
   "dependencies": {
     "commander": "^15.1.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "prettier": "3.10.3",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }
 }

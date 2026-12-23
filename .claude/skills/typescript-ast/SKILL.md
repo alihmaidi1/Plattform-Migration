@@ -114,28 +114,32 @@ export function evaluateLiteral(node: ts.Expression): Evaluated {
   if (node.kind === ts.SyntaxKind.TrueKeyword) return { ok: true, value: true };
   if (node.kind === ts.SyntaxKind.FalseKeyword) return { ok: true, value: false };
   if (node.kind === ts.SyntaxKind.NullKeyword) return { ok: true, value: null };
-  if (ts.isArrayLiteralExpression(node)) {
-    const items: JsonValue[] = [];
-    for (const element of node.elements) {
-      const item = evaluateLiteral(element);
-      if (!item.ok) return item;
-      items.push(item.value);
-    }
-    return { ok: true, value: items };
-  }
-  if (ts.isObjectLiteralExpression(node)) {
-    const entries: [string, JsonValue][] = [];
-    for (const property of node.properties) {
-      if (!ts.isPropertyAssignment(property)) return { ok: false, node: property };
-      const name = property.name;
-      if (!ts.isIdentifier(name) && !ts.isStringLiteral(name)) return { ok: false, node: name };
-      const item = evaluateLiteral(property.initializer);
-      if (!item.ok) return item;
-      entries.push([name.text, item.value]);
-    }
-    return { ok: true, value: Object.fromEntries(entries) };
-  }
+  if (ts.isArrayLiteralExpression(node)) return evaluateArray(node);
+  if (ts.isObjectLiteralExpression(node)) return evaluateObject(node);
   return { ok: false, node };
+}
+
+function evaluateArray(node: ts.ArrayLiteralExpression): Evaluated {
+  const items: JsonValue[] = [];
+  for (const element of node.elements) {
+    const item = evaluateLiteral(element);
+    if (!item.ok) return item;
+    items.push(item.value);
+  }
+  return { ok: true, value: items };
+}
+
+function evaluateObject(node: ts.ObjectLiteralExpression): Evaluated {
+  const entries: [string, JsonValue][] = [];
+  for (const property of node.properties) {
+    if (!ts.isPropertyAssignment(property)) return { ok: false, node: property };
+    const name = property.name;
+    if (!ts.isIdentifier(name) && !ts.isStringLiteral(name)) return { ok: false, node: name };
+    const item = evaluateLiteral(property.initializer);
+    if (!item.ok) return item;
+    entries.push([name.text, item.value]);
+  }
+  return { ok: true, value: Object.fromEntries(entries) };
 }
 ```
 

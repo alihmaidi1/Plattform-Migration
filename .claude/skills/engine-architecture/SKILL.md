@@ -19,6 +19,9 @@ Universal Software Migration Platform specification, v1.4.
 | `src/models/` | Internal representations and diagnostics | nothing in `src/` |
 | `templates/aspnet/` | C# project templates, read by `src/generation/` | not code |
 
+`npm run lint` checks the imports between these modules. When a module is added,
+add its rule to `.dependency-cruiser.js` in the same change.
+
 Check these rules on every change:
 
 - `analysis` and `generation` never import each other. They meet only through

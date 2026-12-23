@@ -9,7 +9,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const input = JSON.parse(readFileSync(0, "utf8"));
 const file = relative(root, resolve(root, input.tool_input?.file_path ?? "")).replaceAll("\\", "/");
 
-const checked = /^(src|tests|fixtures|templates)\/|^(package|tsconfig[^/]*)\.json$|^vitest\.config\.ts$/;
+const checked =
+  /^(src|tests|fixtures|templates)\/|^(package|tsconfig[^/]*)\.json$|^vitest\.config\.ts$/;
 if (!checked.test(file)) process.exit(0);
 
 if (!existsSync(resolve(root, "node_modules"))) {
@@ -25,7 +26,9 @@ const checks = [
 for (const [name, args] of checks) {
   const result = spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" });
   if (result.status !== 0) {
-    console.error(`${name} failed after editing ${file}:\n${result.stdout ?? ""}${result.stderr ?? ""}`);
+    console.error(
+      `${name} failed after editing ${file}:\n${result.stdout ?? ""}${result.stderr ?? ""}`,
+    );
     process.exit(2);
   }
 }

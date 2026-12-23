@@ -214,6 +214,12 @@ forms that the change affects as cases, and update the table when a result chang
 Compare `node.text` or `name.text`, never the source text, so that escapes are already
 resolved.
 
+## The version of Express
+
+`findUnsupportedVersion` in `analysis/express/` holds the versions that are supported. Add a
+new one only after `npm run test:e2e` has run with it, because the difference table in
+`migration-testing` may change.
+
 ## Comments are not nodes
 
 `forEachChild` does not visit comments, so they disappear without anyone noticing. Prettier

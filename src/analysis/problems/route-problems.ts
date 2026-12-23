@@ -10,6 +10,14 @@ export function reportMultipleApps(route: ts.Node): Problem {
   );
 }
 
+export function reportRouteOnUnsupportedVersion(route: ts.Node): Problem {
+  return problemAt(
+    route,
+    "unsupported-express-version",
+    "The project uses a version of Express that is not supported.",
+  );
+}
+
 export function reportHttpMethod(call: ts.Node, method: string): Problem {
   return problemAt(
     call,

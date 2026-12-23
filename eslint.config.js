@@ -27,6 +27,8 @@ export default defineConfig(
       "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
       "max-lines-per-function": ["error", { max: 50, skipBlankLines: true, skipComments: true }],
       "max-params": ["error", 4],
+      // A type guard checks the value. `as` only claims a type.
+      "@typescript-eslint/no-unsafe-type-assertion": "error",
     },
   },
   {

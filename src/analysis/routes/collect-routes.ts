@@ -1,6 +1,10 @@
 import type ts from "typescript";
 import type { AppCall } from "../express/index.js";
-import { type Problem, reportMultipleApps } from "../problems/index.js";
+import {
+  type Problem,
+  reportMultipleApps,
+  reportRouteOnUnsupportedVersion,
+} from "../problems/index.js";
 import { findDuplicateCalls } from "./find-duplicate-calls.js";
 import { type FoundRoute, readRoute } from "./read-route.js";
 
@@ -9,9 +13,15 @@ export interface CollectedRoutes {
   problems: Problem[];
 }
 
+interface ScannedApp {
+  appCalls: readonly AppCall[];
+  appCount: number;
+  unsupportedVersion: ts.Node | undefined;
+}
+
 /** Turns every call on the app into either a route or a problem. */
 export function collectRoutes(
-  { appCalls, appCount }: { appCalls: readonly AppCall[]; appCount: number },
+  { appCalls, appCount, unsupportedVersion }: ScannedApp,
   checker: ts.TypeChecker,
 ): CollectedRoutes {
   const duplicateCalls = findDuplicateCalls(appCalls);
@@ -22,14 +32,19 @@ export function collectRoutes(
     if (route.ok) routes.push(route.value);
     else problems.push(route.problem);
   }
-  return appCount > 1 ? rejectRoutes(routes, problems) : { routes, problems };
+  if (unsupportedVersion)
+    return rejectRoutes({ routes, problems }, reportRouteOnUnsupportedVersion);
+  // One app may be mounted on another, or run as a separate server. Neither is converted.
+  return appCount > 1
+    ? rejectRoutes({ routes, problems }, reportMultipleApps)
+    : { routes, problems };
 }
 
-/** One app may be mounted on another, or run as a separate server. Neither is converted. */
+/** Reports every route for a reason that lies in the project as a whole. */
 function rejectRoutes(
-  routes: readonly FoundRoute[],
-  problems: readonly Problem[],
+  { routes, problems }: CollectedRoutes,
+  report: (route: ts.Node) => Problem,
 ): CollectedRoutes {
-  const rejected = routes.map(({ call }) => reportMultipleApps(call));
+  const rejected = routes.map(({ call }) => report(call));
   return { routes: [], problems: [...problems, ...rejected] };
 }

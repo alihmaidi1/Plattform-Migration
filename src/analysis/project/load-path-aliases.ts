@@ -8,9 +8,7 @@ const ALIAS_OPTIONS = ["baseUrl", "paths", "pathsBasePath"];
 export function loadPathAliases(root: string): ts.CompilerOptions {
   const path = join(root, "tsconfig.json");
   if (!ts.sys.fileExists(path)) return {};
-  const { config } = ts.readConfigFile(path, (file) => ts.sys.readFile(file)) as {
-    config?: unknown;
-  };
+  const config: unknown = ts.readConfigFile(path, (file) => ts.sys.readFile(file)).config;
   // The files are listed by listSourceFiles, so the compiler does not search for them.
   const host: ts.ParseConfigHost = { ...ts.sys, readDirectory: () => [] };
   const { options } = ts.parseJsonConfigFileContent(config ?? {}, host, root, undefined, path);

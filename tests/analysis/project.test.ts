@@ -136,6 +136,50 @@ describe("where the app goes", () => {
   });
 });
 
+describe("the version of Express", () => {
+  const app = `import express from "express";\nconst app = express();\n${route}\napp.listen(1);`;
+  const analyzeWith = (packageJson: string) =>
+    analyzeFiles({ "app.ts": app, "package.json": packageJson });
+
+  it.each(["3.21.2", "^3.0.0", "~2.5", "3.x", "2 || 3", "v3", "6.0.0-alpha.1"])(
+    "stops the conversion for %s",
+    (version) => {
+      const result = analyzeWith(`{\n"dependencies": {\n"express": "${version}" } }`);
+      expect(result.routes).toEqual([]);
+      expect(summarize(result)).toEqual([
+        "unsupported-express-version app.ts:3",
+        "unsupported-express-version package.json:3",
+      ]);
+    },
+  );
+
+  it.each(["4.21.0", "^4", "~5.1", "5.x", "^5.0.0-beta.1", "3 || 4", ">=3", "*", "latest"])(
+    "converts for %s",
+    (version) => {
+      const result = analyzeWith(`{ "devDependencies": { "express": "${version}" } }`);
+      expect(result.routes).toHaveLength(1);
+      expect(result.diagnostics).toEqual([]);
+    },
+  );
+
+  it.each(["optionalDependencies", "peerDependencies"])("also reads %s", (list) => {
+    const result = analyzeWith(
+      `{ "dependencies": { "express": "^4.0.0" }, "${list}": { "express": "^3.0.0" } }`,
+    );
+    expect(result.routes).toEqual([]);
+  });
+
+  it.each([
+    ["no list", `{}`],
+    ["another package", `{ "dependencies": { "express-session": "1.0.0" } }`],
+    ["a value that is not text", `{ "dependencies": { "express": 3 } }`],
+    ["no object", `3`],
+    ["no text", ``],
+  ])("converts with %s", (_name, packageJson) => {
+    expect(analyzeWith(packageJson).routes).toHaveLength(1);
+  });
+});
+
 describe("imports of the project's own files", () => {
   const app = `import express from "express";\nexport const app = express();\n${route}`;
   const aliases = { "@/*": ["./src/*"], "#main": ["./src/app.ts"] };

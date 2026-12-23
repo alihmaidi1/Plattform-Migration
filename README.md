@@ -58,6 +58,8 @@ public IActionResult Get()
 Comments directly above a route are copied too. The report lists the comments inside a route,
 which are not copied.
 
+Projects on Express 4 and 5 are supported.
+
 It reports what it cannot convert, such as a POST route or a computed response,
 with the file and line. It also reports a file that loads the app with
 `require("./app")`, because routes added there are not read. A route that unsupported

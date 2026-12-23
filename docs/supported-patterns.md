@@ -39,6 +39,7 @@ route or behind it are not, and the report lists their file and line (D-015).
 | Passing the app on, such as `registerRoutes(app)` | `unsupported-app-usage` | Not planned |
 | Loading the whole file of the app, such as `require("./app")`, `import("./app")` or `import * as x from "./app"` | `unsupported-app-usage` | Not planned |
 | Routers, `require("express")` and other ways to use Express | `unsupported-express-usage` | Not planned |
+| A project whose `package.json` names another version of Express than 4 or 5, such as `^3.0.0` | `unsupported-express-version` | Not planned |
 | Routes in a project with more than one app | `unsupported-multiple-apps` | Not planned |
 | A JavaScript file that uses Express or loads the app | `unsupported-source-language` | Not planned |
 | A path that starts with `/~`, text with half of a surrogate pair, or JSON with more than 31 levels | `unsupported-by-target` | Not planned |
@@ -84,6 +85,9 @@ that file, directly or through others, or loads a file with a computed name.
 - Comments that belong to no converted route, such as a licence at the top of a file a
   comment above an empty line, or one between two statements on the same line, are neither copied nor reported.
 - Comments for tools, such as `// @ts-ignore`, are left out without a report.
+- The version of Express is read only from the `package.json` in the root of the source
+  folder. When it is missing there, or is not a plain version, such as `>=3 <4` or `latest`, the
+  project is converted as if it used Express 4 or 5.
 - Symbolic links, `node_modules` and folders that start with a dot are not read.
 
 ## Differences in the generated project

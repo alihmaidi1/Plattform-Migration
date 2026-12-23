@@ -16,6 +16,9 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
 `app.listen(...)` and `app.get("setting")` are expected and are not reported.
 Neither is a `require("./app");` or `import("./app");` whose result is not used.
 
+Comments directly above a converted route are copied to the C# code. Comments inside the
+route or behind it are not, and the report lists their file and line (D-015).
+
 ## Reported as unsupported
 
 "Not planned" means that no release in the specification names the pattern.
@@ -78,6 +81,9 @@ that file, directly or through others, or loads a file with a computed name.
   through a function other than `require` and `import`, is not recognized either.
 - When the app is created in an unsupported way or in a JavaScript file, only that file
   is reported. Routes that other files add to the app are not reported one by one.
+- Comments that belong to no converted route, such as a licence at the top of a file a
+  comment above an empty line, or one between two statements on the same line, are neither copied nor reported.
+- Comments for tools, such as `// @ts-ignore`, are left out without a report.
 - Symbolic links, `node_modules` and folders that start with a dot are not read.
 
 ## Differences in the generated project

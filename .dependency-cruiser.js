@@ -39,7 +39,7 @@ export default {
     {
       name: "analysis-base-folders-stand-alone",
       severity: "error",
-      from: { path: "^src/analysis/(problems|project)/" },
+      from: { path: "^src/analysis/(comments|problems|project)/" },
       to: { path: "^src/analysis/", pathNot: "^src/analysis/$1/" },
     },
     {

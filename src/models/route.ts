@@ -8,4 +8,8 @@ export interface RouteModel {
   path: string;
   response: { status: number; body: JsonValue };
   source: SourceLocation;
+  /** The lines of the comments directly above the route. */
+  comments: string[];
+  /** The comments inside the route or behind it, which are not copied. */
+  lostComments: SourceLocation[];
 }

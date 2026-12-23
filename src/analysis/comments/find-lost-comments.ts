@@ -1,0 +1,23 @@
+import ts from "typescript";
+import { findCommentsAt, withoutToolComments } from "./find-comments-at.js";
+
+/** The positions of the comments inside a route, and of those behind it on the same line. */
+export function findLostComments(call: ts.CallExpression, statement: ts.Statement): number[] {
+  const { text } = statement.getSourceFile();
+  // The comments before the first token stand above the route.
+  const [, ...tokens] = findTokens(call);
+  const inside = tokens.flatMap((token) => findCommentsAt(text, token.pos));
+  // In a chain, the end of the statement belongs to another call.
+  const ends = new Set([call.end, call.parent === statement ? statement.end : call.end]);
+  const behind = [...ends].flatMap((end) => ts.getTrailingCommentRanges(text, end) ?? []);
+  return [...inside, ...withoutToolComments(text, behind)].map(({ pos }) => pos);
+}
+
+/** Every word and sign of the code. Each one starts where the one before it ends. */
+function findTokens(node: ts.Node): ts.Node[] {
+  // The compiler also gives documentation comments as children.
+  const children = node.getChildren().filter((child) => !ts.isJSDoc(child));
+  // An empty list, such as the items of `[]`, holds no token.
+  if (children.length === 0) return node.kind === ts.SyntaxKind.SyntaxList ? [] : [node];
+  return children.flatMap(findTokens);
+}

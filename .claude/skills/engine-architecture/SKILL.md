@@ -36,10 +36,11 @@ src/analysis/
   project/             opens the source project and lists its files
   express/             finds where Express and the app are used
   routes/              reads each route, one file per step
+  comments/            finds the comments of a route
   problems/            Problem, Result and every message
 ```
 
-`problems/` and `project/` import no other folder of the analysis. `express/` may
+`problems/`, `project/` and `comments/` import no other folder of the analysis. `express/` may
 use `problems/`, and `routes/` may use both. `imports/` uses `express/` and
 `project/`, and `interference/` may use all of them. Add a folder when a part has several
 files of its own, not for a single file.
@@ -109,6 +110,8 @@ export interface RouteModel {
   path: string;
   response: { status: number; body: JsonValue };
   source: SourceLocation;
+  comments: string[];
+  lostComments: SourceLocation[];
 }
 
 // src/models/diagnostic.ts

@@ -24,6 +24,7 @@ async function buildTarget(source: string, name: string): Promise<string> {
   expect({ exitCode, stderr }).toEqual({ exitCode: 0, stderr: "" });
   const bin = join(folder, "bin");
   await runCommand("dotnet", "build", output, "-warnaserror", "-o", bin);
+  await runCommand("dotnet", "format", output, "--verify-no-changes", "--no-restore");
   return join(bin, `${name}.dll`);
 }
 

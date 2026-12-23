@@ -19,6 +19,8 @@ describe("supported routes", () => {
           path: "/hello",
           response: { status, body: { a: 1 } },
           source: { file: "app.ts", line: 3 },
+          comments: [],
+          lostComments: [],
         },
       ],
       diagnostics: [],

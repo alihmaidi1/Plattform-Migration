@@ -154,7 +154,7 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 ## Long lines
 
 An array of plain values stays on one line while that line fits in 100 characters,
-including its indent and what stands around it. Otherwise each item gets its own line, as
+including its indent, what stands in front of it and two characters for `);`. Otherwise each item gets its own line, as
 in an array of objects. Never break inside a string: a long text stays long.
 
 The layout never changes a value. Decide it only where the C# text is written, in

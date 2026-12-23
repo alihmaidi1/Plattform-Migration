@@ -16,6 +16,7 @@ const bodies = [
   `{ "10": "b", "9": "a" }`,
   `"quotes \\" ' backslash \\\\ tab \\t nul \\0 bell \\x07 del \\x7f lines \\r\\n \\u0085 \\u2028 \\u2029 end"`,
   `"مرحبا 😀 <b>&</b> $& $' {{action}} {0} \\\\u0041 \\ufeff \\ufffe"`,
+  `{ names: ["${"a".repeat(40)}", "${"b".repeat(40)}", null], "a b": [${"123456789, ".repeat(9)}1] }`,
   "[".repeat(31) + "]".repeat(31),
 ];
 const statuses = [201, 299, 300, 400, 404, 418, 500, 599];
@@ -42,6 +43,9 @@ const paths = [
 export const hardValuesApp = [
   `import express from "express";`,
   `const app = express();`,
+  // Comments that would end early or mean something in C#.
+  `/** */// text\n//\n/// <summary> & \\u000a #region\n/* one\n\t* two {{path}} \u2028 */`,
+  `app.get("/comments", (_q, r) => { r.json(1); }); // behind`,
   ...bodies.map(
     (body, index) => `app.get("/body/${String(index)}", (_q, r) => { r.json(${body}); });`,
   ),

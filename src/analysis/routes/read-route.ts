@@ -19,8 +19,9 @@ import { readPath } from "./read-path.js";
 const OTHER_HTTP_METHODS = new Set(["delete", "patch", "post", "put"]);
 
 export interface FoundRoute {
-  route: Omit<RouteModel, "source">;
+  route: Pick<RouteModel, "method" | "path" | "response">;
   call: ts.CallExpression;
+  statement: ts.Statement;
 }
 
 export function readRoute(
@@ -30,7 +31,8 @@ export function readRoute(
 ): Result<FoundRoute> {
   const { method, call } = appCall;
   if (method !== "get") return failure(reportOtherCall(appCall));
-  if (!isRegisteredDirectly(appCall)) return failure(reportIndirectRegistration(call));
+  const statement = findDirectStatement(appCall);
+  if (!statement) return failure(reportIndirectRegistration(call));
 
   const [pathNode, handlerNode, extra] = call.arguments;
   if (!pathNode || !handlerNode || extra) return failure(reportSeveralHandlers(call));
@@ -41,7 +43,11 @@ export function readRoute(
 
   const response = readHandler(handlerNode, checker);
   if (!response.ok) return response;
-  return success({ route: { method: "GET", path: path.value, response: response.value }, call });
+  return success({
+    route: { method: "GET", path: path.value, response: response.value },
+    call,
+    statement,
+  });
 }
 
 function reportOtherCall({ method, call }: AppCall): Problem {
@@ -49,11 +55,13 @@ function reportOtherCall({ method, call }: AppCall): Problem {
   return method === "use" ? reportMiddleware(call) : reportAppCall(call, method);
 }
 
-/** A route inside a function or condition may never be registered. */
-function isRegisteredDirectly({ call, app }: AppCall): boolean {
+/** The statement of a route at the top level. In a function or condition it may never run. */
+function findDirectStatement({ call, app }: AppCall): ts.Statement | undefined {
   let current: ts.Node = call;
   while (ts.isPropertyAccessExpression(current.parent) || ts.isCallExpression(current.parent)) {
     current = current.parent;
   }
-  return ts.isExpressionStatement(current.parent) && current.parent.parent === app.getSourceFile();
+  const statement = current.parent;
+  const isDirect = ts.isExpressionStatement(statement) && statement.parent === app.getSourceFile();
+  return isDirect ? statement : undefined;
 }

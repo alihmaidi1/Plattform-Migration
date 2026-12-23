@@ -17,13 +17,17 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
   import of a project file that does not exist is reported.
 - `migration convert <source> <output>` writes an ASP.NET Core project with a controller
   for each first path segment (D-009) and prints the converted routes and the problems.
+- Comments directly above a converted route are copied to its action. The report lists the
+  comments inside the route or behind it (D-015).
+- An array that would make a line longer than 100 characters gets a line for each item.
+- Line endings, a byte order mark and indentation of the source do not change the result.
 - It never writes to the source and never overwrites a file. Without a route to convert,
   it writes nothing and ends with exit code 1.
 - When writing fails halfway, the files of that run are removed again. Empty folders stay.
 - A fault of the tool ends with exit code 2 (D-014). When a file cannot be parsed because of
   it, the error names the file.
 - `npm run test:e2e` also runs the built command as its own program. It builds the generated
-  projects without warnings and compares status,
+  projects without warnings, checks their layout with `dotnet format`, and compares status,
   content type and JSON with Express, for `hello-api` and for an app of unusual names and
   values.
 - Every pull request is type checked, linted, tested, built and compared with
@@ -39,17 +43,14 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Known gaps
 
-- Comments of a converted route are neither copied nor reported (D-015).
-- An array of plain values is written on one line, however long it is.
 - A project on Express 3 is converted without a warning, although only 4 and 5 were compared.
 - Node.js 22.12 is promised, but pull requests test only the newest version of 22.
 - The linter does not report `as` in `src/`, and two places use it on unchecked data.
 - Some facts are written twice: the indent of `Action.cs`, and limits that messages repeat.
-- No test covers line endings, a byte order mark or the layout of the generated code.
 
 ## In progress
 
-- The known gaps above, in the next pull requests.
+- The known gaps above, in the next pull request.
 
 ## Next
 

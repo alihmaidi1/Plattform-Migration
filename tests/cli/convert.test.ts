@@ -69,6 +69,44 @@ describe("migration convert", () => {
     expect(readFiles(join(folder, "second"))).toEqual(readFiles(output));
   });
 
+  it("lists the comments that are not copied", async () => {
+    const source = writeSource(
+      `import express from "express";\nconst app = express();\n// above\napp.get("/a", (req, res) => res.json(1)); // behind`,
+    );
+    const { exitCode, stdout } = await run("convert", source, output);
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain("Not copied from converted routes, 1 comment:\n  app.ts:4\n");
+    expect(stdout).not.toContain("Not converted");
+    expect(readFiles(output).join("\n")).toContain("    // Source: app.ts:4\n    // above\n");
+  });
+
+  it.each([
+    ["line endings of Windows", (code: string) => code.replaceAll("\n", "\r\n")],
+    ["a byte order mark", (code: string) => `\ufeff${code}`],
+    ["other indentation", (code: string) => code.replaceAll("\n  ", "\n\t\t")],
+  ])("gives the same result with %s", async (_name, change) => {
+    const code = `import express from "express";
+const app = express();
+/**
+ * Above
+ *   the route
+ */
+app.get("/a", (req, res) => {
+  // inside
+  res.json({ text: "a\\nb", list: [1, 2] });
+});
+app.post("/b", (req, res) => res.json(1));
+`;
+    const source = writeSource(code);
+    const before = await run("convert", source, output);
+    const files = readFiles(output);
+    rmSync(output, { recursive: true });
+    writeFileSync(join(source, "app.ts"), change(code));
+    expect(change(code)).not.toBe(code);
+    expect(await run("convert", source, output)).toEqual(before);
+    expect(readFiles(output)).toEqual(files);
+  });
+
   it("writes nothing when a file already exists", async () => {
     mkdirSync(output);
     writeFileSync(join(output, "Program.cs"), "mine");

@@ -19,4 +19,10 @@ describe("migration command", () => {
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain("error:");
   });
+
+  it("suggests the command that was probably meant", async () => {
+    const { exitCode, stdout, stderr } = await run("convrt", "a", "b");
+    expect({ exitCode, stdout }).toEqual({ exitCode: 1, stdout: "" });
+    expect(stderr).toBe("error: unknown command 'convrt'\n(Did you mean convert?)\n");
+  });
 });

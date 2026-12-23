@@ -25,6 +25,8 @@ Right: error: unknown command 'convrt'
 - Check the folders before the work starts, so that a mistake costs no time.
 - Say what happened to the files: "Nothing was written" is what the user wants to know first.
 - Do not show a stack trace for a mistake of the user. `StopError` is for that.
+- Wrap only steps that touch the user's files in `stopOnDiskError`. The same error while
+  reading a template of the tool is a fault of the tool.
 
 ## Results and errors use different outputs
 

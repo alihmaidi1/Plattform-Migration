@@ -27,6 +27,8 @@ To convert your own project, use its folder instead of `fixtures/hello-api`.
 - The source folder is only read.
 - If a file with the same name is already in the output folder, nothing is written.
 - If no route can be converted, nothing is written and the exit code is 1.
+- If writing fails, for example on a full disk, the files written so far are removed.
+- Exit code 2 means that the tool itself failed, not your project.
 
 ## Example
 
@@ -82,7 +84,7 @@ Requires Node.js 22.13 or later for development.
 | `npm run typecheck` | Checks the types |
 | `npm run lint` | Checks the code rules, folder imports and formatting |
 | `npm test` | Runs all tests that do not need .NET |
-| `npm run test:e2e` | Builds the generated projects and compares their answers with Express; needs .NET 10 |
+| `npm run test:e2e` | Builds the tool, runs it, and compares the generated projects with Express; needs .NET 10 |
 | `npm run build` | Compiles the tool to `dist/` |
 | `node dist/cli/index.js --help` | Runs the built tool |
 

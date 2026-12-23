@@ -174,7 +174,7 @@ lets the CLI check for conflicts before it writes anything.
 
 Expected problems, such as an unsupported route, are diagnostics in the return
 value. Throw only for conditions that stop the whole run, such as a missing
-source folder.
+source folder. `addFileToError` in `analysis/project/` adds the file name to a failure of the parser.
 
 ## What happens when something goes wrong
 

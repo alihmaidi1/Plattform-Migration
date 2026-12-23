@@ -1,4 +1,5 @@
-import { createProgram } from "../../src/cli/program.js";
+import { CommanderError } from "commander";
+import { createProgram, runProgram } from "../../src/cli/program.js";
 
 /** Runs the command as a user would, and returns what it prints. */
 export async function run(...args: string[]) {
@@ -17,9 +18,10 @@ export async function run(...args: string[]) {
   }
   let exitCode = 0;
   try {
-    await program.parseAsync(args, { from: "user" });
+    await runProgram(program, args);
   } catch (error) {
-    exitCode = (error as { exitCode: number }).exitCode;
+    if (!(error instanceof CommanderError)) throw error;
+    exitCode = error.exitCode;
   }
   exitCode ||= Number(process.exitCode ?? 0);
   // Otherwise the test run itself would end as failed.

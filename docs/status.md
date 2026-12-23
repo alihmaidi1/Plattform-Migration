@@ -52,25 +52,25 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), no
 
 ## Next
 
-1. Review the engine and the skills before V0.2, then start its first slice. `GET` is written
-   in several files, so begin with one table of HTTP methods (`design-principles`).
+1. Start the first [slice of V0.2](roadmap.md#slices-of-v02). The review of the engine and the
+   skills before V0.2 is done: no skill is missing, and `aspnet-generation`, `typescript-ast` and
+   `migration-testing` grow with the slices that need it.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
 A stage of its own brings the tool to npm, as a trial after V0.6 and officially with V1.0. See the
 [plan](publishing-plan.md) (D-022).
 
-## To decide at the start of V0.2
+## To decide during V0.2
 
-The [release](spec/releases/v0.2.md) asks for these before the first slice:
+The [release](spec/releases/v0.2.md) asks for these, each before the slice that needs it:
 
 - Which form of in-memory storage and which operations on it are supported.
 - How IDs are made and compared, and what a missing ID answers.
-- What wrong input answers, including broken JSON and a missing body.
+- What broken JSON and a missing body answer. Express sends an HTML page with 400 or 500. Values of
+  another type are accepted (D-023).
 - Which forms of `express.json()` count, such as with options, a path or a place after some
   routes (D-021).
-- Whether another method on a known path answers 404 as in Express, or 405. See the
-  [differences](supported-patterns.md#differences-in-the-generated-project).
 
 ## Skills still due
 
@@ -78,7 +78,7 @@ Add each one at its time, without asking (D-007, D-013):
 
 | Skill | Covers | Due |
 | --- | --- | --- |
-| `canonical-model` | Design and versioning of the behavioral model | Start of V0.4 |
+| `canonical-model` | Design and versioning of the behavioral model | Before the second slice of V0.2 (D-025) |
 | `prisma-to-efcore` | Prisma schema and queries to EF Core | Start of V0.6 |
 | `rule-engine` | Rules, their schema and conflicts | Start of V0.8 |
 

@@ -320,3 +320,63 @@
 - Reason: Publishing earlier was rejected, because the tool would convert only simple examples
   and developers would judge it by them.
 - Consequence: D-019 holds until V0.6 is released. The licence is still open.
+
+## D-023: The generated project adds no check that the source does not have
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Without a check in the source, Express accepts `{ "name": 5 }` and stores it. ASP.NET Core
+  answers 400 when the DTO says that `name` is text.
+- Decision: The generated project accepts what the source accepts.
+- Reason: Checking data is the job of the validation that the developer of the source wrote, often in
+  a file of its own. Rejecting wrong types was proposed for clearer C# types and turned down by Ali.
+- Consequence: A type in the source does not prove what a request contains, so values from a request
+  need a form that can hold any JSON. Another method on a known path also answers as Express does,
+  with 404.
+
+## D-024: One general converter follows functions into every file
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The specification adds one kind of code at a time, such as validation, helper functions and
+  middleware. Ali pointed out that a tool that needs separate support for each kind of file cannot
+  convert real projects.
+- Decision: V0.2 builds one converter for ordinary TypeScript statements. It starts at the route and
+  follows each function into its file, whatever the file is for. Only ideas of Express and external
+  libraries need rules of their own.
+- Reason: In an experiment with a route, validation, middleware and a service in four files, one
+  translator converted all of them. 16 of 19 requests got the same status and body as from Express.
+  The other three came from treating `null` and a missing value as the same, and from an ID written
+  as `0x2`.
+- Consequence: V0.2 becomes larger and takes work from later releases (D-025). The C# in the experiment
+  had no types and was hard to read, so types are used where the source proves them. A route is not
+  converted when a function that it needs cannot be.
+
+## D-025: The releases follow the order in `docs/roadmap.md`
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: D-024 changes what V0.2 contains, and with it several later releases.
+- Decision: Keep the release numbers and goals of the specification, and move the parts that
+  [the roadmap](roadmap.md) lists. The specification stays unchanged (D-002).
+- Reason: New release numbers were rejected, because the specification and the documents refer to
+  the old ones.
+- Consequence: Read the roadmap before a release file. Middleware other than `express.json()` no
+  longer waits for V1.6, which changes that part of D-021. The small behavioral model starts in V0.2, so
+  the `canonical-model` skill of D-007 is due before its second slice, not in V0.4. The trial version on npm stays after
+  V0.6 (D-022).
+
+## D-026: AI decides on the design where no rule covers a case, after asking the user
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: The specification lets AI help with separate questions from V1.1 on. Ali wants it to be
+  responsible for architecture and design decisions in the cases that the rules cannot cover.
+- Decision: Rules come first. Where none covers a case, AI makes the design decision, and the tool asks
+  the user before it writes the result. AI does not decide what the project does.
+- Reason: Writing a decision that passed its checks without asking, and showing it in the report, was
+  proposed because a large project may have many. Ali chose to be asked.
+- Consequence: A run can stop for an answer. A decision is tried in a temporary copy first, and an
+  approved one is saved, so that the same case is asked once. The role starts in V1.0. The
+  [roadmap](roadmap.md#the-role-of-ai) has the details. Approval before use also
+  follows sections 8.4 and 26.

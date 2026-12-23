@@ -4,14 +4,15 @@ A command line tool that reads an Express.js + TypeScript project and generates
 an ASP.NET Core + C# project with the same observable behavior.
 
 **Current release: V0.2, not started.** Extend the conversion to a small in-memory
-CRUD API. Scope and acceptance criteria: `docs/spec/releases/v0.2.md`. V0.1, GET
+CRUD API. Scope: `docs/roadmap.md`. Acceptance criteria: `docs/spec/releases/v0.2.md`. V0.1, GET
 routes with static JSON, is published.
 
 ## Start here
 
 1. Read `docs/status.md` for what works, what is next and what is open.
-2. Read `docs/decisions.md` before choosing a library, version or layout.
-3. Open only the specification sections you need. `section 13.3` is in
+2. Read `docs/roadmap.md` for what belongs to which release (D-025).
+3. Read `docs/decisions.md` before choosing a library, version or layout.
+4. Open only the specification sections you need. `section 13.3` is in
    `docs/spec/13-*.md`, and the index is `docs/spec/README.md`.
 
 ## Rules that always apply

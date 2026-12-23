@@ -13,7 +13,7 @@ the changed files, say what is missing and stop.
 
 ## Read first
 
-1. The release file in `docs/spec/releases/`, then sections 26 and 42.
+1. `docs/roadmap.md` for what belongs to the release, its file in `docs/spec/releases/`, then sections 26 and 42.
 2. The sections that `docs/spec/README.md` lists for the kind of change.
 3. `docs/decisions.md`. An accepted decision explains a deviation, so do not
    report it again.

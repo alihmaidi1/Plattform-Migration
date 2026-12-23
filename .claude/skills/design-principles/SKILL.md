@@ -110,7 +110,7 @@ engine uses the pattern or when it may need it, and when not to use it.
 | V0.6 | Prisma has its own form for tables and queries | Adapter to the model |
 | V0.8 | Rules are chosen, ordered and may conflict | Registry, Specification, Strategy |
 | V1.0 | An interrupted migration continues | Memento |
-| V1.1 | An AI provider can be replaced or missing | Adapter, Null Object, Retry |
+| V1.0 | An AI provider can be replaced or missing | Adapter, Null Object, Retry |
 | V2.0 | A second source framework | Abstract Factory, or a plain table of two functions |
 
 A row for a later release is an idea, not a plan. Decide again when the release starts, with

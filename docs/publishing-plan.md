@@ -13,8 +13,17 @@ Until step 1, versions are published on GitHub only (D-019).
 ## Why not earlier
 
 Before V0.6 the tool cannot convert a project with a database, so most real projects would give
-a poor result. V0.2 to V0.5 add the routes and the logic, and V0.6 adds the database. V0.9 adds
-the validation of the result, and V1.0 is the first release that the specification calls stable.
+a poor result. V0.2 to V0.5 add the routes and the logic, and V0.6 adds the database. External
+libraries, such as `jsonwebtoken`, get their rules in V0.8, so the trial version still reports them
+([roadmap](roadmap.md)). V0.9 adds the validation of the result, and V1.0 is the first release that the specification calls stable.
+
+## Known limit of the trial version
+
+Rules for libraries come in V0.8. Until then the tool does not convert a route that comes after an
+unsupported library, such as `app.use(cors())`, because it cannot know what the library does to it
+(D-011). For some projects nothing is converted, and the report names the line. On 2026-12-23 Ali
+decided to keep the trial version after V0.6 all the same. The README of the package says this at the
+start, next to what the tool converts.
 
 ## Step 1: trial version
 

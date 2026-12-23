@@ -6,10 +6,9 @@ the source always comes first (`aspnet-generation`).
 
 | Release | What it may bring |
 | --- | --- |
-| V0.2 | DTO |
+| V0.2 | DTO, Middleware |
 | V0.3 | Service Layer, Dependency Injection |
 | V0.6 | Entity Framework, which already is a Repository and a Unit of Work |
-| V1.6 | Middleware |
 | V1.7 | Transactions |
 
 The other patterns are here to recognize them in a source project, and to answer questions.
@@ -306,7 +305,7 @@ public sealed class TimingMiddleware(RequestDelegate next, ILogger<TimingMiddlew
 ```
 
 - This is what `app.use(fn)` is in Express. The order matters in both. The engine reports it
-  until V1.6 (D-011).
+  until a release supports it (D-011, `docs/roadmap.md`).
 - **Not when:** only some actions need it. Use a filter or an attribute.
 
 ## CQRS and Mediator

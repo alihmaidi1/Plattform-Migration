@@ -12,6 +12,7 @@ a new session continue without asking again. Create each one the first time ther
 | --- | --- | --- |
 | `README.md` | What can the tool do today, and how is it run? | Every stage (slice) ends |
 | `docs/status.md` | Where are we, and what is next? | A slice ends or work pauses |
+| `docs/roadmap.md` | Which release brings what? | Ali changes the order, or work moves to another release |
 | `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
 | `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
 | `CHANGELOG.md` | What changed for users in each version? | A release is prepared, see `release-check` |

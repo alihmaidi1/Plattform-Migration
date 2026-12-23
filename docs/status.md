@@ -52,11 +52,10 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), no
 
 ## Next
 
-1. Ali reviews the [roadmap](roadmap.md). The code of V0.2 waits for that.
-2. Then start the first [slice of V0.2](roadmap.md#slices-of-v02). The review of the engine and the
+1. Start the first [slice of V0.2](roadmap.md#slices-of-v02). The review of the engine and the
    skills before V0.2 is done: no skill is missing, and `aspnet-generation`, `typescript-ast` and
    `migration-testing` grow with the slices that need it.
-3. Learn from the open source projects that Ali names. See
+2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
 A stage of its own brings the tool to npm, as a trial after V0.6 and officially with V1.0. See the
@@ -79,13 +78,11 @@ Add each one at its time, without asking (D-007, D-013):
 
 | Skill | Covers | Due |
 | --- | --- | --- |
-| `canonical-model` | Design and versioning of the behavioral model | Before the second slice of V0.2, if D-025 is accepted. Otherwise the start of V0.4 |
+| `canonical-model` | Design and versioning of the behavioral model | Before the second slice of V0.2 (D-025) |
 | `prisma-to-efcore` | Prisma schema and queries to EF Core | Start of V0.6 |
 | `rule-engine` | Rules, their schema and conflicts | Start of V0.8 |
 
 ## Open questions
 
-- The order of the releases (D-025), waiting for Ali. It includes when AI
-  starts and how its decisions are checked ([role of AI](roadmap.md#the-role-of-ai)).
 - The public repository has no licence, so others may not use or change the code. Ali chooses one
   before the trial version on npm at the latest (D-022).

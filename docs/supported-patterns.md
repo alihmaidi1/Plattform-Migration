@@ -22,7 +22,7 @@ route or behind it are not, and the report lists their file and line (D-015).
 ## Reported as unsupported
 
 The planned release is the first one that supports some documented forms of the pattern, not
-every form. It follows the [roadmap](roadmap.md), which Ali still reviews (D-025). "Not planned" means
+every form. It follows the [roadmap](roadmap.md) (D-025). "Not planned" means
 that no release there names it.
 
 | Source pattern | Diagnostic code | Planned release |

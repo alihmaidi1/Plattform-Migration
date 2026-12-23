@@ -10,8 +10,7 @@ routes with static JSON, is published.
 ## Start here
 
 1. Read `docs/status.md` for what works, what is next and what is open.
-2. Read `docs/roadmap.md` for what belongs to which release. Its order is proposed until D-025 is
-   accepted.
+2. Read `docs/roadmap.md` for what belongs to which release (D-025).
 3. Read `docs/decisions.md` before choosing a library, version or layout.
 4. Open only the specification sections you need. `section 13.3` is in
    `docs/spec/13-*.md`, and the index is `docs/spec/README.md`.

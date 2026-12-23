@@ -1,9 +1,9 @@
 # Roadmap
 
-**Proposed on 2026-12-23. Ali reviews the order before V0.2 starts (D-025).** This file says what
+Ali accepted this order on 2026-12-23 (D-025). This file says what
 each release adds and in which order. The [specification](spec/README.md) keeps its original text,
 and its release files still hold the goals and acceptance criteria. Where the two differ in what
-belongs to a release, this file counts once the order is accepted.
+belongs to a release, this file counts.
 
 From V0.2 on, one general converter follows the functions of a route into any file of the project
 (D-024). Each later release teaches it something that it does not understand yet. Everything else is
@@ -66,7 +66,7 @@ architecture and design decision (D-026).
 - **The user is asked** before a decision is written to the output, and sees the decision, its reason,
   the alternatives, the line in the source and the result of the checks.
 
-The following is proposed, and Ali has not commented on it:
+How it works:
 
 - It starts in V1.0, because it needs the rules of V0.8 to know what they do not cover, and the
   comparison of V0.9 to check the result.

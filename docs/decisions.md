@@ -355,7 +355,7 @@
 ## D-025: The releases follow the order in `docs/roadmap.md`
 
 - Date: 2026-12-23
-- Status: Proposed
+- Status: Accepted
 - Context: D-024 changes what V0.2 contains, and with it several later releases.
 - Decision: Keep the release numbers and goals of the specification, and move the parts that
   [the roadmap](roadmap.md) lists. The specification stays unchanged (D-002).
@@ -376,6 +376,7 @@
   the user before it writes the result. AI does not decide what the project does.
 - Reason: Writing a decision that passed its checks without asking, and showing it in the report, was
   proposed because a large project may have many. Ali chose to be asked.
-- Consequence: A run can stop for an answer. The other parts of the role, such as its start in V1.0, are
-  proposed in the [roadmap](roadmap.md#the-role-of-ai) and belong to D-025. Approval before use also
+- Consequence: A run can stop for an answer. A decision is tried in a temporary copy first, and an
+  approved one is saved, so that the same case is asked once. The role starts in V1.0. The
+  [roadmap](roadmap.md#the-role-of-ai) has the details. Approval before use also
   follows sections 8.4 and 26.

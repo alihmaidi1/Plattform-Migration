@@ -362,5 +362,6 @@
 - Reason: New release numbers were rejected, because the specification and the documents refer to
   the old ones.
 - Consequence: Read the roadmap before a release file. Middleware other than `express.json()` no
-  longer waits for V1.6, which changes that part of D-021. The trial version on npm stays after
+  longer waits for V1.6, which changes that part of D-021. The small behavioral model starts in V0.2, so
+  the `canonical-model` skill of D-007 is due before its second slice, not in V0.4. The trial version on npm stays after
   V0.6 (D-022).

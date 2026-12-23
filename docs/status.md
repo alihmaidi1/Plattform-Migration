@@ -79,12 +79,13 @@ Add each one at its time, without asking (D-007, D-013):
 
 | Skill | Covers | Due |
 | --- | --- | --- |
-| `canonical-model` | Design and versioning of the behavioral model | Start of V0.4 |
+| `canonical-model` | Design and versioning of the behavioral model | Before the second slice of V0.2, if D-025 is accepted. Otherwise the start of V0.4 |
 | `prisma-to-efcore` | Prisma schema and queries to EF Core | Start of V0.6 |
 | `rule-engine` | Rules, their schema and conflicts | Start of V0.8 |
 
 ## Open questions
 
-- The order of the releases (D-025), waiting for Ali.
+- The order of the releases (D-025) and its
+  [conflicts](roadmap.md#conflicts-that-need-a-decision), waiting for Ali.
 - The public repository has no licence, so others may not use or change the code. Ali chooses one
   before the trial version on npm at the latest (D-022).

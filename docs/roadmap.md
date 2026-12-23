@@ -14,10 +14,10 @@ reported with its file and line.
 | Release | The tool can also convert or do | Moved compared with the specification |
 | --- | --- | --- |
 | V0.1 | GET routes with fixed JSON. Published | Nothing |
-| V0.2 | Functions in any project file, simple conditions, route parameters, request bodies, lists in memory, own middleware, and GET, POST, PUT, PATCH and DELETE | Following functions from V0.5, simple conditions from V0.4, own middleware from V1.6. PATCH is new |
-| V0.3 | Routes in `express.Router()` files. The output has controllers, services, models and DTOs | Routers are new: no release of the specification names them |
-| V0.4 | Calculations, loops and operations on lists and text. The behavioral model is versioned and checked against a schema | A small model starts in V0.2 |
-| V0.5 | Classes, and routes that mix checks, decisions and responses. Findings are confirmed, inferred or unresolved | Following functions moved to V0.2. Classes are new |
+| V0.2 | Functions in any project file, simple conditions, route parameters, request bodies, lists in memory, own middleware, basic models and DTOs, and GET, POST, PUT, PATCH and DELETE. Each source file becomes one C# file | Following functions from V0.5, simple conditions from V0.4, own middleware from V1.6. PATCH is new |
+| V0.3 | Routes in `express.Router()` files. The output is organized into folders for controllers, services, models and DTOs, and services are registered | Routers are new: no release of the specification names them |
+| V0.4 | Calculations, loops, and the operations on lists and text that V0.2 does not need. The behavioral model is versioned and checked against a schema | A small model starts in V0.2 |
+| V0.5 | Classes. A route that mixes checks, decisions and responses is split into controller and service, where V0.2 converts it as it stands. Findings are confirmed, inferred or unresolved | Following functions moved to V0.2. Classes are new |
 | V0.6 | Prisma with PostgreSQL to EF Core, with `async` and `await` | `async` and `await` from V0.7, because every Prisma call needs them |
 | V0.7 | Workflows of several steps, `try`, `throw` and the error handler of the app | The error handler from V1.6 |
 | V0.8 | Rules for external libraries, and rules of the user's project | The first library rules are new. The specification asks for the rule engine only |
@@ -27,7 +27,7 @@ reported with its file and line.
 | V1.2 | AI proposes more tests | Nothing |
 | V1.3 | AI proposes a rule where none exists | Nothing |
 | V1.4 | AI explains a difference that the comparison found | Nothing |
-| V1.5 | Features that depend on each other, in the right order | Nothing |
+| V1.5 | Features that depend on each other, in the right order. V1.0 already keeps approvals and resumes | Nothing |
 | V1.6 | Middleware that changes the response or runs after it | The usual forms moved to V0.2 and V0.7 |
 | V1.7 | Prisma transactions | Nothing |
 | V1.8 | Large projects, by analyzing only what changed | Nothing |
@@ -47,8 +47,22 @@ Each one is a pull request that ends with a comparison with Express:
    ASP.NET Core would choose the other one.
 3. Functions in other files.
 4. Request bodies and `express.json()` (D-021), with broken JSON and a missing body.
-5. Lists in memory, with the `student-crud` fixture.
-6. Own middleware on a route and with `app.use(...)`.
+5. Lists in memory with models and DTOs, and the `student-crud` fixture. The list operations are the
+   ones that CRUD needs: `find`, `findIndex`, `filter`, `push` and `splice`.
+6. Own middleware on a route and with `app.use(...)`, when it answers or calls `next()`.
+
+A DTO describes the values that a request normally holds. It must not reject what Express accepts
+(D-023).
+
+## Conflicts that need a decision
+
+Both come from something that is needed before the release that brings it:
+
+- **`try` and `catch` come in V0.7, but Prisma in V0.6.** Routes that use a database usually wrap their
+  calls in `try`, so V0.6 would report most of them. Proposal: move `try`, `catch` and `throw` to V0.6.
+- **The trial version comes after V0.6, but rules for libraries in V0.8.** Until then `app.use(cors())`
+  is not supported, and every later route is left out (D-011). Many real projects would give nothing.
+  Proposal: publish the trial version after V0.8. This would change D-022.
 
 ## In no release
 

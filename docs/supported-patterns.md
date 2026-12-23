@@ -78,7 +78,8 @@ that file, directly or through others, or loads a file with a computed name.
 - `app.set(...)` and similar settings are reported, but not their effect on routes, such
   as `json replacer` or `case sensitive routing`.
 - Harmless middleware, such as `express.json()`, stops the conversion of later routes
-  like any other middleware. V0.2 changes this for `express.json()` (D-021).
+  like any other middleware. V0.2 changes this for `express.json()` (D-021) and for functions of
+  the project.
 - Path aliases are read only from `tsconfig.json` in the root of the source folder and
   the files it extends. An app imported through an alias from anywhere else, such as a
   second configuration file or a base configuration in a package that is not installed,

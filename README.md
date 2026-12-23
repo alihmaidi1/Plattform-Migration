@@ -26,6 +26,19 @@ with the file and line. [Supported patterns](docs/supported-patterns.md) has the
 full list and the known limitations, and [Status](docs/status.md) says what comes
 next.
 
+## Code organization
+
+| Folder | Does |
+| --- | --- |
+| `src/cli/` | Receives the user's command |
+| `src/analysis/` | Reads the Express project |
+| `src/models/` | Holds the data that the parts share |
+
+The C# generation gets its own folder, `src/generation/`, in the next stage. Ten
+rules keep the code readable. They are in the
+[clean-code skill](.claude/skills/clean-code/SKILL.md), and `npm run lint` checks
+the ones about imports and disk access.
+
 ## Development
 
 Requires Node.js 22.13 or later for development.

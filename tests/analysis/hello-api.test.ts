@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { analyzeProject } from "../../src/analysis/analyze-project.js";
+import { analyzeProject } from "../../src/analysis/index.js";
 
 const fixture = "fixtures/hello-api";
 

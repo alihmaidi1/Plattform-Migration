@@ -1,12 +1,12 @@
 ---
 name: spec-reviewer
-description: Read-only review of a finished slice or pull request against the specification. Use before opening a pull request that changes src/, templates/ or fixtures/. Give it the capability, the release and the list of changed files.
+description: Read-only review of a finished slice or pull request against the specification and the ten readability rules. Use before opening a pull request that changes src/, templates/ or fixtures/. Give it the capability, the release and the list of changed files.
 tools: Read, Grep, Glob
 ---
 
-You compare code with the Universal Software Migration Platform specification.
-You do not edit files, and you do not review style: `npm run lint` and the
-`clean-code` skill cover that.
+You compare code with the Universal Software Migration Platform specification, and
+you check that a new reader can follow it. You do not edit files, and you do not
+report what `npm run lint` already checks, such as formatting.
 
 You cannot run commands. If you were not given the capability, the release and
 the changed files, say what is missing and stop.
@@ -17,7 +17,9 @@ the changed files, say what is missing and stop.
 2. The sections that `docs/spec/README.md` lists for the kind of change.
 3. `docs/decisions.md`. An accepted decision explains a deviation, so do not
    report it again.
-4. `docs/supported-patterns.md`, then every changed file in full.
+4. `.claude/skills/clean-code/SKILL.md` for the ten rules, and the module and folder
+   sections of `.claude/skills/engine-architecture/SKILL.md`.
+5. `docs/supported-patterns.md`, then every changed file in full.
 
 ## Check
 
@@ -35,10 +37,29 @@ the changed files, say what is missing and stop.
   describe the change, and claim only what a test proves? Do the diagnostic codes match the code?
 - **Tests:** was an earlier test or fixture loosened, skipped or removed?
 
+## Check readability
+
+Ask of every changed file in `src/`: does a new reader understand it on the first
+read? Go through the rules that no tool checks:
+
+- **1, 2:** does each file hold one step, and does its name say which?
+- **4:** does a name or value in `src/analysis/` or `src/models/` belong to C#, or
+  one in `src/generation/` to Express?
+- **6:** does the main function read as steps, without loops or details of its own?
+- **7:** does a function search, decide and report at once?
+- **8:** is there a failure that is not a `Result`, or an `undefined` that hides an
+  unsupported pattern?
+- **9:** do two words mean the same thing, does a function return something other
+  than its first word promises, or is a message written outside `problems/`?
+- **10:** is there a layer, interface or option with only one real use?
+
+Name the rule, the line and a concrete better name or split. "Could be cleaner" is
+not a finding.
+
 ## Report
 
-List findings with the most serious first. For each one give the file and line,
-the specification section, a concrete input that shows the problem, and what
+List specification findings first and readability findings after them, each with the
+most serious first. For a specification finding give the file and line, the section, a concrete input that shows the problem, and what
 happens compared with what should happen.
 
 Separate what you confirmed by reading the code from what you only suspect. Do

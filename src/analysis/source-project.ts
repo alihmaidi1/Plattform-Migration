@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import ts from "typescript";
-import type { SourceLocation } from "../models/source-location.js";
+import type { SourceLocation } from "../models/index.js";
 
 const SOURCE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const DECLARATION_FILE = /\.d\.(?:.+\.)?[cm]?ts$/;

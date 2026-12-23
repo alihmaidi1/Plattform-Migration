@@ -22,6 +22,40 @@ Universal Software Migration Platform specification, v1.4.
 `npm run lint` checks the imports between these modules. When a module is added,
 add its rule to `.dependency-cruiser.js` in the same change.
 
+### Folders inside `src/analysis/`
+
+```
+src/analysis/
+  index.ts             the door: analyzeProject
+  analyze-project.ts   the main function, a list of steps
+  scan-files.ts        step 1: uses of Express, and files that cannot be read
+  build-report.ts      last step: plain routes and diagnostics with file and line
+  project/             opens the source project and lists its files
+  express/             finds where Express and the app are used
+  routes/              reads each route, one file per step
+  problems/            Problem, Result and every message
+```
+
+`problems/` and `project/` import no other folder of the analysis. `express/` may
+use `problems/`, and `routes/` may use both. Add a folder when a part has several
+files of its own, not for a single file.
+
+### Every folder has one door (rule 3)
+
+Import a folder only through its `index.ts`, which exports what others need and
+nothing else. Files in the same folder import each other directly.
+
+```ts
+// Wrong: reaches into the folder, so its files can no longer be moved or renamed.
+import { readPath } from "./routes/read-path.js";
+
+// Right
+import { readRoutes } from "./routes/index.js";
+```
+
+Tests follow the same rule. The one exception is `src/cli/`: its `index.ts` starts
+the program, so tests import `src/cli/program.ts`.
+
 Check these rules on every change:
 
 - `analysis` and `generation` never import each other. They meet only through
@@ -30,7 +64,18 @@ Check these rules on every change:
   compiler type appears in a model.
 - Only `src/cli/` imports `commander`, writes to the console or calls
   `process.exit`. Other modules return values.
-- Only `src/generation/` knows C#, .NET or ASP.NET names.
+- Only `src/generation/` knows C#, .NET or ASP.NET names, and it knows nothing of
+  Express (rule 4).
+- Only `src/cli/` writes to the disk. Only `src/cli/` and `src/analysis/project/`
+  read from it (rule 5).
+
+```ts
+// Wrong, in src/analysis/: the analysis decides a C# name.
+return { path: "/hello", controllerName: "HelloController" };
+
+// Right: the model says what the route does. Generation derives the name.
+return { method: "GET", path: "/hello", response: { status: 200, body: { ok: true } } };
+```
 
 ## The model is framework independent (5.2, 26)
 

@@ -1,5 +1,5 @@
 import ts from "typescript";
-import type { RouteModel } from "../models/route.js";
+import type { RouteModel } from "../models/index.js";
 import type { AppCall } from "./express-usage.js";
 import { type Problem, type Result, unsupported } from "./problem.js";
 import { readRouteHandler } from "./route-handler.js";

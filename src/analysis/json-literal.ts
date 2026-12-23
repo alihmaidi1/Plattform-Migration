@@ -1,5 +1,5 @@
 import ts from "typescript";
-import type { JsonValue } from "../models/route.js";
+import type { JsonValue } from "../models/index.js";
 
 export type Evaluated = { ok: true; value: JsonValue } | { ok: false; node: ts.Node };
 

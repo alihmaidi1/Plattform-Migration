@@ -1,11 +1,11 @@
 # Supported patterns
 
-"Read" means that the analysis extracts the route. No C# is generated yet.
+Everything that is not converted is reported with its file and line.
 
 | Source pattern | Since | Result | Fixture |
 | --- | --- | --- | --- |
-| `app.get("/path", handler)` whose handler only calls `res.json(<literal>)` | V0.1 | Read | `hello-api` |
-| The same with `res.status(<literal>).json(<literal>)`, status 200 to 599 | V0.1 | Read | `hello-api` |
+| `app.get("/path", handler)` whose handler only calls `res.json(<literal>)` | V0.1 | Converted | `hello-api` |
+| The same with `res.status(<literal>).json(<literal>)`, status 200 to 599 | V0.1 | Converted | `hello-api` |
 
 The app must be `const app = express()` with `import express from "express"`, and
 the route a statement at the top level of the same file. The handler is an inline
@@ -38,6 +38,7 @@ Neither is a `require("./app");` or `import("./app");` whose result is not used.
 | Routers, `require("express")` and other ways to use Express | `unsupported-express-usage` | Not planned |
 | Routes in a project with more than one app | `unsupported-multiple-apps` | Not planned |
 | A JavaScript file that uses Express or loads the app | `unsupported-source-language` | Not planned |
+| A path that starts with `/~`, text with half of a surrogate pair, or JSON with more than 31 levels | `unsupported-by-target` | Not planned |
 | A file with a syntax error | `syntax-error` | Not planned |
 | An import of a project file that does not exist, by a relative path or an alias | `unresolved-import` | Not planned |
 
@@ -78,3 +79,16 @@ that file, directly or through others, or loads a file with a computed name.
 - When the app is created in an unsupported way or in a JavaScript file, only that file
   is reported. Routes that other files add to the app are not reported one by one.
 - Symbolic links, `node_modules` and folders that start with a dot are not read.
+
+## Differences in the generated project
+
+Known, and not reported by the tool. None of them has a decision yet.
+
+| Case | Express | Generated project |
+| --- | --- | --- |
+| `HEAD` on a converted route | 200 | 405 |
+| Another method, such as `POST`, on a converted route | 404 | 405 |
+| Unknown route | 404 with an HTML body | 404 with an empty body |
+| `ETag` header and `If-None-Match` | Sent, and answered with 304 | Not sent, always the full response |
+| `X-Powered-By` header | `Express` | Not sent |
+| Port | Set by the source code | 5000, or set with `--urls` |

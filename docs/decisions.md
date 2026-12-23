@@ -166,3 +166,15 @@
   report.
 - Consequence: Fewer routes are converted from projects that use middleware, even harmless
   middleware such as `express.json()`. V1.6 adds middleware patterns.
+
+## D-012: `convert` succeeds when it converts at least one route
+
+- Date: 2026-12-23
+- Status: Proposed
+- Context: The specification does not say how a script can see that some routes were not
+  converted.
+- Decision: The exit code is 0 when files were written, even if the report lists problems.
+  It is 1 when nothing was written: no route to convert, a conflict or a wrong folder.
+- Reason: Almost every real project has unsupported routes, and a partial result is the
+  normal case. Failing on every problem was rejected, because it looks like a crash.
+- Consequence: A script that needs every route must read the report.

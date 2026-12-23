@@ -1,0 +1,180 @@
+import { describe, expect, it } from "vitest";
+import { generateProject } from "../../src/generation/index.js";
+import type { JsonValue, RouteModel } from "../../src/models/index.js";
+
+function route(path: string, body: JsonValue = 1, status = 200): RouteModel {
+  return {
+    method: "GET",
+    path,
+    response: { status, body },
+    source: { file: "src/app.ts", line: 6 },
+  };
+}
+
+/** The generated controllers as one text. */
+function writeControllers(...routes: RouteModel[]): string {
+  const { files } = generateProject("shop", routes);
+  return files
+    .filter(({ path }) => path.startsWith("Controllers/"))
+    .map(({ content }) => content)
+    .join("\n");
+}
+
+/** The C# expression between `Ok(` and `);`. */
+function writeBody(body: JsonValue): string | undefined {
+  return /return Ok\((.*)\);/s.exec(writeControllers(route("/a", body)))?.[1];
+}
+
+describe("files", () => {
+  it("writes a project file, Program.cs and a controller for each first segment", () => {
+    const { files } = generateProject("hello-api", [route("/b"), route("/a/x"), route("/a/y")]);
+    expect(files.map(({ path }) => path)).toEqual([
+      "Controllers/AController.cs",
+      "Controllers/BController.cs",
+      "HelloApi.csproj",
+      "Program.cs",
+    ]);
+  });
+
+  it("writes a controller like one written by hand", () => {
+    const routes = [
+      route("/students", { name: "Sara", next: null }),
+      route("/students/top", [], 503),
+    ];
+    expect(generateProject("shop", routes).files[0]?.content).toBe(`using Microsoft.AspNetCore.Mvc;
+
+namespace Shop.Controllers;
+
+[ApiController]
+public class StudentsController : ControllerBase
+{
+    // Source: src/app.ts:6
+    [HttpGet("/students")]
+    public IActionResult Get()
+    {
+        return Ok(new
+        {
+            name = "Sara",
+            next = (object?)null,
+        });
+    }
+
+    // Source: src/app.ts:6
+    [HttpGet("/students/top")]
+    public IActionResult GetTop()
+    {
+        return StatusCode(503, new object?[] { });
+    }
+}
+`);
+  });
+
+  it("keeps a line break in a file name inside the comment", () => {
+    const source = { file: "a\nb\u2028c.ts", line: 1 };
+    expect(writeControllers({ ...route("/a"), source })).toContain(
+      "// Source: a\\u000ab\\u2028c.ts:1\n",
+    );
+  });
+});
+
+describe("names", () => {
+  it.each([
+    ["hello-api", "HelloApi"],
+    ["My.App 2", "MyApp2"],
+    ["2fa", "App2fa"],
+    ["web-application", "AppWebApplication"],
+    ["program", "AppProgram"],
+    ["SYSTEM", "AppSYSTEM"],
+    ["متجر", "App"],
+  ])("names the project of %s", (source, name) => {
+    const paths = generateProject(source, []).files.map(({ path }) => path);
+    expect(paths).toContain(`${name}.csproj`);
+  });
+
+  it.each([
+    ["/", "HomeController", "Get"],
+    ["/order-items", "OrderItemsController", "Get"],
+    ["/api/v1/students/top-10", "StudentsController", "GetTop10"],
+    ["/API/V2", "V2Controller", "Get"],
+    ["/api", "ApiController", "Get"],
+    ["/2fa", "Route2faController", "Get"],
+    ["/-/x", "RouteController", "GetX"],
+    ["/a/type", "AController", "GetType2"],
+    ["/get/controller", "GetController", "GetController2"],
+    ["/a/hash-code", "AController", "GetHashCode2"],
+  ])("names the controller and action of %s", (path, controller, action) => {
+    const code = writeControllers(route(path));
+    expect(code).toContain(`public class ${controller} :`);
+    expect(code).toContain(`public IActionResult ${action}()`);
+  });
+
+  it("numbers actions that have the same name", () => {
+    const code = writeControllers(route("/a/2"), route("/a"), route("/api/a"), route("/v1/a"));
+    expect([...code.matchAll(/IActionResult (\w+)/g)].map(([, name]) => name)).toEqual([
+      "Get2",
+      "Get",
+      "Get3",
+      "Get4",
+    ]);
+  });
+
+  it("shares a controller between names that differ only in case", () => {
+    const { files } = generateProject("shop", [route("/foo-bar"), route("/foobar/x")]);
+    expect(files.filter(({ path }) => path.startsWith("Controllers/"))).toHaveLength(1);
+    expect(files[0]?.path).toBe("Controllers/FooBarController.cs");
+  });
+});
+
+describe("JSON values", () => {
+  it.each<[JsonValue, string]>([
+    [null, "null"],
+    [true, "true"],
+    [30, "30"],
+    [-2147483648, "-2147483648"],
+    [2147483648, "2147483648L"],
+    [Number.MAX_SAFE_INTEGER, "9007199254740991L"],
+    [0.1, "0.1d"],
+    [1e21, "1e+21d"],
+    [`"\\`, `"\\"\\\\"`],
+    ["\n\u0085\u2028 مرحبا 😀", `"\\u000a\\u0085\\u2028 مرحبا 😀"`],
+    ["$& {{action}}", `"$& {{action}}"`],
+    [{}, "new { }"],
+    [[], "new object?[] { }"],
+    [[1, "a", null], `new object?[] { 1, "a", null }`],
+    [[[1]], "new object?[]\n        {\n            new object?[] { 1 },\n        }"],
+    [{ class: 1 }, "new\n        {\n            @class = 1,\n        }"],
+  ])("writes %j", (value, code) => {
+    expect(writeBody(value)).toBe(code);
+  });
+
+  it.each<[string, JsonValue]>([
+    ["is not a plain name", { "retry-after": null }],
+    ["differs from another only in case", { a: 1, A: null }],
+  ])("writes a dictionary when a key %s", (_name, value) => {
+    expect(writeBody(value)).toMatch(
+      /^new Dictionary<string, object\?>\n.*\["[\w-]+"\] = null,\n/s,
+    );
+  });
+});
+
+describe("routes that ASP.NET Core cannot repeat", () => {
+  const nest = (levels: number): JsonValue => (levels === 0 ? 1 : [nest(levels - 1)]);
+
+  it.each<[string, RouteModel]>([
+    ["a path that starts with /~", route("/~user")],
+    ["half of a surrogate pair in a string", route("/a", ["\ud800"])],
+    ["half of a surrogate pair in a key", route("/a", { "\udc00": 1 })],
+    ["more than 31 levels", route("/a", nest(32))],
+  ])("reports %s", (_name, unsupported) => {
+    const result = generateProject("shop", [unsupported, route("/b")]);
+    expect(result.routes.map(({ path }) => path)).toEqual(["/b"]);
+    expect(result.diagnostics).toMatchObject([
+      { code: "unsupported-by-target", source: { file: "src/app.ts", line: 6 } },
+    ]);
+    expect(result.files.map(({ path }) => path)).not.toContain("Controllers/AController.cs");
+  });
+
+  it("keeps 31 levels", () => {
+    expect(generateProject("shop", [route("/a", nest(31))]).diagnostics).toEqual([]);
+  });
+});

@@ -1,28 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createProgram } from "../../src/cli/program.js";
-
-async function run(...args: string[]) {
-  let stdout = "";
-  let stderr = "";
-  const program = createProgram()
-    .exitOverride()
-    .configureOutput({
-      writeOut: (text) => {
-        stdout += text;
-      },
-      writeErr: (text) => {
-        stderr += text;
-      },
-    });
-  let exitCode = 0;
-  try {
-    await program.parseAsync(args, { from: "user" });
-  } catch (error) {
-    exitCode = (error as { exitCode: number }).exitCode;
-  }
-  return { exitCode, stdout, stderr };
-}
+import { run } from "./run.js";
 
 describe("migration command", () => {
   it("prints the version from package.json", async () => {

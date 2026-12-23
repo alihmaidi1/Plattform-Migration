@@ -19,8 +19,8 @@ section 13.1). Section numbers refer to the v1.4 specification.
 | Differential | Source and target answer the same requests alike | .NET SDK, running servers |
 
 Write most cases at the first two levels. Use the last two once per fixture.
-Keep build and differential tests in their own Vitest project so the fast ones
-can run alone. If the .NET SDK is missing, those tests must fail or be reported
+Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
+value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
 as not run. They must never pass silently.
 
 ## Fixtures (43.3)

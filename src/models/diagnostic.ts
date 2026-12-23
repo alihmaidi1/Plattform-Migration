@@ -7,6 +7,7 @@ export type DiagnosticCode =
   | "unresolved-import"
   | "unsupported-app-call"
   | "unsupported-app-usage"
+  | "unsupported-by-target"
   | "unsupported-express-usage"
   | "unsupported-http-method"
   | "unsupported-middleware"

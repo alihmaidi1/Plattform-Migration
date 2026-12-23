@@ -56,10 +56,10 @@ export default {
       to: { path: "^src/", pathNot: ["^src/(?!cli/)[^/]+/index\\.ts$", "^src/cli/program\\.ts$"] },
     },
     {
-      name: "disk-only-in-cli-and-project",
+      name: "disk-only-in-fixed-folders",
       comment: "ESLint also stops src/analysis/ from writing: the source project is read only.",
       severity: "error",
-      from: { path: "^src/", pathNot: "^src/(cli|analysis/project)/" },
+      from: { path: "^src/", pathNot: "^src/(cli|analysis/project|generation/templates)/" },
       to: { path: "^(node:)?fs(/promises)?$" },
     },
     {

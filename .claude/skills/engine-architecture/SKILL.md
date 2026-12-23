@@ -29,6 +29,7 @@ src/analysis/
   index.ts             the door: analyzeProject
   analyze-project.ts   the main function, a list of steps
   scan-files.ts        step 1: uses of Express, and files that cannot be read
+  loads-whole-app.ts         part of step 1: code that loads the whole file of the app
   build-report.ts      last step: plain routes and diagnostics with file and line
   project/             opens the source project and lists its files
   express/             finds where Express and the app are used

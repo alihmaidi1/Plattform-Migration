@@ -12,7 +12,7 @@ export interface SourceProject {
 
 const COMPILER_OPTIONS: ts.CompilerOptions = {
   noEmit: true,
-  // JavaScript is parsed only to report where it uses Express.
+  // JavaScript is parsed only to report where it uses Express or loads the app.
   allowJs: true,
   // Symbols are enough to find routes, so the standard library is not loaded.
   noLib: true,

@@ -23,6 +23,7 @@ describe("how the app is created", () => {
     ["a namespace import", `import * as express from "express";\nconst app = express();`, 2],
     ["require", `\nconst app = require("express")();`, 2],
     ["import = require", `\nimport express = require("express");`, 2],
+    ["an import alias", `import express from "express";\nimport web = express;`, 2],
     ["a dynamic import", `\nconst express = await import("express");`, 2],
     ["a re-export", `\nexport { default } from "express";`, 2],
     [
@@ -65,6 +66,69 @@ describe("where the app goes", () => {
     expect(summarize(result)).toEqual(["unsupported-route-registration routes.ts:2"]);
   });
 
+  describe("when another file loads the whole module of the app", () => {
+    const app = `import express from "express";\nexport const app = express();\n${route}`;
+
+    it.each([
+      ["require", `const { app } = require("./app");\n${route}`],
+      ["require with an extension", `const { app } = require("./app.js");\n${route}`],
+      ["a direct call on require", `require("./app").app.get("/b", handler);`],
+      ["a dynamic import", `const { app } = await import("./app");\n${route}`],
+      ["import().then", `import("./app").then(({ app }) => { ${route} });`],
+      ["import = require", `import web = require("./app");\nconst { app } = web;\n${route}`],
+      ["a namespace import", `import * as web from "./app";\nconst { app } = web;\n${route}`],
+      ["a namespace export", `export * as web from "./app";`],
+    ])("reports %s", (_name, source) => {
+      const result = analyzeFiles({ "app.ts": app, "routes.ts": source });
+      expect(result.routes.map((found) => found.source.file)).toEqual(["app.ts"]);
+      expect(summarize(result)).toEqual(["unsupported-app-usage routes.ts:1"]);
+    });
+
+    it.each([
+      ["a default export", `export default app;`],
+      ["export =", `export = app;`],
+    ])("finds the app behind %s", (_name, exportStatement) => {
+      const result = analyzeFiles({
+        "app.ts": `import express from "express";\nconst app = express();\n${exportStatement}`,
+        "routes.ts": `const app = require("./app");\n${route}`,
+      });
+      expect(summarize(result)).toEqual(["unsupported-app-usage routes.ts:1"]);
+    });
+
+    it("reports import = require once, and the route behind it", () => {
+      const result = analyzeFiles({
+        "app.ts": `import express from "express";\nconst app = express();\nexport = app;`,
+        "routes.ts": `import app = require("./app");\n${route}`,
+      });
+      expect(summarize(result)).toEqual([
+        "unsupported-app-usage routes.ts:1",
+        "unsupported-route-registration routes.ts:2",
+      ]);
+    });
+
+    it("finds the app behind a folder and a re-export", () => {
+      const result = analyzeFiles({
+        "server/app.ts": app,
+        "server/index.ts": `export * from "./app";`,
+        "routes.ts": `const { app } = require("./server");\n${route}`,
+      });
+      expect(summarize(result)).toEqual(["unsupported-app-usage routes.ts:1"]);
+    });
+
+    it.each([
+      ["a module without the app", `const { port } = require("./config");`],
+      ["a package", `const { readFileSync } = require("node:fs");`],
+      ["a missing file", `const missing = require("./missing");`],
+      ["require for its side effects", `require("./app");`],
+      ["import() for its side effects", `await import("./app");`],
+      ["a type import", `import type * as web from "./app";\nlet a: typeof import("./app");`],
+      ["a type import = require", `import type web = require("./app");`],
+    ])("does not report %s", (_name, source) => {
+      const files = { "app.ts": app, "config.ts": `export const port = 1;`, "server.ts": source };
+      expect(analyzeFiles(files).diagnostics).toEqual([]);
+    });
+  });
+
   it("reports the routes of a project with more than one app", () => {
     const source = `import express from "express";\nconst app = express();\nconst admin = express();\n${route}`;
     const result = analyzeFiles({ "app.ts": source });
@@ -102,6 +166,23 @@ describe("source files", () => {
       "unsupported-source-language a.js:1",
       "unsupported-source-language b.cjs:2",
     ]);
+  });
+
+  it.each([
+    ["require", `\nconst { app } = require("./app");\n${route}`],
+    ["a named import", `\nimport { app } from "./app";\n${route}`],
+    ["a namespace import", `\nimport * as web from "./app";\nweb.app.get("/b", handler);`],
+  ])("reports JavaScript that loads the app with %s", (_name, source) => {
+    const result = analyzeFiles({ "app.ts": `${app}\nexport { app };`, "routes.js": source });
+    expect(summarize(result)).toEqual(["unsupported-source-language routes.js:2"]);
+  });
+
+  it("ignores JavaScript that imports something else from the file of the app", () => {
+    const result = analyzeFiles({
+      "app.ts": `${app}\nexport { app };\nexport const port = 1;`,
+      "script.js": `import { port } from "./app";`,
+    });
+    expect(result.diagnostics).toEqual([]);
   });
 
   it("reads files in a fixed order", () => {

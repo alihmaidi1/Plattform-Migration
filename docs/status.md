@@ -8,6 +8,9 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - The analysis reads direct GET routes with a static JSON response from the
   `hello-api` fixture and reports every other route with its file and line. See
   [supported patterns](supported-patterns.md). No command runs it yet.
+- A file that loads the whole module of the app, such as with `require("./app")`, is
+  reported, because routes added there are not read. The cases that are still missed
+  are in the [known limitations](supported-patterns.md#known-limitations-of-the-analysis).
 - The `migration` command starts and prints its help and version. It has no
   `convert` command yet, so nothing is converted.
 - Every pull request is type checked, linted, tested and built on Node.js 22 and

@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { findRequiredSpecifier } from "./find-required-specifier.js";
 
 /** True for any name imported from "express", such as `express`, `Router` or `Request`. */
 export function isExpressImport(symbol: ts.Symbol): boolean {
@@ -25,20 +26,8 @@ export function loadsExpress(node: ts.Node): boolean {
 
 /** True for `require("express")`, `import("express")`, `import x = require("express")` and re-exports. */
 export function loadsExpressIndirectly(node: ts.Node): boolean {
-  if (ts.isExternalModuleReference(node)) return isExpressSpecifier(node.expression);
   if (ts.isExportDeclaration(node)) {
     return !node.isTypeOnly && isExpressSpecifier(node.moduleSpecifier);
   }
-  return (
-    ts.isCallExpression(node) &&
-    isModuleLoader(node.expression) &&
-    isExpressSpecifier(node.arguments[0])
-  );
-}
-
-function isModuleLoader(callee: ts.Expression): boolean {
-  return (
-    callee.kind === ts.SyntaxKind.ImportKeyword ||
-    (ts.isIdentifier(callee) && callee.text === "require")
-  );
+  return isExpressSpecifier(findRequiredSpecifier(node));
 }

@@ -13,6 +13,7 @@ function with a block or expression body. A literal is a string, number, boolean
 `null`, array or object made only of literals.
 
 `app.listen(...)` and `app.get("setting")` are expected and are not reported.
+Neither is a `require("./app");` or `import("./app");` whose result is not used.
 
 ## Reported as unsupported
 
@@ -31,9 +32,10 @@ function with a block or expression body. A literal is a string, number, boolean
 | A route in a function, condition, chain or another file | `unsupported-route-registration` | Not planned |
 | A second GET route for the same path | `duplicate-route` | Not planned |
 | Passing the app on, such as `registerRoutes(app)` | `unsupported-app-usage` | Not planned |
+| Loading the whole file of the app, such as `require("./app")`, `import("./app")` or `import * as x from "./app"` | `unsupported-app-usage` | Not planned |
 | Routers, `require("express")` and other ways to use Express | `unsupported-express-usage` | Not planned |
 | Routes in a project with more than one app | `unsupported-multiple-apps` | Not planned |
-| A JavaScript file that uses Express | `unsupported-source-language` | Not planned |
+| A JavaScript file that uses Express or loads the app | `unsupported-source-language` | Not planned |
 | A file with a syntax error | `syntax-error` | Not planned |
 
 ## Known limitations of the analysis
@@ -43,6 +45,9 @@ function with a block or expression body. A literal is a string, number, boolean
   reported, but not its effect on the supported route.
 - An app imported through a path alias from `tsconfig.json`, such as `@/app`, is
   not recognized, so routes added to it in that file are not reported.
-- An app that another file loads with `require("./app")` or `import("./app")` is not
-  recognized either, so routes added to it there are not reported.
+- An app that another file loads through a computed name, such as `require(name)`, or
+  through a function other than `require` and `import`, is not recognized either.
+- When the app is created in an unsupported way or in a JavaScript file, only that file
+  is reported. Routes that other files add to the app are not reported one by one.
+- A relative import or `require` of a file that does not exist is not reported.
 - Symbolic links, `node_modules` and folders that start with a dot are not read.

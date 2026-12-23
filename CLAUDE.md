@@ -41,6 +41,8 @@ JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
 | Generating C# | `aspnet-generation` |
 | Changing what the command prints or how it ends | `cli-behavior` |
 | Writing tests or fixtures | `migration-testing` |
+| Adding or updating a package | `dependency-management` |
+| Changing the checks on GitHub | `ci-cd` |
 | Finishing work or making a decision | `project-docs` |
 
 Do not use the account skills `architecture-patterns`, `ddd-patterns`,

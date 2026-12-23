@@ -83,6 +83,32 @@ Compare the complete result of a case, all routes and all diagnostics. A test th
 looks for one expected diagnostic misses a second, wrong one. Give a supported form and its near miss
 one difference, so that a failure shows which detail matters.
 
+## Code that is easy to test
+
+A test that is hard to write shows a problem in the code, not in the test.
+
+- If a test needs a disk, a clock or a replaced module, move that part to the edge and hand
+  its result to a plain function (rule 5 of `clean-code`).
+- Do not replace a function of the engine with a fake one. The fake keeps passing after the
+  real one has changed. Use a small source snippet or model instead.
+- Test through the door of a module, such as `analyzeProject`. Then a refactoring does not
+  touch the tests. Test an inner function alone only when it has many cases of its own.
+- A test does not depend on another test, on the order or on a fixed port.
+
+## Finding what no test reaches
+
+Now and then, and before a release, measure which lines the tests never run:
+
+```
+npm install --no-save @vitest/coverage-v8@<version of vitest>
+npx vitest run --project fast --coverage --coverage.include='src/**'
+```
+
+Read the list of lines, not the percentage. For each line decide: add the missing case, or
+delete code that cannot be reached. A line that ran is not yet a line that was checked, so
+the number is no goal, and no check requires one. `src/cli/index.ts` shows as not reached,
+because only `npm run test:e2e` starts it.
+
 ## Fixing a bug
 
 1. Shrink the source that shows it to the few lines that still fail.

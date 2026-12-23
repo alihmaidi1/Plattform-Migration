@@ -45,12 +45,15 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - Pull requests are tested on Linux only, not on Windows.
 - Comments of a converted route are neither copied nor reported (D-015).
 - An array of plain values is written on one line, however long it is.
+- A project on Express 3 is converted without a warning, although only 4 and 5 were compared.
+- Node.js 22.12 is promised, but pull requests test only the newest version of 22.
+- The linter does not report `as` in `src/`, and two places use it on unchecked data.
 - No test covers line endings, a byte order mark or the layout of the generated code.
 
 ## In progress
 
 - The known gaps above, after the skills are merged: first those of the command and
-  Windows, then the three about comments, long lines and layout.
+  Windows, then those of the generated code, then the rest.
 
 ## Next
 

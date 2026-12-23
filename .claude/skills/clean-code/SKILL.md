@@ -227,8 +227,11 @@ export function readPath(node: ts.Expression): Result<string> { /* ... */ }
 
 - No `any`. Data from outside, such as parsed JSON, starts as `unknown` and is
   checked before use.
-- Avoid `as` and never use `!`. Use a guard, such as `ts.isCallExpression`, so
-  that the check really happens.
+- Do not use `as` to claim a type that nobody checked, and never use `!`. Use a guard, such
+  as `ts.isCallExpression`, so that the check really happens. `as const` is fine, because it
+  claims nothing. The linter reports the others in `src/`.
+- Check data from outside once, where it comes in, and pass on the typed value. The code
+  behind that point does not check again.
 - Make wrong states impossible to write. `{ ok, value?, problem? }` allows both or
   neither; the union in rule 8 does not.
 - Tell variants apart with a literal field such as `ok` or `kind`, and handle all
@@ -236,6 +239,15 @@ export function readPath(node: ts.Expression): Result<string> { /* ... */ }
 - Mark parameters `readonly` when they hold arrays: `routes: readonly RouteModel[]`.
 - Use `boolean` for a fact with two answers, such as `isMissing`. A parameter that switches
   what a function does becomes two functions, or a literal union that names the choices.
+
+```ts
+// Wrong: a file without a version gives undefined, and the type says string.
+const { version } = JSON.parse(text) as { version: string };
+
+// Right: the check and the type cannot differ.
+const data: unknown = JSON.parse(text);
+if (!hasVersion(data)) throw new Error("package.json has no version");
+```
 
 ```ts
 // Wrong: the call does not say what true means, and a third case has no place.

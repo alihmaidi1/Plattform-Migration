@@ -176,6 +176,48 @@ Expected problems, such as an unsupported route, are diagnostics in the return
 value. Throw only for conditions that stop the whole run, such as a missing
 source folder.
 
+## What happens when something goes wrong
+
+Each case has one answer, and this table is where it is decided:
+
+| Case | In the code | The user sees |
+| --- | --- | --- |
+| The source has a pattern that is not supported | A `Result` with a `Problem` | An entry in the report with file and line |
+| ASP.NET Core cannot repeat a route | A `Diagnostic` from `generation/problems/` | The same kind of entry |
+| It is unclear whether a route is safe to convert | A `Problem`. Never a guess (D-011) | The same kind of entry |
+| The user has to change something, such as a wrong folder | `StopError` in `src/cli/` | One message, exit code 1 |
+| The disk refuses to read or write files of the user | The error of the disk, turned into a `StopError` in `src/cli/` | The same, and what happened to the files |
+| The engine is in a state that should not exist | `throw new Error(...)`, and nobody catches it on the way | The stack trace, exit code 2 |
+
+- The deeper a function is, the less it knows about the user. It returns or throws. Only
+  `src/cli/` decides what is printed and which code ends the program (`cli-behavior`).
+- Catch an error only to add what is known here, such as the file name, and pass on the
+  first error as `cause`.
+- One problem must not hide the others. A route that fails does not stop the next one.
+
+`clean-code` rule 8 shows how to write `Result`.
+
+## Where a new part goes
+
+| New | Change | Leave alone |
+| --- | --- | --- |
+| Way to write a supported route | One step in `analysis/routes/` or `analysis/express/` | The model and generation |
+| Kind of response or method | The model first, then one step on each side | The code of the other methods |
+| Name or layout of the C# code | `generation/` and `templates/aspnet/` | The analysis |
+| Limit of ASP.NET Core | `generation/problems/` | The analysis |
+| Command or option | `src/cli/` | Everything else |
+
+If a change touches a folder in the last column, the boundary may be in the wrong place. Say
+so before writing around it.
+
+Extend by adding a step or a case, and let the tools find the other places: when a union such
+as `Timing` gets a new case, `npm run lint` fails for each `switch` that does not handle it.
+
+An interface comes with the second real use (rule 10 of `clean-code`). The specification
+plans providers and adapters (section 16). The models are already that seam: a second source
+framework would be another module that returns `RouteModel`, and a second target another one
+that reads it. Extract the shared interface when that second module is written, not before.
+
 ## Grow only when needed (39.2, 43.2)
 
 Add a module when its first supported capability is implemented, not before.

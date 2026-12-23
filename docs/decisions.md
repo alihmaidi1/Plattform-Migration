@@ -221,3 +221,16 @@
   a route was rejected, because its behavior is not in doubt.
 - Consequence: A route can be converted and still have an entry in the report. Exit code 0
   stays right for it (D-012).
+
+## D-016: Two more skills cover dependencies and the checks on GitHub
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: Ali asked that the skills cover separation of concerns, dependency management,
+  testability, extensibility, error handling, type safety, maintainability and CI/CD.
+- Decision: Add `dependency-management` and `ci-cd`. The other topics have a home already,
+  so their missing rules go there: error handling and extensibility to
+  `engine-architecture`, type safety to `clean-code`, testability to `migration-testing`.
+- Reason: A skill for each topic was rejected, because one rule would then stand in several
+  places and the copies would drift apart.
+- Consequence: Publishing stays with `release-check` (D-007).

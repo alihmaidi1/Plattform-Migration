@@ -47,3 +47,17 @@
 - Decision: Generate projects for `net10.0`.
 - Reason: It is the current long-term support release.
 - Consequence: Users need the .NET 10 SDK to build the output.
+
+## D-005: The engine uses npm and needs Node.js 22.12 or later
+
+- Date: 2026-12-23
+- Status: Proposed
+- Context: The specification asks for a supported Node.js LTS version but names
+  no version or package manager.
+- Decision: Use npm. Support Node.js 22.12 and later, and check pull requests on
+  22 and 26.
+- Reason: npm comes with Node.js. Vitest 5 and Commander 15 need at least 22.12,
+  and 26 is the active LTS line. pnpm was rejected because one package gains
+  little from it.
+- Consequence: Node.js 22 reaches its end of life on 2027-04-30. Raise the
+  minimum then.

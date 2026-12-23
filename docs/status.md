@@ -5,8 +5,11 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Works now
 
-- Nothing in the engine. The repository holds the project rules, the
-  specification and five skills, and no code.
+- The `migration` command starts and prints its help and version. It has no
+  `convert` command yet, so nothing is converted.
+- Every pull request is type checked, tested and built on Node.js 22 and 26.
+- Claude has settings that allow the usual npm and dotnet commands, block its edit
+  tools on `.env` files, and run the type check and tests after each edit to code.
 
 ## In progress
 
@@ -14,15 +17,14 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 
 ## Next
 
-1. Project scaffold: TypeScript, Vitest, the `migration` command and a GitHub
-   check for every pull request.
-2. Claude permissions and automatic checks, once build and test commands exist.
-3. First V0.1 slice: read a direct GET route from `hello-api` and extract its
+1. First V0.1 slice: read a direct GET route from `hello-api` and extract its
    JSON response.
+2. Once `hello-api` is approved, add a rule to `.claude/settings.json` that stops
+   Claude from editing it.
 
 Before V0.1 is released, add a release-check skill. Review agents wait until
 there is code to review.
 
 ## Open questions
 
-- None.
+- D-005 (npm, and Node.js 22.12 as the minimum), waiting for Ali.

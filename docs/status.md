@@ -48,6 +48,7 @@ Release in progress: [V0.1](spec/releases/v0.1.md)
 - A project on Express 3 is converted without a warning, although only 4 and 5 were compared.
 - Node.js 22.12 is promised, but pull requests test only the newest version of 22.
 - The linter does not report `as` in `src/`, and two places use it on unchecked data.
+- Some facts are written twice: the indent of `Action.cs`, and limits that messages repeat.
 - No test covers line endings, a byte order mark or the layout of the generated code.
 
 ## In progress

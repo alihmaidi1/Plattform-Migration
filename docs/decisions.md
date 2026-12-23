@@ -234,3 +234,18 @@
 - Reason: A skill for each topic was rejected, because one rule would then stand in several
   places and the copies would drift apart.
 - Consequence: Publishing stays with `release-check` (D-007).
+
+## D-017: One skill covers design principles and patterns
+
+- Date: 2026-12-23
+- Status: Accepted
+- Context: D-006 rejected general skills for SOLID and design patterns. Ali later asked for
+  one, and wants it to cover nearly every pattern with an example.
+- Decision: Add `design-principles`. Its main file goes from the problem to the pattern. The
+  patterns are in reference files by group, which are read only when needed. Each entry says
+  where the engine uses the pattern or may need it, and when not to use it.
+- Reason: A skill for each principle was rejected, because they answer the same question. A
+  plain catalog was rejected, because it pushes toward layers that nobody needs, which was
+  the reason in D-006.
+- Consequence: The code examples have to compile. Check them when TypeScript or .NET changes.
+  Rule 10 of `clean-code` still decides when an abstraction is allowed.

@@ -36,6 +36,7 @@ JSON. Scope and acceptance criteria: `docs/spec/releases/v0.1.md`.
 | --- | --- |
 | Starting or resuming a feature | `feature-slice` |
 | Deciding where code goes | `engine-architecture` |
+| Choosing a structure, principle or design pattern | `design-principles` |
 | Writing or refactoring code | `clean-code` |
 | Reading Express source | `typescript-ast` |
 | Generating C# | `aspnet-generation` |

@@ -15,7 +15,7 @@ a new session continue without asking again. Create each one the first time ther
 | `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
 | `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
 | `CHANGELOG.md` | What changed for users in each version? | A release is prepared, see `release-check` |
-| `docs/publishing-plan.md` | How and when does the tool come to npm? | A step or a choice in it changes |
+| `docs/publishing-plan.md` | How and when does the tool come to npm? | A step or a choice in it changes. Every release checks it, see `release-check` |
 | `docs/open-source-lessons.md` | What did we learn from other projects? | Ali names a project to learn from, or a postponed idea is used |
 
 Update them in the same pull request as the code. Read `docs/status.md` first

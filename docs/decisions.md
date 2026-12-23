@@ -118,3 +118,20 @@
   order.
 - Consequence: Folders are imported only through their `index.ts`, so each new folder
   needs one. `src/cli/index.ts` is the exception, because it starts the program.
+
+## D-009: Generated code uses one controller per first path segment and anonymous objects
+
+- Date: 2026-12-23
+- Status: Proposed
+- Context: The specification asks for a project file, `Program.cs` and controllers in
+  V0.1, but not how to group routes, name them or write the static JSON.
+- Decision: Routes that share the first path segment share a controller. Each action
+  has the full path and a comment with its source line. JSON is written as anonymous
+  objects, with a dictionary only for keys that C# cannot express. Three settings in
+  `Program.cs` keep the JSON as Express sends it. The `aspnet-generation` skill has the
+  details.
+- Reason: It looks like hand-written ASP.NET Core code. JSON as raw text would be exact
+  but hard to edit, dictionaries everywhere are harder to read, and DTO classes belong to
+  V0.2.
+- Consequence: V0.2 and V0.3 add DTOs and services, and may replace the anonymous
+  objects.

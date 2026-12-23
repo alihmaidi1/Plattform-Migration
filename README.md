@@ -63,4 +63,5 @@ Requires Node.js 22.13 or later for development.
 | `src/models/` | Holds the data that the parts share |
 
 The C# generation gets its own folder, `src/generation/`, in the next stage. The
-code follows ten [readability rules](.claude/skills/clean-code/SKILL.md).
+[`aspnet-generation`](.claude/skills/aspnet-generation/SKILL.md) skill shows the project
+that it will write. The code follows ten [readability rules](.claude/skills/clean-code/SKILL.md).

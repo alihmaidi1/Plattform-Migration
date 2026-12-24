@@ -141,7 +141,7 @@ export function reportHandlerWithoutAnswer(handler: ts.Node): Problem {
   return problemAt(
     handler,
     "unsupported-route-handler",
-    "The handler can end without a response, so the request would wait forever.",
+    "The function can end without a response. The request would wait forever, unless the caller answers it, which is not supported.",
   );
 }
 
@@ -181,7 +181,7 @@ export function reportResponseStatus(status: ts.Node, lowest: number, highest: n
   return problemAt(
     status,
     "unsupported-response-status",
-    `The response status is not a literal from ${String(lowest)} to ${String(highest)} that allows a body.`,
+    `The response status is not a number from ${String(lowest)} to ${String(highest)} that allows a body and stands in the code. For a parameter, this holds for every call of the function.`,
   );
 }
 

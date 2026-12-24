@@ -259,7 +259,8 @@ describe("functions that compute a value", () => {
     ["too many values", `res.json([f("a", "b")]);`],
     ["a spread", `res.json([f(...["a"])]);`],
     ["the request", `res.json([f(req)]);`],
-    ["a number", `res.json([f(1)]);`],
+    ["an object", `res.json([f({ a: 1 })]);`],
+    ["a text with values in it", "res.json([f(`${req.params.id}!`)]);"],
     ["true or false", `res.json([f(f("a") === "b")]);`],
   ])("reports a call with %s", (_name, use) => {
     const result = analyzeFunction(`export const f = (x) => x;`, use);

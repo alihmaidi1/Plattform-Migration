@@ -30,7 +30,7 @@ export function readRequestSteps(
     pathParameters,
     parameters: new Map(),
     ...createProjectScope(reader),
-    readFunction: (called, values) => readCalledFunction(called, values, reader),
+    readFunction: (called, given) => readCalledFunction(called, given, reader),
   });
 }
 

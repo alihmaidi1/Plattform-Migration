@@ -175,7 +175,10 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 
 - Own middleware has this form (D-032): `null` stands for `next()`. The request always comes first, then the
   values of the path that the function reads.
-- An action asks each one before it reads anything: `if (ChecksFunctions.CheckId(Request, id) is { } answer)`.
+- A function that gets `res` from another one has it too (D-033), and its caller returns what it gives:
+  `return ResponsesFunctions.SendError(404, "Not found");`. `writeCall` puts the request and the values of the path in front.
+- The type has a `?` only when the function can call `next()` (`mayPass`).
+- An action asks each middleware before it reads anything: `if (ChecksFunctions.CheckId(Request, id) is { } answer)`.
 - `write-pipeline.ts` writes `app.use(...)` into `Program.cs`. The order there decides who answers, so change it only
   together with `tests/e2e/middleware-values.ts`.
 - What stands below a route also runs in the fallback, because Express asks it about requests without a route.

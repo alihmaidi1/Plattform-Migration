@@ -1,5 +1,6 @@
 import {
   findFunctions,
+  findInputs,
   findKinds,
   findList,
   findValues,
@@ -20,15 +21,18 @@ import { expandLiteral } from "./expand-literal.js";
  * first use. Those of the path are parameters of the method.
  */
 export function findReadInputs(steps: readonly Step[]): Input[] {
-  return findInputs(steps).filter(({ from }) => from !== "path");
+  return findOwnInputs(steps).filter(({ from }) => from !== "path");
 }
 
-/** The values of the path that a function with the whole request uses, each one once. */
+/**
+ * The values of the path that a function with the whole request uses, each one once. It also gets
+ * those of the functions that it calls, to pass them on.
+ */
 export function findPathReads(steps: readonly Step[]): Input[] {
   return findInputs(steps).filter(({ from }) => from === "path");
 }
 
-function findInputs(steps: readonly Step[]): Input[] {
+function findOwnInputs(steps: readonly Step[]): Input[] {
   const inputs = findValues(steps).filter((value) => value.kind === "input");
   return [...new Map(inputs.map((input) => [`${input.from} ${input.name}`, input])).values()];
 }
@@ -42,6 +46,11 @@ export function findKeptValues(steps: readonly Step[]): NamedValue[] {
   }));
 }
 
+/** True when the function can let a request go on, so that it may give no answer. */
+export function mayPass({ steps }: FunctionModel): boolean {
+  return findAllSteps(steps).some(({ kind }) => kind === "pass");
+}
+
 /** The names for the answers of the functions that the steps ask. */
 export function findAskedAnswers(steps: readonly Step[]): NamedValue[] {
   return findAllSteps(steps).flatMap((step) =>
@@ -50,9 +59,9 @@ export function findAskedAnswers(steps: readonly Step[]): NamedValue[] {
 }
 
 /** True when the function needs `Support/Answers.cs`. A controller has methods of its own. */
-export function buildsAnswers({ mayAnswer, steps }: FunctionModel): boolean {
+export function buildsAnswers({ givesAnswers, steps }: FunctionModel): boolean {
   const answers = findAllSteps(steps).filter((step) => step.kind === "respond");
-  return mayAnswer === true && answers.some(({ status }) => status !== 204);
+  return givesAnswers === true && answers.some(({ status }) => status !== 204);
 }
 
 /** The names that the searches of the steps give to one item. */
@@ -178,7 +187,8 @@ function measureValue(value: Value, known: KnownDepths): number {
     const { function: called } = value;
     const depth = known.get(called) ?? measureSteps(called.steps, known);
     known.set(called, depth);
-    return depth;
+    // The function can put an argument at its deepest place.
+    return depth + measureDeepest(value.arguments, known);
   }
   const { kind } = expandLiteral(value);
   if (kind === "list" || kind === "record")
@@ -220,6 +230,7 @@ function findResults(steps: readonly Step[]): Value[] {
       case "set":
         return [step.value];
       case "ask":
+      case "answer":
         return [step.call];
       case "pass":
       case "keep":

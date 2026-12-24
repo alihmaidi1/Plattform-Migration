@@ -54,7 +54,7 @@ function narrowAfter([step]: readonly Step[], scope: FunctionScope): FunctionSco
 function endsAlways(steps: readonly Step[]): boolean {
   const last = steps.at(-1);
   if (last?.kind === "decide") return endsAlways(last.then) && endsAlways(last.otherwise);
-  return last !== undefined && ["respond", "return", "pass"].includes(last.kind);
+  return last !== undefined && ["respond", "answer", "return", "pass"].includes(last.kind);
 }
 
 /** The body of `(req, res) => res.json(1)` or `(name) => name`. */

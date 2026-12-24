@@ -1,7 +1,7 @@
+import { isDeepStrictEqual } from "node:util";
 import ts from "typescript";
 import {
   findKinds,
-  type FunctionCall,
   findList,
   type FunctionModel,
   type NamedValue,
@@ -10,12 +10,12 @@ import {
   type Value,
   type ValueKind,
 } from "../../models/index.js";
-import { findCommentsAbove, findLostComments } from "../comments/index.js";
 import {
   failure,
   type Problem,
   reportFunctionForm,
   reportMixedResult,
+  reportOtherRoles,
   reportRecursion,
   reportUnreadFunction,
   type Result,
@@ -23,74 +23,90 @@ import {
 } from "../problems/index.js";
 import { canReadFile, locate, type SourceProject } from "../project/index.js";
 import { createProjectScope } from "./create-project-scope.js";
+import { describeFunction } from "./describe-function.js";
 import type { FoundFunction, FunctionNode } from "./find-function.js";
 import type { FunctionReader } from "./function-reader.js";
-import type { FunctionScope } from "./function-scope.js";
+import type { FunctionScope, GivenArguments } from "./function-scope.js";
 import { isPlainParameter } from "./is-plain-parameter.js";
 import { readBody } from "./read-body.js";
 import { addGivenValues, findGiven } from "./given-values.js";
 
-/** Reads a function that computes a value. `callers` are the functions that are being read. */
+/**
+ * Reads a function that computes a value, or that answers when it gets the response. `callers` are
+ * the functions that are being read.
+ */
 export function readCalledFunction(
   found: FoundFunction,
-  values: FunctionCall["arguments"],
+  { roles, values }: GivenArguments,
   reader: FunctionReader,
   callers: readonly ts.Node[] = [],
 ): Result<FunctionModel> {
   const owner = { name: found.name, source: findSource(found, reader.project) };
   addGivenValues(reader.given, owner, values);
-  const result = reader.known.get(found.node) ?? readNewFunction(found, reader, callers);
-  reader.known.set(found.node, result);
+  const known = reader.known.get(found.node);
+  // As middleware, it has no other parameters than the request, the response and next.
+  const isOther = reader.knownMiddleware.has(found.node) && values.length > 0;
+  if (isOther || (known && !isDeepStrictEqual(known.roles, roles))) {
+    return failure(reportOtherRoles(found.node));
+  }
+  const result = known?.result ?? readNewFunction(found, roles, reader, callers);
+  reader.known.set(found.node, { roles, result });
   return result;
 }
 
 function readNewFunction(
   found: FoundFunction,
+  roles: GivenArguments["roles"],
   reader: FunctionReader,
   callers: readonly ts.Node[],
 ): Result<FunctionModel> {
-  const { node, statements, name } = found;
+  const { node, name } = found;
   const { project } = reader;
   const problem = findFormProblem(node, project, callers);
   if (problem) return failure(problem);
 
-  const file = node.getSourceFile();
-  const source = findSource(found, project);
-  const parameters = readParameters(found, reader);
+  const symbols = node.parameters.map((parameter) =>
+    project.checker.getSymbolAtLocation(parameter.name),
+  );
+  const parameters = findParameters(found, roles, reader);
+  const response = symbols[roles.indexOf("response")];
   const steps = readBody({
     owner: node,
-    request: undefined,
-    response: undefined,
+    request: symbols[roles.indexOf("request")],
+    response,
     next: undefined,
-    pathParameters: [],
-    parameters: findParameterSymbols(node, parameters, project.checker),
+    pathParameters: "any",
+    parameters: findParameterSymbols(symbols, parameters),
     ...createProjectScope(reader),
-    readFunction: (called, values) =>
-      readCalledFunction(called, values, reader, [...callers, node]),
+    readFunction: (called, given) => readCalledFunction(called, given, reader, [...callers, node]),
   });
   if (!steps.ok) return steps;
   const result = readResult(steps.value, node);
   if (!result.ok) return result;
   return success({
     name,
-    parameters,
+    parameters: parameters.filter((parameter) => parameter !== undefined),
     steps: steps.value,
     ...result.value,
-    source,
-    comments: statements.flatMap(findCommentsAbove),
-    lostComments: statements
-      .flatMap((statement) => findLostComments(statement, statement))
-      .map((position) => locate(file, position, project.root)),
+    ...(roles.includes("request") ? { getsRequest: true } : {}),
+    ...(response ? { givesAnswers: true } : {}),
+    ...describeFunction(found, project),
   });
 }
 
-function readParameters(found: FoundFunction, { given, project }: FunctionReader): NamedValue[] {
+/** The parameters that hold a value, each one at the index of its `ArgumentRole`. */
+function findParameters(
+  found: FoundFunction,
+  roles: GivenArguments["roles"],
+  { given, project }: FunctionReader,
+): (NamedValue | undefined)[] {
   const owner = { name: found.name, source: findSource(found, project) };
-  return found.node.parameters.map(({ name }, index) => ({
-    kind: "named",
-    name: name.getText(),
-    ...findGiven(given, owner, index),
-  }));
+  let index = 0;
+  return found.node.parameters.map(({ name }, place) =>
+    roles[place] === "value"
+      ? { kind: "named", name: name.getText(), ...findGiven(given, owner, index++) }
+      : undefined,
+  );
 }
 
 /** What the function gives back. An item of a list cannot share a type with anything else. */
@@ -123,17 +139,15 @@ function findFormProblem(
 }
 
 function findParameterSymbols(
-  node: FunctionNode,
-  parameters: readonly NamedValue[],
-  checker: ts.TypeChecker,
+  symbols: readonly (ts.Symbol | undefined)[],
+  parameters: readonly (NamedValue | undefined)[],
 ): FunctionScope["parameters"] {
-  const symbols = new Map<ts.Symbol, NamedValue>();
-  for (const [index, parameter] of parameters.entries()) {
-    const name = node.parameters[index]?.name;
-    const symbol = name && checker.getSymbolAtLocation(name);
-    if (symbol) symbols.set(symbol, parameter);
+  const values = new Map<ts.Symbol, NamedValue>();
+  for (const [index, symbol] of symbols.entries()) {
+    const parameter = parameters[index];
+    if (symbol && parameter) values.set(symbol, parameter);
   }
-  return symbols;
+  return values;
 }
 
 /** What the function can give back, over every way through it. */

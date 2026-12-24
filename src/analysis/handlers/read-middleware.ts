@@ -1,8 +1,7 @@
 import type ts from "typescript";
 import type { FunctionModel } from "../../models/index.js";
-import { findCommentsAbove, findLostComments } from "../comments/index.js";
-import { failure, requiredBy, type Result, success } from "../problems/index.js";
-import { locate } from "../project/index.js";
+import { describeFunction } from "./describe-function.js";
+import { failure, reportOtherRoles, requiredBy, type Result, success } from "../problems/index.js";
 import type { FunctionReader } from "./function-reader.js";
 import { findRequestFunction, type RequestFunction } from "./find-request-function.js";
 import { readRequestSteps } from "./read-request-steps.js";
@@ -24,10 +23,10 @@ function readNewFunction(
   { node, found }: RequestFunction,
   reader: FunctionReader,
 ): Result<FunctionModel> {
+  // A call that gives it a value of its own needs another method in the new project.
+  if (reader.known.get(node)?.roles.includes("value")) return failure(reportOtherRoles(node));
   const steps = readRequestSteps(node, { pathParameters: "any", isLast: false }, reader);
   if (!steps.ok) return steps;
-  const { root } = reader.project;
-  const file = node.getSourceFile();
   // The comments of an inline function belong to the call around it.
   const statements = found?.statements ?? [];
   return success({
@@ -36,11 +35,8 @@ function readNewFunction(
     parameters: [],
     steps: steps.value,
     result: [],
-    mayAnswer: true,
-    source: locate(file, node.getStart(), root),
-    comments: statements.flatMap(findCommentsAbove),
-    lostComments: statements
-      .flatMap((statement) => findLostComments(statement, statement))
-      .map((position) => locate(file, position, root)),
+    getsRequest: true,
+    givesAnswers: true,
+    ...describeFunction({ node, statements }, reader.project),
   });
 }

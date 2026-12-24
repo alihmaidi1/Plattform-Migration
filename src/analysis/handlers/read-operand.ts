@@ -1,26 +1,12 @@
 import ts from "typescript";
-import {
-  type FunctionCall,
-  isOnly,
-  isRequestLike,
-  type NamedValue,
-  type Operand,
-} from "../../models/index.js";
+import { isOnly, type NamedValue, type Operand } from "../../models/index.js";
 import { findSymbol } from "../express/index.js";
 import { findMember } from "./find-member.js";
 import { findConversion } from "./find-conversion.js";
-import {
-  failure,
-  reportArgument,
-  reportArgumentCount,
-  reportBodyWithoutParser,
-  requiredBy,
-  type Result,
-  success,
-} from "../problems/index.js";
+import { failure, reportBodyWithoutParser, type Result, success } from "../problems/index.js";
 import { unwrap } from "../syntax/index.js";
-import { findConstant, findConstantValue } from "./find-constant.js";
-import { findFunction } from "./find-function.js";
+import { findConstant } from "./find-constant.js";
+import { readCall } from "./read-call.js";
 import { findAccessedName, findInput, findTakenInput } from "./find-input.js";
 import type { FunctionScope } from "./function-scope.js";
 import { readItemAt, readNextNumber, readStored } from "./read-list-value.js";
@@ -99,42 +85,4 @@ function findParameter(
 ): NamedValue | undefined {
   const symbol = ts.isIdentifier(node) ? findSymbol(node, project.checker) : undefined;
   return symbol && parameters.get(symbol);
-}
-
-function readCall(node: ts.CallExpression, scope: FunctionScope): Result<FunctionCall> | undefined {
-  const found = findFunction(node.expression, scope.project);
-  if (!found) return;
-  if (node.arguments.length !== found.node.parameters.length) {
-    return failure(reportArgumentCount(node));
-  }
-  const values: FunctionCall["arguments"] = [];
-  for (const argument of node.arguments) {
-    const value = readArgument(argument, scope);
-    if (!value.ok) return value;
-    values.push(value.value);
-  }
-  const called = scope.readFunction(found, values);
-  return called.ok
-    ? success({ kind: "call", function: called.value, arguments: values })
-    : failure(requiredBy(called.problem, node));
-}
-
-function readArgument(argument: ts.Expression, scope: FunctionScope): Result<string | Operand> {
-  const operand = readOperand(argument, scope);
-  if (operand) {
-    if (!operand.ok) return operand;
-    return canBeGiven(operand.value) ? operand : failure(reportArgument(argument));
-  }
-  const text = unwrap(findConstantValue(unwrap(argument), scope) ?? argument);
-  return ts.isStringLiteralLike(text) ? success(text.text) : failure(reportArgument(argument));
-}
-
-/** An item or a list has a C# type of its own, so a parameter for it can hold nothing else. */
-function canBeGiven(value: Operand): boolean {
-  return (
-    isRequestLike(value) ||
-    isOnly(value, "number") ||
-    isOnly(value, "item", "missing") ||
-    isOnly(value, "items")
-  );
 }

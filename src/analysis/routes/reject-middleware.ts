@@ -1,5 +1,5 @@
 import type ts from "typescript";
-import { findValues, isInFolder, mayBeInFolder } from "../../models/index.js";
+import { findInputs, isInFolder, mayBeInFolder } from "../../models/index.js";
 import { type Problem, reportBodyAboveParser, reportPartialMiddleware } from "../problems/index.js";
 import { standsBefore, standsBelowRoute } from "./middleware-order.js";
 import type { FoundMiddleware } from "./read-app-use.js";
@@ -49,6 +49,6 @@ function coversPart(folder: string, path: string): boolean {
 
 function readsBody({ calls }: FoundMiddleware): boolean {
   return calls
-    .flatMap((called) => findValues(called.function.steps))
-    .some((value) => value.kind === "input" && value.from === "body");
+    .flatMap((called) => findInputs(called.function.steps))
+    .some(({ from }) => from === "body");
 }

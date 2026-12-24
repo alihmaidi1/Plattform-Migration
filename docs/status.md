@@ -23,6 +23,8 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   `res.status(204).send()` and its other forms answer without a body.
 - Functions of the project that answer a request or call `next()` are converted, on a route and with
   `app.use(...)`, above, between and below the routes (D-032).
+- Functions that get `req` or `res` from another function, such as `sendNotFound(res)`, are converted when they
+  always answer or only compute a value (D-033).
 - A route that an earlier one hides, or for which ASP.NET Core would choose another order than Express,
   is reported.
 - In the generated project, a method that a known path does not have answers 404, as in Express
@@ -35,7 +37,7 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   for each first path segment (D-009) and prints the converted routes and the problems.
 - Comments directly above a converted route are copied to its action. The report lists the
   comments inside the route or behind it (D-015).
-- An array that would make a line longer than 100 characters gets a line for each item.
+- An array in a response that would make a line longer than 100 characters gets a line for each item.
 - Line endings, a byte order mark and indentation of the source do not change the result.
 - It never writes to the source and never overwrites a file. Without a route to convert,
   it writes nothing and ends with exit code 1.
@@ -46,7 +48,8 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   projects without warnings, checks their layout with `dotnet format`, and compares status,
   content type and JSON with Express, for `hello-api` and `student-crud`, for an app of unusual names and
   values, for one that uses the path and the query, for one with functions in other files, for one that
-  reads JSON bodies, for one with lists in memory, for one that changes them, and for one with its own middleware.
+  reads JSON bodies, for one with lists in memory, for one that changes them, for one with its own middleware,
+  and for one that gives `req` and `res` to its functions.
 - A project whose `package.json` names another version of Express than 4 or 5 is reported and not
   converted (D-018).
 - Every pull request is type checked, linted, tested, built and compared with
@@ -65,13 +68,12 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 
 ## In progress
 
-- The first half of the sixth [slice of V0.2](roadmap.md#slices-of-v02): own middleware.
+- Nothing. Six of the seven [slices of V0.2](roadmap.md#slices-of-v02) are done.
 
 ## Next
 
-1. The second half of the sixth slice of V0.2: other functions that get `req` or `res`.
-2. The seventh slice: an inventory that gives every part of the project a result.
-3. Learn from the open source projects that Ali names. See
+1. The seventh slice of V0.2: an inventory that gives every part of the project a result.
+2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
 A stage of its own brings the tool to npm, as a trial after V0.6 and officially with V1.0. See the

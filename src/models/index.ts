@@ -22,6 +22,7 @@ export {
   findCalls,
   findCounters,
   findFunctions,
+  findInputs,
   findLists,
   findValues,
   identifyDeclaration,

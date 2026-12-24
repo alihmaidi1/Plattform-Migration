@@ -26,7 +26,7 @@ describe("functions before the handler of a route", () => {
     const result = analyzeApp(`${check}\napp.get("/a", check, (req, res) => res.json(1));`);
     expect(result.diagnostics).toEqual([]);
     const [ask] = result.routes[0]?.steps ?? [];
-    expect(ask).toMatchObject({ kind: "ask", call: { function: { mayAnswer: true } } });
+    expect(ask).toMatchObject({ kind: "ask", call: { function: { givesAnswers: true } } });
     expect(ask?.kind === "ask" && ask.call.function.steps).toEqual([
       {
         kind: "decide",

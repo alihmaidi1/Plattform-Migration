@@ -13,10 +13,21 @@ import type { SourceProject } from "../project/index.js";
 import type { ListUse } from "./read-known-list.js";
 import type { FoundFunction, FunctionNode } from "./find-function.js";
 
+/** What an argument is for the called function: the `req` or the `res` of the caller, or a value. */
+export type ArgumentRole = "request" | "response" | "value";
+
+/** What one call gives to a function. */
+export interface GivenArguments {
+  /** One for each parameter. */
+  roles: readonly ArgumentRole[];
+  /** Only those that are neither the request nor the response. */
+  values: FunctionCall["arguments"];
+}
+
 /** What the names inside one function stand for. */
 export interface FunctionScope {
   owner: FunctionNode;
-  /** Missing in a function that Express does not call itself. */
+  /** Missing in a function that gets no request, as `response` is in one that gets no response. */
   request: ts.Symbol | undefined;
   response: ts.Symbol | undefined;
   /** The function that lets the request go on. Missing where nothing comes next. */
@@ -25,7 +36,7 @@ export interface FunctionScope {
   hasBody: boolean;
   /** The names of the parameters in the path of the route. `any` when several routes can call it. */
   pathParameters: readonly string[] | "any";
-  /** The parameters of a function that Express does not call itself. */
+  /** The parameters that hold a value. */
   parameters: ReadonlyMap<ts.Symbol, NamedValue>;
   /** The constants whose values a step has stored. Filled while the function is read. */
   kept: Map<ts.Node, NamedValue>;
@@ -42,5 +53,5 @@ export interface FunctionScope {
   /** Reads the condition of a search, whose code uses operands as well. */
   readCondition: (expression: ts.Expression, scope: FunctionScope) => Result<Condition>;
   /** Reads a function that this one calls with these values. */
-  readFunction: (found: FoundFunction, values: FunctionCall["arguments"]) => Result<FunctionModel>;
+  readFunction: (found: FoundFunction, given: GivenArguments) => Result<FunctionModel>;
 }

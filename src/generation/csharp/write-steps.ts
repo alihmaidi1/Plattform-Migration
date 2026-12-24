@@ -1,11 +1,10 @@
 import { isOperand, type Step, type Value } from "../../models/index.js";
-import { writeAsk } from "./write-ask.js";
 import { writeChange } from "./write-change.js";
 import { writeItem } from "./write-item.js";
 import { writeCondition } from "./write-condition.js";
-import { isInt, type Names, writeWithDouble } from "./write-operand.js";
+import { isInt, type Names, type Place, writeCall, writeWithDouble } from "./write-operand.js";
 import { writeDouble } from "./write-number.js";
-import { type Place, writeValue } from "./write-value.js";
+import { writeValue } from "./write-value.js";
 
 /** Writes steps as C# statements. The first line has no indent, because its place has one. */
 export function writeSteps(steps: readonly Step[], indent: string, names: Names): string {
@@ -33,11 +32,13 @@ function writeStep(step: Step, indent: string, names: Names): string {
       return names.isAction
         ? writeActionAnswer(step, indent, names)
         : writeFunctionAnswer(step, indent, names);
+    case "answer":
+      return `return ${writeCall(step.call, names, { indent, before: "return " })};`;
     case "pass":
       return "return null;";
     case "ask": {
       const answer = names.findVariable({ kind: "named", name: step.name, can: [] });
-      const call = writeAsk(step.call, "Request", names);
+      const call = writeCall(step.call, names);
       return `if (${call} is { } ${answer})\n${indent}{\n${indent}    return ${answer};\n${indent}}`;
     }
     case "return":
@@ -64,15 +65,19 @@ type Answer = Extract<Step, { kind: "respond" }>;
 /** Uses the methods that every controller has. */
 function writeActionAnswer({ status, body }: Answer, indent: string, names: Names): string {
   if (status === 204) return "return NoContent();";
-  const start = status === 200 ? "Ok(" : `StatusCode(${String(status)}, `;
+  const start = status === 200 ? "Ok(" : `StatusCode(${writeStatus(status, names)}, `;
   const before = `return ${start}`;
   return `${before}${writeValue(body, { indent, before }, names)});`;
 }
 
 function writeFunctionAnswer({ status, body }: Answer, indent: string, names: Names): string {
   if (status === 204) return "return new NoContentResult();";
-  const before = `return Answers.Json(${String(status)}, `;
+  const before = `return Answers.Json(${writeStatus(status, names)}, `;
   return `${before}${writeValue(body, { indent, before }, names)});`;
+}
+
+function writeStatus(status: Answer["status"], names: Names): string {
+  return typeof status === "number" ? String(status) : `(int)${names.findVariable(status)}`;
 }
 
 /** A number is a double, as those of a body are, so that a caller can compare it with any other. */

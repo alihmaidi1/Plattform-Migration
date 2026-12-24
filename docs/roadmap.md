@@ -52,7 +52,7 @@ Each one is a pull request that ends with a comparison with Express:
    ones that CRUD needs: `find`, `findIndex`, `filter`, `push` and `splice`. Two pull requests: reading lists, then
    changing them. No DTO is generated yet, see [status](status.md#to-decide-during-v02).
 6. Own middleware on a route and with `app.use(...)`, when it answers or calls `next()` (D-032), and
-   other functions that get `req` or `res`, such as `sendNotFound(res)`. Two pull requests, in this order.
+   other functions that get `req` or `res`, such as `sendNotFound(res)` (D-033). Two pull requests, in this order.
 7. An inventory of the project, so that nothing is left out in silence. The tool starts at the file of the app, as
    Node.js does, and gives every file, function and line that runs at the start one result: converted, not
    converted, or not used. Today a call such as `startJob()` in `app.ts`, or a file that nothing imports, is

@@ -12,6 +12,7 @@ import {
   findPathReads,
   findReadInputs,
   findSearchItems,
+  mayPass,
   usesStoredData,
   usesSupport,
 } from "../behavior/index.js";
@@ -79,7 +80,7 @@ function writeUsings(
     ])
     .flatMap((list) => (list ? [names.get(identifyDeclaration(list))?.model ?? ""] : []));
   const usings = [
-    ...(functions.some(({ called }) => called.mayAnswer)
+    ...(functions.some(({ called }) => called.givesAnswers)
       ? ["using Microsoft.AspNetCore.Mvc;\n"]
       : []),
     ...folders.map((folder) => `using ${project}.${folder};\n`),
@@ -92,7 +93,7 @@ function writeFunction(called: FunctionModel, method: string, project: ProjectNa
   const { parameters, steps, source, comments } = called;
   const template = readTemplate("Function.cs");
   const commentIndent = findIndent(template, "source");
-  const pathReads = findPathReads(steps);
+  const pathReads = called.getsRequest ? findPathReads(steps) : [];
   const values = [
     ...parameters,
     ...pathReads,
@@ -100,16 +101,18 @@ function writeFunction(called: FunctionModel, method: string, project: ProjectNa
     ...findKeptValues(steps),
     ...findSearchItems(steps),
   ];
-  const names = createNames(nameVariables(values, called.mayAnswer && ["request"]), project);
+  const names = createNames(nameVariables(values, called.getsRequest && ["request"]), project);
   const writeTypeOf = (can: readonly ValueKind[], list: ListModel | undefined) =>
     writeType(can, list && names.findList(list).model);
   return fillTemplate(template, {
     source: writeComment(`${source.file}:${String(source.line)}`),
     comments: comments.map((line) => writeCommentLine(line, commentIndent)).join(""),
-    type: called.mayAnswer ? "IActionResult?" : writeTypeOf(called.result, called.resultList),
+    type: called.givesAnswers
+      ? `IActionResult${mayPass(called) ? "?" : ""}`
+      : writeTypeOf(called.result, called.resultList),
     method,
     parameters: [
-      ...(called.mayAnswer ? ["HttpRequest request"] : []),
+      ...(called.getsRequest ? ["HttpRequest request"] : []),
       ...pathReads.map((input) => `string ${names.findVariable(input)}`),
       ...parameters.map(
         (parameter) =>

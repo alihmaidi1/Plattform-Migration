@@ -16,9 +16,9 @@ import {
   type FunctionReader,
   readHandler,
   readMiddleware,
+  findMissingPathValue,
 } from "../handlers/index.js";
 import { findDirectStatement } from "./find-direct-statement.js";
-import { findMissingValue } from "./find-missing-value.js";
 import { findHttpMethod } from "./find-http-method.js";
 import { readPath } from "./read-path.js";
 
@@ -75,7 +75,7 @@ function readFunctionsBefore(
   for (const node of functions) {
     const middleware = readMiddleware(node, reader);
     if (!middleware.ok) return middleware;
-    const missing = findMissingValue(middleware.value, pathParameters);
+    const missing = findMissingPathValue(middleware.value, pathParameters);
     if (missing !== undefined) return failure(reportMissingPathValue(node, missing));
     calls.push({ kind: "call", function: middleware.value, arguments: [] });
   }

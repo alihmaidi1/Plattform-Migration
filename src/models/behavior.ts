@@ -25,16 +25,18 @@ export interface NamedValue {
   declared?: readonly ValueKind[];
   /** Whether it can hold a number that is NaN. */
   mayBeNaN?: true;
+  /** Every number that it can be. Missing when the request or a list decides that. */
+  numbers?: readonly number[];
   /** The list whose items the value can be. */
   list?: ListModel | undefined;
 }
 
-/** The result of a function of the project. */
+/** A call of a function of the project: its result, or its answer when the function gives answers. */
 export interface FunctionCall {
   kind: "call";
   function: FunctionModel;
   /** One for each parameter. */
-  arguments: (string | Operand)[];
+  arguments: Value[];
 }
 
 /** One field of a value that the request sent as JSON. It is missing when the value has no such field. */
@@ -183,16 +185,18 @@ export type Condition =
 
 /**
  * Steps run in order. Every way through the steps of a route ends with `respond`, and every way
- * through those of a function with `return`. A function with `mayAnswer` ends with `respond` or
- * `pass`.
+ * through those of a function with `return`. A function with `givesAnswers` ends with `respond`,
+ * `answer` or `pass`.
  */
 export type Step =
   /** The body is `nothing` for a response without one. */
-  | { kind: "respond"; status: number; body: Value }
+  | { kind: "respond"; status: number | NamedValue; body: Value }
+  /** Sends the answer of a function with `givesAnswers` that has no `pass`. */
+  | { kind: "answer"; call: FunctionCall }
   | { kind: "return"; value: Value }
   /** Lets the request go on to whatever comes next. */
   | { kind: "pass" }
-  /** Calls a function with `mayAnswer`. When it answers, that ends the route. The name is unique. */
+  /** Calls a function with `givesAnswers`. When it answers, that ends the route. The name is unique. */
   | { kind: "ask"; name: string; call: FunctionCall }
   /**
    * Works out a value once, at this place, and stores it. The name is unique in the route or
@@ -223,11 +227,10 @@ export interface FunctionModel {
   result: readonly ValueKind[];
   /** The list whose items the result can be. */
   resultList?: ListModel | undefined;
-  /**
-   * The function gets the whole request instead of parameters, so its steps can hold an `Input`. It
-   * answers the request or lets it go on, and has no result.
-   */
-  mayAnswer?: true;
+  /** The function gets the whole request next to its parameters, so its steps can hold an `Input`. */
+  getsRequest?: true;
+  /** The function answers the request or lets it go on, and has no result. */
+  givesAnswers?: true;
   source: SourceLocation;
   /** The lines of the comments directly above the function. */
   comments: string[];

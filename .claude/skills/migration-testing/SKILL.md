@@ -22,7 +22,7 @@ section 13.1). Section numbers refer to the v1.4 specification.
 Write most cases at the first two levels. Use the last two once per fixture.
 Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
 value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`, and a request or
-condition to `tests/e2e/request-values.ts`, a function to `tests/e2e/project-functions.ts`, a JSON body to `tests/e2e/body-values.ts`, a use of a list to `tests/e2e/list-values.ts`, and a change of one to `tests/e2e/change-values.ts`, where each request finds what the ones before it left. If the .NET SDK is missing, those tests must fail or be reported
+condition to `tests/e2e/request-values.ts`, a function to `tests/e2e/project-functions.ts`, a JSON body to `tests/e2e/body-values.ts`, a use of a list to `tests/e2e/list-values.ts`, a change of one to `tests/e2e/change-values.ts`, where each request finds what the ones before it left, own middleware to `tests/e2e/middleware-values.ts`, and a function that gets `req` or `res` to `tests/e2e/helper-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
 as not run. They must never pass silently.
 
 ## The built command
@@ -107,7 +107,7 @@ npx vitest run --project fast --coverage --coverage.include='src/**'
 
 Read the list of lines, not the percentage. For each line decide: add the missing case, or
 delete code that cannot be reached. A line that ran is not yet a line that was checked, so
-the number is no goal, and no check requires one. `src/cli/index.ts` shows as not reached,
+the number is no goal, and no check requires one. Try such a line in the source that reaches it, and read what comes out. `src/cli/index.ts` shows as not reached,
 because only `npm run test:e2e` starts it.
 
 ## Fixing a bug

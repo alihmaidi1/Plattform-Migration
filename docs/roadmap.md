@@ -14,7 +14,7 @@ reported with its file and line.
 | Release | The tool can also convert or do | Moved compared with the specification |
 | --- | --- | --- |
 | V0.1 | GET routes with fixed JSON. Published | Nothing |
-| V0.2 | Functions in any project file, simple conditions, route parameters, request bodies, lists in memory, own middleware, a report that names every file, function and line that runs at the start, basic models and DTOs, and GET, POST, PUT, PATCH and DELETE. Each source file becomes one C# file | Following functions from V0.5, simple conditions from V0.4, own middleware from V1.6. PATCH is new |
+| V0.2 | Published. Functions in any project file, simple conditions, route parameters, request bodies, lists in memory, own middleware, a report that names every file, function and line that runs at the start, basic models and DTOs, and GET, POST, PUT, PATCH and DELETE. Each source file becomes one C# file | Following functions from V0.5, simple conditions from V0.4, own middleware from V1.6. PATCH is new |
 | V0.3 | Routes in `express.Router()` files. The output is organized into folders for controllers, services, models and DTOs, and services are registered | Routers are new: no release of the specification names them |
 | V0.4 | Calculations, loops, and the operations on lists and text that V0.2 does not need. The behavioral model is versioned and checked against a schema | A small model starts in V0.2 |
 | V0.5 | Classes. A route that mixes checks, decisions and responses is split into controller and service, where V0.2 converts it as it stands. Findings are confirmed, inferred or unresolved | Following functions moved to V0.2. Classes are new |
@@ -50,7 +50,7 @@ Each one is a pull request that ends with a comparison with Express:
 4. Request bodies and `express.json()` (D-021), with broken JSON and a missing body.
 5. Lists in memory with models and DTOs, and the `student-crud` fixture. The list operations are the
    ones that CRUD needs: `find`, `findIndex`, `filter`, `push` and `splice`. Two pull requests: reading lists, then
-   changing them. No DTO is generated yet, see [status](status.md#to-decide-during-v02).
+   changing them. No DTO is generated yet, see [status](status.md#to-decide).
 6. Own middleware on a route and with `app.use(...)`, when it answers or calls `next()` (D-032), and
    other functions that get `req` or `res`, such as `sendNotFound(res)` (D-033). Two pull requests, in this order.
 7. An inventory of the project (D-034), so that nothing is left out in silence. The tool starts at the file of the app, as

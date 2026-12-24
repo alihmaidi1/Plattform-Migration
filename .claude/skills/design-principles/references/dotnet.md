@@ -6,7 +6,7 @@ the source always comes first (`aspnet-generation`).
 
 | Release | What it may bring |
 | --- | --- |
-| V0.2 | DTO, Middleware |
+| V0.2 | Middleware |
 | V0.3 | Service Layer, Dependency Injection |
 | V0.6 | Entity Framework, which already is a Repository and a Unit of Work |
 | V1.7 | Transactions |

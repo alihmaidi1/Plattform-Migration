@@ -3,9 +3,8 @@
 A command line tool that reads an Express.js + TypeScript project and generates
 an ASP.NET Core + C# project with the same observable behavior.
 
-**Current release: V0.2, in progress.** Extend the conversion to a small in-memory
-CRUD API. Scope: `docs/roadmap.md`. Acceptance criteria: `docs/spec/releases/v0.2.md`. V0.1, GET
-routes with static JSON, is published.
+**Latest release: V0.2**, a small CRUD API with lists in memory. **Next: V0.3**, routers and an
+organized output, not started. Scope: `docs/roadmap.md`. Acceptance criteria: `docs/spec/releases/v0.3.md`.
 
 ## Start here
 

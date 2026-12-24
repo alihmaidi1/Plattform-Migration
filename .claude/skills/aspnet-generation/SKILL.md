@@ -42,8 +42,8 @@ output/
 
 Use controllers, not Minimal APIs (V0.1 and V0.3). Do not add services, DTOs, a
 solution file, Swagger, HTTPS redirection or authentication: the source has none of
-them, and redirection would change the answers. DTOs come in V0.2 and services in
-V0.3.
+them, and redirection would change the answers. Services come in V0.3. What a DTO is for is open, see
+`docs/status.md`.
 
 ### The project file and `Program.cs`
 
@@ -295,8 +295,8 @@ Do not add code for them to the output without a decision.
 
 - `templates/aspnet/` holds text with placeholders. Decisions, such as names and
   escaping, stay in TypeScript, where they can be tested.
-- `Program.cs` changes only when a path has parameters. The project file is the same for every
-  project.
+- `Program.cs` changes with what the routes need: values in a path, JSON bodies, requests that change a list,
+  and `app.use(...)`. `src/generation/setup/` decides this. The project file is the same for every project.
 - Replace with a function. In a replacement string, `$&` and `$'` have a special
   meaning, so a JSON text that contains them would be damaged.
 

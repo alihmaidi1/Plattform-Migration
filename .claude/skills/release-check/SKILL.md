@@ -21,7 +21,7 @@ Start from an up to date `main` with no open pull request that belongs to the re
 | Acceptance criteria | Open `docs/spec/releases/`. Name the test or command that proves each one. Do not reword a criterion |
 | All tests, old and new | The four check commands in `CLAUDE.md`, and the checks of the commit on GitHub |
 | No test was loosened | `git diff <last tag> -- tests fixtures`. Read every removed line and every new `skip` |
-| Every supported version of Express | `npm run test:e2e` tests the version in the fixture. For each other one, copy the repository to a temporary folder, install that version in the fixture there and run `npx vitest run --project e2e` |
+| Every supported version of Express | `npm run test:e2e` tests the version in the fixture. For each other one, copy the repository to a temporary folder, install that version in every fixture there, run `npm run build` and then `npx vitest run --project e2e`. With Express 4, only the two requests of `body-values.ts` with an unfinished content type may differ; `docs/supported-patterns.md` lists them |
 | Lines that no test reaches | "Finding what no test reaches" in `migration-testing` |
 | Dependencies | "Vulnerabilities" in `dependency-management` |
 | The README works | In a fresh clone, run the commands of "Try it" exactly as written, and call one converted route |
@@ -51,10 +51,10 @@ A skill that this release did not use stays, as long as it is right.
 Merging it publishes the version, so say that in the pull request and to Ali, and do not merge
 it before Ali agrees to publish.
 
-- **Version:** V0.1 is `0.1.0` (D-019). Change it with
+- **Version:** V0.2 is `0.2.0` (D-019). Change it with
   `npm version <version> --no-git-tag-version`, which also updates the lockfile.
 - **`CHANGELOG.md`:** a new entry at the top, with the date of publishing.
-- **`README.md`, `docs/status.md`:** as in `project-docs`.
+- **`README.md`, `docs/status.md`:** as in `project-docs`. `CLAUDE.md` and `docs/roadmap.md` also name the current release.
 - **"Skills still due" in `docs/status.md`:** add what is due before the next release starts.
 - **`docs/publishing-plan.md`:** read all of it and ask whether each step, date and condition is
   still right after what this release changed or showed. Update it in this pull request, and tell

@@ -255,13 +255,13 @@ The project has 9 parts: 6 converted, 2 not converted, 1 not used.
 
 ## Progress
 
-The latest release is V0.1. The [changelog](CHANGELOG.md) says what it can do and how it was
-tested. What V0.2 adds is not in a release yet.
+The latest release is V0.2. The [changelog](CHANGELOG.md) says what it can do and how it was
+tested.
 
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, lists in memory, own middleware, functions that get `req` or `res` and an inventory of the project are done |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | Released |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

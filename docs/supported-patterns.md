@@ -280,7 +280,7 @@ that file, directly or through others, or loads a file with a computed name.
 
 ### For a body with a class
 
-The report lists the routes. D-036 accepts the first four, and D-039 proposes the others.
+The report lists the routes. D-036 accepts the first four, and D-039 the others.
 
 | Request | Express | Generated project |
 | --- | --- | --- |

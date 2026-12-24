@@ -627,7 +627,7 @@
 ## D-039: A body becomes a DTO when the code shows the type of every field
 
 - Date: 2026-12-24
-- Status: Proposed
+- Status: Accepted
 - Context: D-036 asks for DTO classes. A class needs a type for each field, and JavaScript code often names none. Real
   servers also showed differences that the table of D-036 does not name.
 - Decision:

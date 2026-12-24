@@ -87,7 +87,7 @@ A stage of its own brings the tool to npm, as a trial after V0.6 and officially 
 
 ## To decide
 
-- D-039: the differences that DTO classes bring and that the table of D-036 does not name.
+Nothing.
 
 ## Skills still due
 

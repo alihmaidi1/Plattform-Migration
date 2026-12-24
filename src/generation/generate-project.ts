@@ -1,5 +1,5 @@
 import {
-  buildAskSteps,
+  collectSteps,
   type Diagnostic,
   type GeneratedFile,
   type MiddlewareModel,
@@ -35,10 +35,7 @@ export function generateProject(
   const { middleware } = covered;
   const { routes, diagnostics } = collectRepeatableRoutes(covered.routes);
   const project = nameProject(sourceName);
-  const steps = [
-    ...middleware.flatMap(({ calls }) => buildAskSteps(calls)),
-    ...routes.flatMap((route) => route.steps),
-  ];
+  const steps = collectSteps(routes, middleware);
   const dataClasses = collectDataClasses(project, steps);
   const classes = collectFunctionClasses(
     project,

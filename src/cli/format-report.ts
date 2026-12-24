@@ -1,17 +1,19 @@
 import {
-  buildAskSteps,
+  collectSteps,
   type Diagnostic,
   findFunctions,
   findLists,
   type MiddlewareModel,
+  type ProjectPart,
   type RouteModel,
   type SourceLocation,
 } from "../models/index.js";
 import type { Conversion } from "./convert.js";
+import type { Inventory } from "./take-inventory.js";
 
 /** The text that the user sees after a conversion. */
 export function formatReport(
-  { routes, middleware, diagnostics }: Conversion,
+  { routes, middleware, diagnostics, inventory }: Conversion,
   output: string,
 ): string {
   const lost = findLostComments(routes, middleware);
@@ -20,6 +22,7 @@ export function formatReport(
     ...(middleware.length > 0 ? [formatMiddleware(middleware)] : []),
     ...(diagnostics.length > 0 ? [formatProblems(diagnostics)] : []),
     ...(lost.length > 0 ? [formatLostComments(lost)] : []),
+    ...(inventory ? formatInventory(inventory) : []),
     ...(routes.length > 0 ? [`Run it with:\n  dotnet run --project "${output}"\n`] : []),
   ].join("\n");
 }
@@ -41,10 +44,7 @@ function findLostComments(
   routes: readonly RouteModel[],
   middleware: readonly MiddlewareModel[],
 ): SourceLocation[] {
-  const steps = [
-    ...middleware.flatMap(({ calls }) => buildAskSteps(calls)),
-    ...routes.flatMap((route) => route.steps),
-  ];
+  const steps = collectSteps(routes, middleware);
   return [...middleware, ...routes, ...findFunctions(steps), ...findLists(steps)].flatMap(
     ({ lostComments }) => lostComments,
   );
@@ -62,6 +62,31 @@ function formatProblems(diagnostics: readonly Diagnostic[]): string {
     return `  ${formatPlace(source)}  ${code}\n    ${message}\n${reason}`;
   });
   return `Not converted, ${count(diagnostics, "problem")}:\n${lines.join("")}`;
+}
+
+/** Routes, calls of app.use and their problems have lists of their own. */
+function formatInventory({ converted, notConverted, unreported, unused }: Inventory): string[] {
+  const carriedOver = converted.filter(({ kind, use }) => kind !== "app-call" && use === "used");
+  const all = [...converted, ...notConverted, ...unused];
+  const numbers = `${String(converted.length)} converted, ${String(notConverted.length)} not converted, ${String(unused.length)} not used`;
+  return [
+    ...formatParts("Converted with them", carriedOver),
+    ...formatParts("Used by the app but not converted", unreported),
+    ...formatParts("Not used by the app, so not converted", unused),
+    `The project has ${count(all, "part")}: ${numbers}.\n`,
+  ];
+}
+
+function formatParts(title: string, parts: readonly ProjectPart[]): string[] {
+  if (parts.length === 0) return [];
+  const lines = parts.map((part) => `  ${formatPart(part)}\n`);
+  return [`${title}, ${count(parts, "part")}:\n${lines.join("")}`];
+}
+
+function formatPart({ kind, name, source }: ProjectPart): string {
+  if (kind === "file") return source.file;
+  const label = kind === "start-up" || kind === "app-call" ? "" : `${kind} `;
+  return `${label}${name}  (${formatPlace(source)})`;
 }
 
 function formatPlace({ file, line }: SourceLocation): string {

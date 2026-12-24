@@ -6,7 +6,8 @@ generates an ASP.NET Core + C# project with the same observable behavior.
 **Today it converts GET, POST, PUT, PATCH and DELETE routes that send JSON.** The routes can use values
 of the path, the query and a JSON body, search and change lists in memory, decide with `if`, and call functions in any
 file of the project.
-It reports everything else with its file and line, and leaves it out of the new project.
+It reports everything else with its file and line, and leaves it out of the new project. An inventory at the end gives
+every function, value and line that runs at the start a result: converted, not converted, or not used.
 
 ## Try it
 
@@ -238,6 +239,20 @@ code before it may affect, such as `app.use(cors())`, is reported and not conver
 [Supported patterns](docs/supported-patterns.md) has the full list and the known
 limitations.
 
+The report ends with an inventory, so that nothing is left out in silence. For a project that also
+starts a job and has an old file, it says:
+
+```
+Used by the app but not converted, 2 parts:
+  startJob();  (src/app.ts:5)
+  function startJob  (src/job.ts:1)
+
+Not used by the app, so not converted, 1 part:
+  src/email.ts
+
+The project has 9 parts: 6 converted, 2 not converted, 1 not used.
+```
+
 ## Progress
 
 The latest release is V0.1. The [changelog](CHANGELOG.md) says what it can do and how it was
@@ -246,7 +261,7 @@ tested. What V0.2 adds is not in a release yet.
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, lists in memory, own middleware and functions that get `req` or `res` are done |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, lists in memory, own middleware, functions that get `req` or `res` and an inventory of the project are done |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

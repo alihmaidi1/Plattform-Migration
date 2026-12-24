@@ -516,3 +516,21 @@
 - Reason: Copying the steps into every action was rejected, because one function of the source would then become many copies.
   Writing to `HttpContext.Response` was rejected, because an action that also returns a result would send two answers.
 - Consequence: A function that gets the same arguments as middleware has one method for both uses.
+
+## D-034: The report ends with an inventory of the whole project
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: The tool read the project from its routes, so a call such as `startJob()` in `app.ts` or a file that nothing
+  imports was neither converted nor reported. That breaks the rule to skip nothing in silence. Ali agreed to an inventory
+  before the V0.2 release.
+- Decision:
+  - The analysis lists every part of the source and whether the app uses it, starting at the files that run with the
+    app. The command then compares this list with what was really written.
+  - Each part has one result: converted, not converted or not used. The report lists all but the routes and
+    calls of `app.use`, which have lists of their own, and ends with the numbers of all.
+  - Parts that are not converted are no diagnostics and do not change the exit code (D-012).
+- Reason: Diagnostics for each part were rejected, because a function that only an unconverted route uses is no problem of its
+  own. Reading only the text of the files was rejected, because names follow imports.
+- Consequence: Everything new that the generation writes has to be recognised in `take-inventory.ts`. Which release
+  converts what the inventory finds is still open.

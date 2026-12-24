@@ -30,6 +30,7 @@ src/analysis/
   analyze-project.ts   the main function, a list of steps
   scan/                step 1: uses of Express, and files that cannot be read
   imports/             follows imports to the files that they load
+  inventory/           lists every part of the project, and whether the app uses it
   interference/        rejects routes that earlier unsupported code may affect
   build-report.ts      last step: plain routes and diagnostics with file and line
   project/             opens the source project and lists its files
@@ -44,7 +45,7 @@ src/analysis/
 
 `problems/`, `project/`, `comments/` and `syntax/` import no other folder of the analysis. `express/` may
 use `problems/`, `lists/` may use all of these, `handlers/` may use these and `lists/`, and `routes/` may use all of them. `imports/` uses `express/` and
-`project/`, and `scan/` and `interference/` may use all of these, but not each other. Add a folder when a part has several
+`project/`, and `scan/`, `interference/` and `inventory/` may use all of these, but not each other. Add a folder when a part has several
 files of its own, not for a single file.
 
 ### Folders inside `src/generation/`
@@ -71,6 +72,7 @@ src/cli/
   index.ts             starts the program
   program.ts           the commands, their arguments and how they end
   convert.ts           the main function of `convert`, a list of steps
+  take-inventory.ts    compares every part of the project with what was converted
   format-report.ts     the text that the user sees
   read-package-json.ts the version and description of the tool
   files/               checks the folders of the user and writes the new files
@@ -147,6 +149,8 @@ same bug comes back. Before you write a check, look for the function that alread
 | Which value of the request, parameter or result does this code read? | `readOperand` in `analysis/handlers/` |
 | Which function does this name stand for? | `findFunction` in `analysis/handlers/` |
 | Which list does this name stand for? | `findListDeclaration` in `analysis/lists/` |
+| Does the app use this part of the source? | `listParts` in `analysis/inventory/` |
+| Was this part of the source converted? | `takeInventory` in `cli/` |
 | When does a function in `app.use` run in the new project? | `placeMiddleware` in `analysis/routes/` |
 | Does this statement change a list or a counter? | `readChange` in `analysis/handlers/` |
 | Does this value or step change data, or depend on it? | `changesData` and `readsData` in `models/` |
@@ -168,7 +172,7 @@ same bug comes back. Before you write a check, look for the function that alread
 
 ```
 convert <source> <output>
-  analysis:    source files  -> { routes, middleware, requestBody, diagnostics }
+  analysis:    source files  -> { routes, middleware, requestBody, diagnostics, parts }
   generation:  these models  -> GeneratedFile[]   (relative path + content, in memory)
   cli:         write files, print the report
 ```

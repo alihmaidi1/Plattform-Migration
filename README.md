@@ -201,6 +201,28 @@ public static IActionResult? CheckKey(HttpRequest request)
 For `app.get("/students", checkKey, listStudents)`, the action asks it first. For `app.use(checkKey)`
 above the routes, `Program.cs` asks it about every request with `app.UseFunction(AuthFunctions.CheckKey);`.
 
+A function that sends the answer for others, such as this one in `src/responses.ts`:
+
+```ts
+export function sendError(res: Response, status: number, message: string) {
+  res.status(status).json({ message });
+}
+```
+
+becomes a method that returns the answer, and `return sendError(res, 404, "Not found");` becomes
+`return ResponsesFunctions.SendError(404, "Not found");`:
+
+```csharp
+// Source: src/responses.ts:3
+public static IActionResult SendError(double status, string message)
+{
+    return Answers.Json((int)status, new
+    {
+        message = message,
+    });
+}
+```
+
 The new project accepts what Express accepts, such as a number as the name, and answers 400 for broken
 JSON as Express does. The files in `Support/` see to that.
 
@@ -224,7 +246,7 @@ tested. What V0.2 adds is not in a release yet.
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, lists in memory and own middleware are done |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, lists in memory, own middleware and functions that get `req` or `res` are done |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

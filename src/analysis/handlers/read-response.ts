@@ -3,6 +3,7 @@ import { mayBeMissing, type Step } from "../../models/index.js";
 import { failure, reportMissingBody, type Result, success } from "../problems/index.js";
 import { findPlainLiteral, unwrap } from "../syntax/index.js";
 import type { FunctionScope } from "./function-scope.js";
+import { readAnswerCall } from "./read-answer-call.js";
 import { reportCode } from "./report-code.js";
 import { readStatus } from "./read-status.js";
 import { readValue } from "./read-value.js";
@@ -13,10 +14,15 @@ interface ResponseCall {
   body: ts.Expression;
 }
 
-/** Reads `res.json(body)`, `res.status(status).json(body)` or `next()`. */
+/**
+ * Reads `res.json(body)`, `res.status(status).json(body)`, `next()` or a function that answers, such
+ * as `sendNotFound(res)`.
+ */
 export function readResponse(expression: ts.Expression, scope: FunctionScope): Result<Step> {
   if (isNextCall(expression, scope)) return success({ kind: "pass" });
   if (isEmptyResponse(expression, scope)) return success(NO_CONTENT);
+  const answer = readAnswerCall(expression, scope);
+  if (answer) return answer;
   const call = findResponseCall(expression, scope);
   if (!call) return failure(reportCode(expression, scope));
 

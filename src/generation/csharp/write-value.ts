@@ -2,7 +2,7 @@ import { isOperand, mayBeMissing, type Value } from "../../models/index.js";
 import { expandLiteral } from "../behavior/index.js";
 import { writeCondition } from "./write-condition.js";
 import { canBeProperties, writePropertyName } from "./property-names.js";
-import { type Names, writeOperand } from "./write-operand.js";
+import { type Names, type Place, writeOperand } from "./write-operand.js";
 import { writeInterpolated } from "./write-interpolated.js";
 import { writeNumber } from "./write-number.js";
 import { writeString } from "./write-string.js";
@@ -10,14 +10,6 @@ import { writeString } from "./write-string.js";
 const MAX_WIDTH = 100;
 /** What can follow a value on its line: `,` or `);`. */
 const LONGEST_END = ");";
-
-/** Where a value starts. */
-export interface Place {
-  /** The spaces in front of its later lines. */
-  indent: string;
-  /** The code in front of the value on its first line. */
-  before: string;
-}
 
 /** Writes a value as a C# expression. */
 export function writeValue(value: Value, place: Place, names: Names): string {

@@ -17,6 +17,7 @@ import { HTTP_METHODS } from "../../src/models/index.js";
 import { bodyFiles, bodyRequests } from "./body-values.js";
 import { changeFiles, changeRequests } from "./change-values.js";
 import { hardValuesApp } from "./hard-values.js";
+import { helperFiles, helperRequests } from "./helper-values.js";
 import { functionFiles, functionRequests } from "./project-functions.js";
 import { listFiles, listRequests } from "./list-values.js";
 import { middlewareFiles, middlewareRequests } from "./middleware-values.js";
@@ -148,6 +149,7 @@ it.each([
   ["keeps lists in memory", listFiles, listRequests],
   ["changes its lists", changeFiles, changeRequests],
   ["has its own middleware", middlewareFiles, middlewareRequests],
+  ["gives req and res to its functions", helperFiles, helperRequests],
 ])("answers like an app that %s", async (_name, files, requests) => {
   const project = writeProject("body-values", files);
   expect(analyzeProject(project).diagnostics).toEqual([]);

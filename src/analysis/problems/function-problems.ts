@@ -33,7 +33,23 @@ export function reportArgument(argument: ts.Node): Problem {
   return problemAt(
     argument,
     "unsupported-function",
-    "This value cannot be given to a function yet. It can be a text, a value of req.params, req.query or req.body, a number, or a list and its items.",
+    "This value cannot be given to a function yet. It can be req, res, a text, a number, a value of req.params, req.query or req.body, or a list and its items. A function that gets res also takes an object.",
+  );
+}
+
+export function reportAnswerUse(call: ts.Node): Problem {
+  return problemAt(
+    call,
+    "unsupported-function",
+    "A function that gets res has to send the response in every case. Its call can only stand alone or behind return.",
+  );
+}
+
+export function reportOtherRoles(node: ts.Node): Problem {
+  return problemAt(
+    node,
+    "unsupported-function",
+    "One call gives req or res to a parameter of the function, and another call gives it something else.",
   );
 }
 

@@ -10,7 +10,10 @@ export function readReturn(result: ts.Expression | undefined, scope: FunctionSco
   if (!result || isUndefined(result, scope.project.checker)) return success(GIVES_NOTHING);
   const value = readValue(result, scope);
   if (value.ok) return success({ kind: "return", value: value.value });
-  return value.problem.cause ? value : failure(reportResult(value.problem));
+  const { cause, code } = value.problem;
+  // What is wrong in another function, or with the body, says more than the result.
+  const isClear = cause !== undefined || code === "unsupported-request-body";
+  return isClear ? value : failure(reportResult(value.problem));
 }
 
 export const GIVES_NOTHING: Step = { kind: "return", value: { kind: "nothing" } };

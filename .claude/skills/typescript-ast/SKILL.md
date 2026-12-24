@@ -59,7 +59,8 @@ A route is supported when all of these hold:
    `read-path.ts`, and no earlier call has the same method and path.
 4. `handler` is an inline function or a name that `findFunction` follows to one, not a generator,
    with at most three plain parameters.
-5. Its body has only `const`, `if`, calls of functions that compute a value, and `res.json(<value>)` or `res.status(<number>).json(<value>)`,
+5. Its body has only `const`, `if`, calls of functions that compute a value, and `res.json(<value>)`, `res.status(<number>).json(<value>)` or
+   a function that gets `res` (`readAnswerCall`),
    and every way through it sends one response. `readStatements` keeps track of that: `open`,
    `sent` or `returned`.
 6. The status is from 200 to 599, except 204, 205 and 304, which send no body.
@@ -87,6 +88,7 @@ of other files and `import * as`. `readFunction` then reads its steps.
   that any call gives them. `collectRoutes` reads the routes again until that is so.
 - A problem inside the function is reported at the route that needs it, with the place as `cause`
   (`requiredBy`). The user then sees which routes are lost, and why.
+- `ArgumentRole` says which parameters are the `req` and the `res` of the caller. They have to be the same ones in every call.
 - `known` remembers each function that was read. Without it, functions that call each other in a
   long chain take exponential time.
 

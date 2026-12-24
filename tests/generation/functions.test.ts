@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateProject } from "../../src/generation/index.js";
 import type {
-  FunctionCall,
   FunctionModel,
   NamedValue,
   RouteModel,
@@ -30,7 +29,7 @@ function createFunction(name: string, changes: Partial<FunctionModel> = {}): Fun
   };
 }
 
-function call(called: FunctionModel, argument: FunctionCall["arguments"][number] = "a") {
+function call(called: FunctionModel, argument: Value = { kind: "literal", value: "a" }) {
   return { kind: "call" as const, function: called, arguments: [argument] };
 }
 
@@ -59,7 +58,7 @@ describe("the class for a source file", () => {
       parameters: [any],
       steps: [
         { kind: "keep", name: "y", value: call(greet) },
-        { kind: "keep", name: "y#2", value: call(greet, "b") },
+        { kind: "keep", name: "y#2", value: call(greet, { kind: "literal", value: "b" }) },
         {
           kind: "decide",
           condition: { kind: "missing", input: any },

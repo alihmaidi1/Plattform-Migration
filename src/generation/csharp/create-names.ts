@@ -3,6 +3,7 @@ import type { Variable } from "../names/index.js";
 import { writePropertyName } from "./property-names.js";
 import { writeCondition } from "./write-condition.js";
 import type { DataNames, Names } from "./write-operand.js";
+import { writeValue } from "./write-value.js";
 
 /** The C# method for each function, such as `StudentFunctions.IsKnown`, by `identifyDeclaration`. */
 export type MethodNames = ReadonlyMap<string, string>;
@@ -37,6 +38,7 @@ export function createNames(
       return place;
     },
     writeCondition: (condition) => writeCondition(condition, names),
+    writeValue: (value, place) => writeValue(value, place, names),
   };
   return names;
 }

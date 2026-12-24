@@ -7,6 +7,7 @@ import {
   type FunctionModel,
   type Input,
   isOnly,
+  isOperand,
   type ListModel,
   mayBeMissing,
   type NamedValue,
@@ -15,9 +16,12 @@ import {
   type Search,
   type Value,
 } from "../../models/index.js";
-import { writeNumber } from "./write-number.js";
+import { findPathReads } from "../behavior/index.js";
+import { writeDouble, writeNumber } from "./write-number.js";
 import { writeType } from "./write-type.js";
 import { writeString } from "./write-string.js";
+
+const ON_ONE_LINE: Place = { indent: "", before: "" };
 
 /** What the C# code calls a list and its items. */
 export interface ListNames {
@@ -36,6 +40,14 @@ export interface DataNames {
   counters: ReadonlyMap<string, string>;
 }
 
+/** Where a value starts. */
+export interface Place {
+  /** The spaces in front of its later lines. */
+  indent: string;
+  /** The code in front of the value on its first line. */
+  before: string;
+}
+
 /** The C# names in the method that is being written. */
 export interface Names {
   findVariable: (value: Input | NamedValue) => string;
@@ -47,6 +59,8 @@ export interface Names {
   findCounter: (counter: CounterModel) => string;
   /** Writes the condition of a search, whose code holds operands as well. */
   writeCondition: (condition: Condition) => string;
+  /** Writes an argument that is no operand. */
+  writeValue: (value: Value, place: Place) => string;
 }
 
 /** The methods of a C# `List` that answer as those of a JavaScript array. */
@@ -141,13 +155,37 @@ function writeSearch({ wanted, in: list, item, condition }: Search, names: Names
   return `${writeOperand(list, names)}.${SEARCH_METHODS[wanted]}(${test})`;
 }
 
-function writeCall({ function: called, arguments: given }: FunctionCall, names: Names): string {
-  const values = given.map((argument, index) => {
-    if (typeof argument === "string") return writeString(argument);
-    const parameter = called.parameters[index];
-    // C# turns an int into the double of a parameter, but not into one inside an `object`.
-    const isClear = parameter !== undefined && isOnly(parameter, "number", "missing", "null");
-    return (isClear ? writeOperand : writeWithDouble)(argument, names);
-  });
-  return `${names.findFunction(called)}(${values.join(", ")})`;
+/** Calls a function with the request, the values of the path that it reads, and its arguments. */
+export function writeCall(
+  { function: called, arguments: given }: FunctionCall,
+  names: Names,
+  place = ON_ONE_LINE,
+): string {
+  const request = called.getsRequest
+    ? [
+        names.isAction ? "Request" : "request",
+        ...findPathReads(called.steps).map((input) => names.findVariable(input)),
+      ]
+    : [];
+  const start = `${names.findFunction(called)}(`;
+  const before = `${place.before}${start}`;
+  const values = given.map((argument, index) =>
+    writeArgument(argument, called.parameters[index], names, { ...place, before }),
+  );
+  return `${start}${[...request, ...values].join(", ")})`;
+}
+
+function writeArgument(
+  argument: Value,
+  parameter: NamedValue | undefined,
+  names: Names,
+  place: Place,
+): string {
+  // C# turns an int into the double of a parameter, but not into one inside an `object`.
+  const isClear = parameter !== undefined && isOnly(parameter, "number", "missing", "null");
+  if (isOperand(argument)) return (isClear ? writeOperand : writeWithDouble)(argument, names);
+  if (!isClear && argument.kind === "literal" && typeof argument.value === "number") {
+    return writeDouble(argument.value);
+  }
+  return names.writeValue(argument, place);
 }

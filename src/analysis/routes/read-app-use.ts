@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { findParameterNames, type FunctionCall } from "../../models/index.js";
 import type { AppCall } from "../express/index.js";
-import { type FunctionReader, readMiddleware } from "../handlers/index.js";
+import { findMissingPathValue, type FunctionReader, readMiddleware } from "../handlers/index.js";
 import {
   failure,
   isHandlerNotFound,
@@ -12,7 +12,6 @@ import {
   success,
 } from "../problems/index.js";
 import { findDirectStatement } from "./find-direct-statement.js";
-import { findMissingValue } from "./find-missing-value.js";
 import { readPath } from "./read-path.js";
 
 /** The functions of one `app.use(...)`. */
@@ -38,7 +37,7 @@ export function readAppUse(appCall: AppCall, reader: FunctionReader): Result<Fou
     const middleware = readMiddleware(node, reader);
     if (!middleware.ok) return failure(describeProblem(middleware.problem, call));
     // Here, req.params is always empty.
-    const missing = findMissingValue(middleware.value, []);
+    const missing = findMissingPathValue(middleware.value, []);
     if (missing !== undefined) {
       return failure(describeProblem(reportMissingPathValue(node, missing), call));
     }

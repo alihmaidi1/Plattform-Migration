@@ -1,8 +1,8 @@
 import { isOperand, type Value, type ValueKind } from "../../models/index.js";
 import { writeDouble } from "./write-number.js";
-import { type Names, writeWithDouble } from "./write-operand.js";
+import { type Names, type Place, writeWithDouble } from "./write-operand.js";
 import { writeType } from "./write-type.js";
-import { type Place, writeValue } from "./write-value.js";
+import { writeValue } from "./write-value.js";
 
 /** Writes a value for a property of an item, whose type follows from everything that it can be. */
 export function writeFieldValue(

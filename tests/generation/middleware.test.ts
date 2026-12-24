@@ -22,7 +22,8 @@ function ask(name: string, steps: Step[], file = "src/auth.ts"): FunctionCall {
       parameters: [],
       steps,
       result: [],
-      mayAnswer: true,
+      getsRequest: true,
+      givesAnswers: true,
       source: { file, line: name.length },
       comments: [],
       lostComments: [],
@@ -144,7 +145,7 @@ public static class AuthFunctions
 
   it("does not hide the class that builds answers", () => {
     const { files } = generate([route("/a", [ask("answers", [answer(404, "none")])])]);
-    expect(files.get("Functions/AuthFunctions.cs")).toContain("IActionResult? Answers2(");
+    expect(files.get("Functions/AuthFunctions.cs")).toContain("IActionResult Answers2(");
   });
 
   it("keeps the name of the request free", () => {

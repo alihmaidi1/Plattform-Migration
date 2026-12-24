@@ -32,7 +32,7 @@ becomes the path `/students/{id}` and these steps:
 
 ## What always holds
 
-- Every way through the steps of a route ends with one `respond`, and nothing follows it. The
+- Every way through the steps of a route ends with one `respond` or `answer`, and nothing follows it. The
   analysis checks this. The generation relies on it.
 - Only four things change data: the steps `add`, `set`, `put` and `replace`, and the values `next` and `take`. Ask `changesData`.
   Every other value has no side effect. So a `const` is no step: whoever reads its name gets
@@ -43,8 +43,10 @@ becomes the path `/students/{id}` and these steps:
   the same code.
 - A function is a `FunctionModel` with steps of its own that end with `return`. It stands inside each
   `call`, so a route carries everything it needs. `identifyDeclaration` tells whether two are the same.
-- A function with `mayAnswer` gets the whole request, and ends with `respond` or `pass`. Only `ask` steps call it, at
-  the start of a route, and `buildAskSteps` makes them. `MiddlewareModel` holds those that the project asks outside of its routes.
+- A function with `getsRequest` gets the whole request, so its steps can hold an `input`. Ask `findInputs` what it reads,
+  because it can pass the request on to others.
+- A function with `givesAnswers` ends with `respond`, `answer` or `pass`. An `answer` step ends a route with the answer of such a function that
+  never passes. An `ask` step stands at the start of a route and goes on when there is no answer. `buildAskSteps` makes them. `MiddlewareModel` holds those that the project asks outside of its routes.
 - Such a `const` is a `keep` step, so that it is computed once, at its place, and keeps its name. The second `error` in one function is `error#2`.
 - `findKinds` says what a value can be, such as `text`, `missing` or `null`. The analysis uses it to
   refuse what C# would answer differently, and the generation to choose a type. Ask it instead of
@@ -59,6 +61,7 @@ becomes the path `/students/{id}` and these steps:
 - A check narrows what comes after it: behind `if (!student) return ...`, `student` cannot be missing, and behind
   `if (typeof name !== "string") return ...`, `name` is a text. `declared` then holds what it was before, because C# needs a cast. `narrowScope`
   in the analysis does this, so the model holds a `named` value with fewer kinds there.
+- `numbers` of a parameter holds every number that the calls give it, when all of them stand in the code. Only then can it be a status.
 - `RequestBody` belongs to the project, not to a route: it answers a request with broken JSON on every path.
 - A path parameter stands in braces, as in OpenAPI. Ask `src/models/route-path.ts` how two paths
   relate. Do not compare them yourself.
@@ -85,7 +88,7 @@ The test for a new name: could another source framework fill it, and another tar
 2. See whether the existing kinds can say it. `!==` is `not` around `equals`, not a new kind.
 3. Add it to the union. `npm run typecheck` and `npm run lint` then show each `switch` that has to
    handle it. `find-values.ts` must also open the values inside it.
-4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts`, `list-values.ts`, `change-values.ts` or `middleware-values.ts`.
+4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts`, `list-values.ts`, `change-values.ts`, `middleware-values.ts` or `helper-values.ts`.
 5. If one side cannot do it exactly, report the route. Never store a guess in the model.
 
 ## Not yet

@@ -3,6 +3,7 @@ import type { ListWrites } from "../lists/index.js";
 import type { Result } from "../problems/index.js";
 import type { SourceProject } from "../project/index.js";
 import type { FunctionNode } from "./find-function.js";
+import type { ArgumentRole } from "./function-scope.js";
 import type { GivenValues } from "./given-values.js";
 import type { KnownLists } from "./read-known-list.js";
 
@@ -18,7 +19,13 @@ export interface FunctionReader {
   /** True when the project reads JSON bodies. */
   hasBody: boolean;
   /** Filled while functions are read, so that each one is read once. */
-  known: Map<FunctionNode, Result<FunctionModel>>;
+  known: Map<FunctionNode, KnownFunction>;
   /** The same for functions that answer a request or let it go on. */
   knownMiddleware: Map<FunctionNode, Result<FunctionModel>>;
+}
+
+export interface KnownFunction {
+  /** Every call has to give the request and the response to the same parameters. */
+  roles: readonly ArgumentRole[];
+  result: Result<FunctionModel>;
 }

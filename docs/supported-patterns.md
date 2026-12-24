@@ -88,9 +88,22 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
   with `rules.f`, exports through other files, and the aliases of `tsconfig.json`.
 - A function that a handler calls may use `const`, `if`, its parameters and other such functions. It
   gives back a JSON value, a condition, `null` or nothing.
-- It gets one value for each parameter: a text, a value of `req.params`, `req.query` or `req.body`, a number, a list or its item, or a text that
-  another function gives back.
+- It gets one value for each parameter: `req`, a text or number, a value of `req.params`, `req.query` or `req.body`, a list or its item, or
+  the result of another function.
 - `if (result)` works for a text, an object, `null`, a missing value, and for true or false alone.
+
+### Functions that get `res`
+
+- A function such as `sendNotFound(res)` may do everything that a handler may, and has to send a response in every
+  case. It may call others in the same way.
+- Its call stands alone, as in `sendNotFound(res);`, or behind `return`. It works in handlers and in middleware.
+- `req` and `res` may be any of its parameters, but the same ones in every call. As middleware, it may have no others
+  than `next`.
+- The others get what every function gets, and also a list, an object, or a text with values in it, such as
+  `sendOk(res, { student }, 201)`.
+- `res.status(status)` works for a parameter when every call gives it a number from 200 to 599 that stands in the
+  code, except 204, 205 and 304. One other call makes the tool report every route that uses the function.
+- `req.params.id` in such a function works for a route whose path has `:id`. For any other route it is reported.
 
 ### Middleware
 
@@ -125,7 +138,8 @@ that no release there names it.
 | A list that is empty and gets no items from a route, holds anything else than objects of literals, or has a field that is `null` in one item and missing in another, also through a route | `unsupported-list` | Not planned |
 | A list that code outside of the routes uses | `unsupported-list` | Not planned |
 | Other uses of a list, such as `map`, `sort`, `students[0]`, or a search with two parameters, a parameter such as `({ id })` or a function by its name | `unsupported-list`, or the code of the part | Not planned |
-| A function that gets `req`, `res`, a number in the code or an object, such as `sendNotFound(res)` | `unsupported-function` | V0.2 for `req` and `res` |
+| A function that gets `res` and does not always answer, such as `if (!validate(req, res)) return;`, or whose result is used | `unsupported-function`, or the code of the part | Not planned |
+| A function that gets `next`, `null`, `true` or `false`, or without `res` an object, a list or a text with values in it that is written in the call | `unsupported-function` | Not planned |
 | A function that is `async`, calls itself, or has a default or another number of values than parameters | `unsupported-function` | V0.6 for `async` |
 | A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.4 for calculations |
 | A function in a JavaScript file | `unsupported-function` | Not planned |
@@ -191,7 +205,7 @@ that file, directly or through others, or loads a file with a computed name.
 - `===` between two values that may both be lists, such as two parameters that get query values, is
   reported, because Express 4 and 5 compare them differently.
 - A function that reads a field of its parameter is reported when its first call in the project gives it
-  a text or a query value, even when a later call gives it a value of the body.
+  a text, a number or a query value, even when a later call gives it a value of the body.
 - A result that may be missing can be a whole response only after an `if` on the constant that holds it. After
   `if (result.name)` or for a number or `true`, it is still reported.
 - `===` between two parameters is reported when both may get a number from a text and other values too, because

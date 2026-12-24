@@ -1,13 +1,24 @@
 import type { CounterModel, ListModel } from "./list.js";
 import { mayBeMissing } from "./value-kinds.js";
-import type { Condition, FunctionCall, FunctionModel, Scalar, Step, Value } from "./behavior.js";
+import type {
+  Condition,
+  FunctionCall,
+  FunctionModel,
+  Input,
+  Scalar,
+  Step,
+  Value,
+} from "./behavior.js";
 
 /** Every value of the steps, with those inside others. The bodies of called functions are left out. */
 export function findValues(steps: readonly Step[]): Value[] {
   return steps.flatMap((step) => {
     switch (step.kind) {
       case "respond":
-        return openValue(step.body);
+        return [
+          ...(typeof step.status === "number" ? [] : openValue(step.status)),
+          ...openValue(step.body),
+        ];
       case "return":
       case "keep":
         return openValue(step.value);
@@ -28,6 +39,7 @@ export function findValues(steps: readonly Step[]): Value[] {
       case "run":
         return openValue(step.value);
       case "ask":
+      case "answer":
         return openValue(step.call);
       case "pass":
         return [];
@@ -94,6 +106,13 @@ export function findFunctions(steps: readonly Step[]): FunctionModel[] {
   return [...new Map(functions.map((found) => [identifyDeclaration(found), found])).values()];
 }
 
+/** Every value of the request that the steps read, each one once, also in the called functions. */
+export function findInputs(steps: readonly Step[]): Input[] {
+  const allSteps = [steps, ...findFunctions(steps).map((called) => called.steps)];
+  const inputs = allSteps.flatMap(findValues).filter((value) => value.kind === "input");
+  return [...new Map(inputs.map((input) => [`${input.from} ${input.name}`, input])).values()];
+}
+
 /** The same for two functions, lists or counters only when they are one. */
 export function identifyDeclaration({
   name,
@@ -116,7 +135,7 @@ function findInnerValues(value: Value): Value[] {
     case "text":
       return value.parts.map(toValue);
     case "call":
-      return value.arguments.map(toValue);
+      return value.arguments;
     case "search":
       return [value.in, ...findOperands(value.condition)];
     case "list":

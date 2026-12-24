@@ -10,6 +10,7 @@ export {
   findSearchItems,
   findTexts,
   mayBeJson,
+  mayPass,
   measureDepth,
   needsToText,
   usesConversions,

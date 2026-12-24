@@ -497,3 +497,22 @@
   because routes above an `app.use(...)` must not run it.
 - Consequence: A middleware between routes shows up in several actions. What a middleware passes on, such as
   `req.user`, has no place in this form and is reported.
+
+## D-033: A function that gets `res` returns the answer
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Many projects send answers through functions of their own, such as `sendError(res, 404, "Not found")`, and
+  read the request in others, such as `getId(req)`. ASP.NET Core sends what an action returns, so there is no `res` to pass on.
+- Decision:
+  - A function that gets `res` becomes a static method of the class for its source file (D-028) that returns an
+    `IActionResult`. `return sendNotFound(res);` becomes `return ResponsesFunctions.SendNotFound();`.
+  - `res` disappears from the parameters. `req` becomes `HttpRequest request`, always first, followed by the values
+    of the path that the function or one that it calls reads. All others stay in their order.
+  - The type is `IActionResult?` only for a function that can call `next()`. This also holds for middleware (D-032).
+  - The function has to answer in every case. One that sometimes answers and tells its caller so is reported.
+  - A status may come from a parameter when all calls give it numbers that stand in the code, so that the tool can
+    check them.
+- Reason: Copying the steps into every action was rejected, because one function of the source would then become many copies.
+  Writing to `HttpContext.Response` was rejected, because an action that also returns a result would send two answers.
+- Consequence: A function that gets the same arguments as middleware has one method for both uses.

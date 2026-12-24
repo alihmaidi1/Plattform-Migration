@@ -5,7 +5,12 @@ import {
   type RouteModel,
   type SourceLocation,
 } from "../../models/index.js";
-import { findKeptValues, findReadInputs, findSearchItems } from "../behavior/index.js";
+import {
+  findAskedAnswers,
+  findKeptValues,
+  findReadInputs,
+  findSearchItems,
+} from "../behavior/index.js";
 import {
   createNames,
   type Names,
@@ -13,6 +18,7 @@ import {
   writeComment,
   writeCommentLine,
   writeSteps,
+  writeWithReads,
   writeString,
 } from "../csharp/index.js";
 import { nameMethod, nameVariables, type Variable } from "../names/index.js";
@@ -29,9 +35,10 @@ export function writeAction(route: RouteModel, action: string, project: ProjectN
     ...findReadInputs(steps),
     ...findKeptValues(steps),
     ...findSearchItems(steps),
+    ...findAskedAnswers(steps),
   ];
   const variables = nameVariables(values);
-  const names = createNames(variables, project);
+  const names = createNames(variables, project, true);
   return fillTemplate(template, {
     source: writeComment([source, ...(handler ? [handler] : [])].map(formatPlace).join(", ")),
     comments: comments.map((line) => writeCommentLine(line, commentIndent)).join(""),
@@ -39,7 +46,7 @@ export function writeAction(route: RouteModel, action: string, project: ProjectN
     path: writeString(writeRoutePath(path, variables)),
     action,
     parameters: pathInputs.map((input) => `string ${names.findVariable(input)}`).join(", "),
-    body: writeBody(route, names, findIndent(template, "body")),
+    body: writeBody(steps, findIndent(template, "body"), names),
   });
 }
 
@@ -61,14 +68,10 @@ function writeRoutePath(path: string, variables: readonly Variable[]): string {
     .join("/");
 }
 
-function writeBody({ steps }: RouteModel, names: Names, indent: string): string {
-  const reads = findReadInputs(steps).map((input) => {
-    const read = input.from === "body" ? "ReadBody()" : `ReadQuery(${writeString(input.name)})`;
-    return `var ${names.findVariable(input)} = Request.${read};`;
-  });
-  const code = writeSteps(steps, indent, names);
-  if (reads.length === 0) return code;
-  // Variables stand together, before the empty line.
-  const gap = steps[0]?.kind === "keep" ? "\n" : "\n\n";
-  return `${reads.join(`\n${indent}`)}${gap}${indent}${code}`;
+/** The functions that may answer come first, before the handler reads anything. */
+function writeBody(steps: RouteModel["steps"], indent: string, names: Names): string {
+  const count = steps.filter(({ kind }) => kind === "ask").length;
+  const code = writeWithReads(steps.slice(count), indent, names, "Request");
+  if (count === 0) return code;
+  return `${writeSteps(steps.slice(0, count), indent, names)}\n\n${indent}${code}`;
 }

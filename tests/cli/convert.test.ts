@@ -72,6 +72,35 @@ describe("migration convert", () => {
     expect(readFiles(join(folder, "second"))).toEqual(readFiles(output));
   });
 
+  it("lists the calls of app.use that it converted", async () => {
+    const source = writeSource(`import express from "express";
+const app = express();
+app.use((req, res, next) => next()); // everybody
+app.use("/admin", (req, res) => res.status(403).json("closed"));
+app.get("/a", (req, res) => res.json(1));`);
+    const { exitCode, stdout } = await run("convert", source, output);
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain(`GET /a  (app.ts:5)
+
+Converted 2 calls of app.use, for these paths and all below them:
+  /  (app.ts:3)
+  /admin  (app.ts:4)
+
+Not copied from converted routes, 1 comment:
+  app.ts:3
+`);
+  });
+
+  it("reports middleware that stands alone", async () => {
+    const source = writeSource(
+      `import express from "express";\nconst app = express();\napp.use((req, res) => res.json(1));`,
+    );
+    const { exitCode, stdout, stderr } = await run("convert", source, output);
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("app.ts:3  unsupported-middleware");
+    expect(stderr).toContain("nothing was written");
+  });
+
   it("lists the comments that are not copied", async () => {
     const source = writeSource(
       `import express from "express";\nconst app = express();\n// above\napp.get("/a", (req, res) => res.json(1)); // behind`,

@@ -12,14 +12,22 @@ import { type ListWrites, measureWrites } from "../lists/index.js";
 import type { SourceProject } from "../project/index.js";
 import { findDirectStatement } from "./find-direct-statement.js";
 import { findDuplicateCalls } from "./find-duplicate-calls.js";
+import { standsBefore } from "./middleware-order.js";
+import { type FoundMiddleware, readAppUse } from "./read-app-use.js";
 import { type FoundRoute, readRoute } from "./read-route.js";
+import { rejectMiddleware } from "./reject-middleware.js";
 
 export interface CollectedRoutes {
   routes: FoundRoute[];
   problems: Problem[];
 }
 
-export interface AppRoutes extends CollectedRoutes {
+interface FoundCalls extends CollectedRoutes {
+  /** Every converted `app.use(...)` with functions of the project. */
+  middleware: FoundMiddleware[];
+}
+
+export interface AppRoutes extends FoundCalls {
   /** The calls that make the project read JSON bodies. */
   bodyParsers: ts.CallExpression[];
   requestBody: RequestBody | undefined;
@@ -33,7 +41,7 @@ interface ScannedApp {
 
 type ReportRoute = (route: ts.Node) => Problem;
 
-/** Turns every call on the app into a route, a reader of the body or a problem. */
+/** Turns every call on the app into a route, a reader of the body, a middleware or a problem. */
 export function collectRoutes(app: ScannedApp, project: SourceProject): AppRoutes {
   const bodyParsers = findBodyParsers(app.appCalls, project);
   const otherCalls = app.appCalls.filter(({ call }) => !bodyParsers.includes(call));
@@ -43,10 +51,13 @@ export function collectRoutes(app: ScannedApp, project: SourceProject): AppRoute
     given: new Map(),
     writes: new Map(),
   });
-  const found = firstParser ? rejectEarlierRoutes(all, firstParser) : all;
+  const found = rejectMiddleware(
+    firstParser ? rejectEarlierRoutes(all, firstParser) : all,
+    firstParser,
+  );
   const report = findProjectReport(app);
   return {
-    ...(report ? rejectRoutes(found, report) : found),
+    ...(report ? rejectAll(found, report) : found),
     bodyParsers,
     requestBody: firstParser && describeBody(project),
   };
@@ -69,18 +80,26 @@ function readRoutes(
   appCalls: readonly AppCall[],
   project: SourceProject,
   shared: { hasBody: boolean; given: GivenValues; writes: ListWrites },
-): CollectedRoutes {
+): FoundCalls {
   const size = measureShared(shared);
   const reader: FunctionReader = {
     project,
     ...shared,
     known: new Map(),
+    knownMiddleware: new Map(),
     lists: new Map(),
   };
   const duplicateCalls = findDuplicateCalls(appCalls);
   const routes: FoundRoute[] = [];
+  const middleware: FoundMiddleware[] = [];
   const problems: Problem[] = [];
   for (const appCall of appCalls) {
+    if (appCall.method === "use") {
+      const found = readAppUse(appCall, reader);
+      if (found.ok) middleware.push(found.value);
+      else problems.push(found.problem);
+      continue;
+    }
     const route = readRoute(appCall, duplicateCalls, reader);
     if (route.ok) routes.push(route.value);
     else problems.push(route.problem);
@@ -89,7 +108,7 @@ function readRoutes(
   // the routes are read again until every parameter and every field of a list allows for everything
   // that it gets.
   return measureShared(shared) === size
-    ? { routes, problems }
+    ? { routes, middleware, problems }
     : readRoutes(appCalls, project, shared);
 }
 
@@ -99,11 +118,12 @@ function measureShared({ given, writes }: Pick<FunctionReader, "given" | "writes
 
 /** The new project reads the body before every route, so all of them have to stand after it. */
 function rejectEarlierRoutes(
-  { routes, problems }: CollectedRoutes,
+  { routes, middleware, problems }: FoundCalls,
   parser: ts.CallExpression,
-): CollectedRoutes {
-  const isEarlier = ({ call }: FoundRoute) => call.getStart() < parser.getStart();
+): FoundCalls {
+  const isEarlier = ({ call }: FoundRoute) => standsBefore(call, parser);
   return {
+    middleware,
     routes: routes.filter((route) => !isEarlier(route)),
     problems: [
       ...problems,
@@ -112,13 +132,14 @@ function rejectEarlierRoutes(
   };
 }
 
-/** The message for every route, when the project as a whole cannot be converted. */
+/** The message for every call, when the project as a whole cannot be converted. */
 function findProjectReport({ unsupportedVersion, appCount }: ScannedApp): ReportRoute | undefined {
   if (unsupportedVersion) return reportRouteOnUnsupportedVersion;
   // One app may be mounted on another, or run as a separate server. Neither is converted.
   return appCount > 1 ? reportMultipleApps : undefined;
 }
 
-function rejectRoutes({ routes, problems }: CollectedRoutes, report: ReportRoute): CollectedRoutes {
-  return { routes: [], problems: [...problems, ...routes.map(({ call }) => report(call))] };
+function rejectAll({ routes, middleware, problems }: FoundCalls, report: ReportRoute): FoundCalls {
+  const calls = [...middleware, ...routes].map(({ call }) => call);
+  return { routes: [], middleware: [], problems: [...problems, ...calls.map(report)] };
 }

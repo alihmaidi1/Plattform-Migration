@@ -67,10 +67,13 @@ A route is supported when all of these hold:
    name, so compare symbols, not text.
 
 Everything else that is a call on the app gets a diagnostic: methods outside `HTTP_METHODS`,
-`app.use` except `app.use(express.json())` (`isBodyParser`), `Router()`, middleware arguments.
-Middleware matters even when the route itself is supported, because
+`Router()`, and `app.use` except `app.use(express.json())` (`isBodyParser`) and functions of the project
+(`readAppUse`). Middleware matters even when the route itself is supported, because
 `app.use(...)` can change every response. `src/analysis/interference/` therefore rejects
-a route that earlier unsupported code may affect (D-011). `app.listen` is expected and ignored.
+a route or middleware that earlier unsupported code may affect (D-011). `app.listen` is expected and ignored.
+
+`readMiddleware` reads a function that ends with a response or `next()`, on a route and in `app.use`.
+`reject-middleware.ts` and `place-middleware.ts` decide where it runs among the routes.
 
 ## Follow a function into its file
 

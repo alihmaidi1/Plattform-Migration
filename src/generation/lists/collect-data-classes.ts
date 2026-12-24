@@ -5,7 +5,6 @@ import {
   findLists,
   identifyDeclaration,
   type ListModel,
-  type RouteModel,
   sortBySource,
   type Step,
 } from "../../models/index.js";
@@ -31,9 +30,8 @@ interface DataList {
 /** Every controller has a property with this name, and .NET a class. In lower case. */
 const TAKEN = ["routedata"];
 
-/** Puts the lists and counters that the routes use into a class for each source file. */
-export function collectDataClasses(project: string, routes: readonly RouteModel[]): DataClass[] {
-  const steps = routes.flatMap((route) => route.steps);
+/** Puts the lists and counters that the project uses into a class for each source file. */
+export function collectDataClasses(project: string, steps: readonly Step[]): DataClass[] {
   const lists = findLists(steps);
   const counters = findCounters(steps);
   const replaced = findReplacedLists(steps);

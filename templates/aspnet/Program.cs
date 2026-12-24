@@ -19,7 +19,6 @@ var app = builder.Build();
 
 {{middleware}}app.MapControllers();
 
-// Answer 404, not 405, when a path exists but has no route for the method.
-app.MapFallback("{*path}", () => Results.NotFound());
+{{fallback}}
 
 app.Run();

@@ -43,6 +43,8 @@ becomes the path `/students/{id}` and these steps:
   the same code.
 - A function is a `FunctionModel` with steps of its own that end with `return`. It stands inside each
   `call`, so a route carries everything it needs. `identifyDeclaration` tells whether two are the same.
+- A function with `mayAnswer` gets the whole request, and ends with `respond` or `pass`. Only `ask` steps call it, at
+  the start of a route, and `buildAskSteps` makes them. `MiddlewareModel` holds those that the project asks outside of its routes.
 - Such a `const` is a `keep` step, so that it is computed once, at its place, and keeps its name. The second `error` in one function is `error#2`.
 - `findKinds` says what a value can be, such as `text`, `missing` or `null`. The analysis uses it to
   refuse what C# would answer differently, and the generation to choose a type. Ask it instead of
@@ -83,7 +85,7 @@ The test for a new name: could another source framework fill it, and another tar
 2. See whether the existing kinds can say it. `!==` is `not` around `equals`, not a new kind.
 3. Add it to the union. `npm run typecheck` and `npm run lint` then show each `switch` that has to
    handle it. `find-values.ts` must also open the values inside it.
-4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts`, `list-values.ts` or `change-values.ts`.
+4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts`, `list-values.ts`, `change-values.ts` or `middleware-values.ts`.
 5. If one side cannot do it exactly, report the route. Never store a guess in the model.
 
 ## Not yet

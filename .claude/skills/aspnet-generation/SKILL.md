@@ -31,7 +31,9 @@ output/
     QueryValues.cs         with values of the query
     OptionalValues.cs      with values that can be missing, in an object or a text
     ListValues.cs          with splice and places in a list
-    OneAtATime.cs          with routes that change a list
+    OneAtATime.cs          with requests that change a list
+    Middleware.cs          with app.use(check) and a function of the project
+    Answers.cs             with functions that answer a request themselves
     NumberValues.cs        with Number(text) and parseInt(text, 10)
     JsonNumbers.cs         with numbers that are known only when the project runs
     RequestBody.cs         with app.use(express.json()), and the one below
@@ -155,6 +157,28 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 - Always keep the end `Functions` on the class. A class `User` would be hidden by a member of the
   controller, and `Path` would clash with .NET.
 - `// Source:` of an action also names the place of its function when that is somewhere else.
+
+### Functions that answer a request
+
+```csharp
+    // Source: src/checks.ts:4
+    public static IActionResult? CheckId(HttpRequest request, string id)
+    {
+        if (id is "0")
+        {
+            return Answers.Json(400, "No such ID");
+        }
+
+        return null;
+    }
+```
+
+- Own middleware has this form (D-032): `null` stands for `next()`. The request always comes first, then the
+  values of the path that the function reads.
+- An action asks each one before it reads anything: `if (ChecksFunctions.CheckId(Request, id) is { } answer)`.
+- `write-pipeline.ts` writes `app.use(...)` into `Program.cs`. The order there decides who answers, so change it only
+  together with `tests/e2e/middleware-values.ts`.
+- What stands below a route also runs in the fallback, because Express asks it about requests without a route.
 
 ## Lists
 

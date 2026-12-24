@@ -38,6 +38,12 @@ export function mayBeInFolder(path: string, folder: string): boolean {
   });
 }
 
+/** True when every request for the path is at or below the folder, which has no parameters. */
+export function isInFolder(path: string, folder: string): boolean {
+  const segments = splitPath(path);
+  return splitPath(folder).every((expected, index) => segments[index] === expected);
+}
+
 /** True when every request for `path` also matches `wider`, such as `/a/top` and `/a/{id}`. */
 export function isCoveredBy(path: string, wider: string): boolean {
   const widerSegments = splitPath(wider);

@@ -61,6 +61,7 @@ function readNewFunction(
     owner: node,
     request: undefined,
     response: undefined,
+    next: undefined,
     pathParameters: [],
     parameters: findParameterSymbols(node, parameters, project.checker),
     ...createProjectScope(reader),

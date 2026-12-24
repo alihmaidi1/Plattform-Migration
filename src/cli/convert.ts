@@ -4,6 +4,7 @@ import { generateProject } from "../generation/index.js";
 import {
   type Diagnostic,
   type GeneratedFile,
+  type MiddlewareModel,
   type RouteModel,
   sortBySource,
 } from "../models/index.js";
@@ -13,6 +14,8 @@ import { checkFolders, checkSeparate, writeFiles } from "./files/index.js";
 export interface Conversion {
   /** The converted routes. When there is none, no file was written. */
   routes: RouteModel[];
+  /** The converted calls of `app.use` with functions of the project. */
+  middleware: MiddlewareModel[];
   diagnostics: Diagnostic[];
 }
 
@@ -20,16 +23,35 @@ export interface Conversion {
 export function convert(source: string, output: string): Conversion {
   const analysis = readSource(source, output);
   const sourceName = basename(resolve(source));
-  const { files, routes, diagnostics } = generateProject(
+  const { files, routes, middleware, diagnostics } = generateProject(
     sourceName,
     analysis.routes,
     analysis.requestBody,
+    analysis.middleware,
   );
   if (routes.length > 0) {
     checkTargets(source, output, files);
     writeFiles(output, files);
   }
-  return { routes, diagnostics: sortBySource([...analysis.diagnostics, ...diagnostics]) };
+  const isWritten = routes.length > 0;
+  return {
+    routes,
+    middleware: isWritten ? middleware : [],
+    diagnostics: sortBySource([
+      ...analysis.diagnostics,
+      ...diagnostics,
+      ...(isWritten ? [] : middleware.map(reportUnusedMiddleware)),
+    ]),
+  };
+}
+
+/** Without a route, nothing is written, so nothing would run the middleware. */
+function reportUnusedMiddleware({ source }: MiddlewareModel): Diagnostic {
+  return {
+    code: "unsupported-middleware",
+    message: "No route is converted, and middleware alone is not written.",
+    source,
+  };
 }
 
 function readSource(source: string, output: string): ProjectAnalysis {

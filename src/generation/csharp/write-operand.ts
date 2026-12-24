@@ -39,6 +39,8 @@ export interface DataNames {
 /** The C# names in the method that is being written. */
 export interface Names {
   findVariable: (value: Input | NamedValue) => string;
+  /** Whether the code stands in a controller, or in a function that gets the request. */
+  isAction: boolean;
   /** The method with its class, such as `StudentFunctions.IsKnown`. */
   findFunction: (called: FunctionModel) => string;
   findList: (list: ListModel) => ListNames;

@@ -1,9 +1,4 @@
-import {
-  findFunctions,
-  type FunctionModel,
-  type RouteModel,
-  sortBySource,
-} from "../../models/index.js";
+import { findFunctions, type FunctionModel, sortBySource, type Step } from "../../models/index.js";
 import { findFreeName, nameFunctionClass, nameFunctions } from "../names/index.js";
 
 /** The functions of one source file, which become one C# class. */
@@ -12,13 +7,13 @@ export interface FunctionClass {
   functions: { called: FunctionModel; method: string }[];
 }
 
-/** Puts the functions that the routes need into a class for each source file. */
+/** Puts the functions that the project needs into a class for each source file. */
 export function collectFunctionClasses(
   project: string,
-  routes: readonly RouteModel[],
+  steps: readonly Step[],
   dataClasses: readonly string[],
 ): FunctionClass[] {
-  const functions = sortBySource(findFunctions(routes.flatMap(({ steps }) => steps)));
+  const functions = sortBySource(findFunctions(steps));
   // C# would take a class with the name of the project for the namespace.
   const taken = new Set([project.toLowerCase()]);
   return [...Map.groupBy(functions, ({ source }) => source.file)].map(([file, group]) => {

@@ -121,7 +121,7 @@ return { method: "GET", path: "/hello", steps: [respondWith({ ok: true })] };
 
 A model describes what an endpoint does, not how Express or ASP.NET says it.
 
-The types are in `src/models/`: `RouteModel`, `FunctionModel`, `Step`, `Condition`, `Value`, `HttpMethod`, `Diagnostic`, `SourceLocation` and
+The types are in `src/models/`: `RouteModel`, `MiddlewareModel`, `FunctionModel`, `Step`, `Condition`, `Value`, `HttpMethod`, `Diagnostic`, `SourceLocation` and
 `GeneratedFile`.
 
 Before adding a field, ask whether a different source framework could fill it
@@ -143,10 +143,11 @@ same bug comes back. Before you write a check, look for the function that alread
 | Is this path plain text that can be converted? | `readPath` in `analysis/routes/` |
 | Does a call such as `app.post` belong to a converted HTTP method? | `findHttpMethod` in `analysis/routes/`, from the table `HTTP_METHODS` in `models/` |
 | Which call ends a chain? | `findEndOfChain` in `analysis/express/` |
-| Do two paths match the same requests, or some of them? | `normalizePath`, `isCoveredBy`, `sharesRequests` and `mayBeInFolder` in `models/` |
+| Do two paths match the same requests, or some of them? | `normalizePath`, `isCoveredBy`, `sharesRequests`, `mayBeInFolder` and `isInFolder` in `models/` |
 | Which value of the request, parameter or result does this code read? | `readOperand` in `analysis/handlers/` |
 | Which function does this name stand for? | `findFunction` in `analysis/handlers/` |
 | Which list does this name stand for? | `findListDeclaration` in `analysis/lists/` |
+| When does a function in `app.use` run in the new project? | `placeMiddleware` in `analysis/routes/` |
 | Does this statement change a list or a counter? | `readChange` in `analysis/handlers/` |
 | Does this value or step change data, or depend on it? | `changesData` and `readsData` in `models/` |
 | Which declaration at the top level does a name lead to, through imports? | `findTopLevelSymbol` in `analysis/syntax/` |
@@ -167,8 +168,8 @@ same bug comes back. Before you write a check, look for the function that alread
 
 ```
 convert <source> <output>
-  analysis:    source files  -> { routes: RouteModel[], diagnostics: Diagnostic[] }
-  generation:  RouteModel[]  -> GeneratedFile[]   (relative path + content, in memory)
+  analysis:    source files  -> { routes, middleware, requestBody, diagnostics }
+  generation:  these models  -> GeneratedFile[]   (relative path + content, in memory)
   cli:         write files, print the report
 ```
 

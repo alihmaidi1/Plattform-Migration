@@ -6,8 +6,11 @@ import {
   type ValueKind,
 } from "../../models/index.js";
 import {
+  buildsAnswers,
   findFilledLists,
   findKeptValues,
+  findPathReads,
+  findReadInputs,
   findSearchItems,
   usesStoredData,
   usesSupport,
@@ -18,7 +21,7 @@ import {
   type ProjectNames,
   writeComment,
   writeCommentLine,
-  writeSteps,
+  writeWithReads,
   writeType,
 } from "../csharp/index.js";
 import { writeAliases } from "../lists/index.js";
@@ -64,7 +67,9 @@ function writeUsings(
   const steps = functions.flatMap(({ called }) => called.steps);
   const folders = [
     ...(usesStoredData(steps) ? ["Data"] : []),
-    ...(usesSupport(steps) ? ["Support"] : []),
+    ...(usesSupport(steps) || functions.some(({ called }) => buildsAnswers(called))
+      ? ["Support"]
+      : []),
   ];
   const lists = functions
     .flatMap(({ called }) => [
@@ -74,6 +79,9 @@ function writeUsings(
     ])
     .flatMap((list) => (list ? [names.get(identifyDeclaration(list))?.model ?? ""] : []));
   const usings = [
+    ...(functions.some(({ called }) => called.mayAnswer)
+      ? ["using Microsoft.AspNetCore.Mvc;\n"]
+      : []),
     ...folders.map((folder) => `using ${project}.${folder};\n`),
     writeAliases(project, lists),
   ].join("");
@@ -84,21 +92,30 @@ function writeFunction(called: FunctionModel, method: string, project: ProjectNa
   const { parameters, steps, source, comments } = called;
   const template = readTemplate("Function.cs");
   const commentIndent = findIndent(template, "source");
-  const values = [...parameters, ...findKeptValues(steps), ...findSearchItems(steps)];
-  const names = createNames(nameVariables(values), project);
+  const pathReads = findPathReads(steps);
+  const values = [
+    ...parameters,
+    ...pathReads,
+    ...findReadInputs(steps),
+    ...findKeptValues(steps),
+    ...findSearchItems(steps),
+  ];
+  const names = createNames(nameVariables(values, called.mayAnswer && ["request"]), project);
   const writeTypeOf = (can: readonly ValueKind[], list: ListModel | undefined) =>
     writeType(can, list && names.findList(list).model);
   return fillTemplate(template, {
     source: writeComment(`${source.file}:${String(source.line)}`),
     comments: comments.map((line) => writeCommentLine(line, commentIndent)).join(""),
-    type: writeTypeOf(called.result, called.resultList),
+    type: called.mayAnswer ? "IActionResult?" : writeTypeOf(called.result, called.resultList),
     method,
-    parameters: parameters
-      .map(
+    parameters: [
+      ...(called.mayAnswer ? ["HttpRequest request"] : []),
+      ...pathReads.map((input) => `string ${names.findVariable(input)}`),
+      ...parameters.map(
         (parameter) =>
           `${writeTypeOf(parameter.can, parameter.list)} ${names.findVariable(parameter)}`,
-      )
-      .join(", "),
-    body: writeSteps(steps, findIndent(template, "body"), names),
+      ),
+    ].join(", "),
+    body: writeWithReads(steps, findIndent(template, "body"), names, "request"),
   });
 }

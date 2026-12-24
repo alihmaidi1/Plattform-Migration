@@ -21,11 +21,13 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   and `parseInt(text, 10)` read numbers as JavaScript does.
 - Routes can add, change, replace and remove items of such a list, and count up a number for new IDs (D-031).
   `res.status(204).send()` and its other forms answer without a body.
+- Functions of the project that answer a request or call `next()` are converted, on a route and with
+  `app.use(...)`, above, between and below the routes (D-032).
 - A route that an earlier one hides, or for which ASP.NET Core would choose another order than Express,
   is reported.
 - In the generated project, a method that a known path does not have answers 404, as in Express
   (D-023).
-- A route that earlier unsupported code may affect, such as one after `app.use(...)`, is
+- A route that earlier unsupported code may affect, such as one after `app.use(cors())`, is
   reported and not read (D-011).
 - Imports through the aliases of `tsconfig.json`, such as `@/app`, are followed, and an
   import of a project file that does not exist is reported.
@@ -44,7 +46,7 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   projects without warnings, checks their layout with `dotnet format`, and compares status,
   content type and JSON with Express, for `hello-api` and `student-crud`, for an app of unusual names and
   values, for one that uses the path and the query, for one with functions in other files, for one that
-  reads JSON bodies, for one with lists in memory, and for one that changes them.
+  reads JSON bodies, for one with lists in memory, for one that changes them, and for one with its own middleware.
 - A project whose `package.json` names another version of Express than 4 or 5 is reported and not
   converted (D-018).
 - Every pull request is type checked, linted, tested, built and compared with
@@ -63,12 +65,13 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 
 ## In progress
 
-- The second half of the fifth [slice of V0.2](roadmap.md#slices-of-v02): changing lists.
+- The first half of the sixth [slice of V0.2](roadmap.md#slices-of-v02): own middleware.
 
 ## Next
 
-1. The sixth slice of V0.2: own middleware, and functions that get `req` or `res`.
-2. Learn from the open source projects that Ali names. See
+1. The second half of the sixth slice of V0.2: other functions that get `req` or `res`.
+2. The seventh slice: an inventory that gives every part of the project a result.
+3. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
 A stage of its own brings the tool to npm, as a trial after V0.6 and officially with V1.0. See the
@@ -76,9 +79,10 @@ A stage of its own brings the tool to npm, as a trial after V0.6 and officially 
 
 ## To decide during V0.2
 
-The [release](spec/releases/v0.2.md) asks for this, and Ali decides it before the release:
+Ali decides these before the [release](spec/releases/v0.2.md):
 
-- What a DTO is for, when a request may hold values of any type (D-023, D-029). No DTO is generated today.
+- Which later release converts what the inventory finds, such as a job that starts with the app.
+- What a DTO is for, when a request may hold values of any type (D-023, D-029). The release asks for DTOs, and none is generated today.
 
 ## Skills still due
 

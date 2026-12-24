@@ -1,4 +1,5 @@
 import { isOperand, type Step, type Value } from "../../models/index.js";
+import { writeAsk } from "./write-ask.js";
 import { writeChange } from "./write-change.js";
 import { writeItem } from "./write-item.js";
 import { writeCondition } from "./write-condition.js";
@@ -28,11 +29,16 @@ function findGroup({ kind }: Step): "variable" | "change" | "other" {
 
 function writeStep(step: Step, indent: string, names: Names): string {
   switch (step.kind) {
-    case "respond": {
-      if (step.status === 204) return "return NoContent();";
-      const start = step.status === 200 ? "Ok(" : `StatusCode(${String(step.status)}, `;
-      const before = `return ${start}`;
-      return `${before}${writeValue(step.body, { indent, before }, names)});`;
+    case "respond":
+      return names.isAction
+        ? writeActionAnswer(step, indent, names)
+        : writeFunctionAnswer(step, indent, names);
+    case "pass":
+      return "return null;";
+    case "ask": {
+      const answer = names.findVariable({ kind: "named", name: step.name, can: [] });
+      const call = writeAsk(step.call, "Request", names);
+      return `if (${call} is { } ${answer})\n${indent}{\n${indent}    return ${answer};\n${indent}}`;
     }
     case "return":
       return `return ${writeResult(step.value, { indent, before: "return " }, names)};`;
@@ -51,6 +57,22 @@ function writeStep(step: Step, indent: string, names: Names): string {
     case "decide":
       return writeDecision(step, indent, names);
   }
+}
+
+type Answer = Extract<Step, { kind: "respond" }>;
+
+/** Uses the methods that every controller has. */
+function writeActionAnswer({ status, body }: Answer, indent: string, names: Names): string {
+  if (status === 204) return "return NoContent();";
+  const start = status === 200 ? "Ok(" : `StatusCode(${String(status)}, `;
+  const before = `return ${start}`;
+  return `${before}${writeValue(body, { indent, before }, names)});`;
+}
+
+function writeFunctionAnswer({ status, body }: Answer, indent: string, names: Names): string {
+  if (status === 204) return "return new NoContentResult();";
+  const before = `return Answers.Json(${String(status)}, `;
+  return `${before}${writeValue(body, { indent, before }, names)});`;
 }
 
 /** A number is a double, as those of a body are, so that a caller can compare it with any other. */

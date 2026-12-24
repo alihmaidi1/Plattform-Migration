@@ -1,5 +1,10 @@
 import type ts from "typescript";
-import { type Diagnostic, type RouteModel, sortBySource } from "../models/index.js";
+import {
+  type Diagnostic,
+  type RequestBody,
+  type RouteModel,
+  sortBySource,
+} from "../models/index.js";
 import { findLostComments, findCommentsAbove } from "./comments/index.js";
 import type { Problem } from "./problems/index.js";
 import { locate } from "./project/index.js";
@@ -8,6 +13,8 @@ import type { FoundRoute } from "./routes/index.js";
 export interface ProjectAnalysis {
   routes: RouteModel[];
   diagnostics: Diagnostic[];
+  /** Missing when the project does not read JSON bodies. */
+  requestBody?: RequestBody;
 }
 
 /** Replaces compiler nodes with file and line, so that the result is plain data. */

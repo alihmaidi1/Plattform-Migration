@@ -1,17 +1,19 @@
 import ts from "typescript";
-import type { Step } from "../../models/index.js";
-import { failure, type Problem, type Result, success } from "../problems/index.js";
+import { findKinds, mayFail, type Step, type Value } from "../../models/index.js";
+import { failure, type Result, success } from "../problems/index.js";
+import { createField } from "./create-field.js";
 import { isConst } from "./find-constant.js";
-import { findInputSource, findTakenInput } from "./find-input.js";
+import { findInputSource, findTakenInput, findTakenName } from "./find-input.js";
 import type { FunctionScope } from "./function-scope.js";
-import { nameResult } from "./name-result.js";
+import { nameKeptValue } from "./name-kept-value.js";
 import { reportCode } from "./report-code.js";
 import { readCondition } from "./read-condition.js";
 import { readOperand } from "./read-operand.js";
 import { readValue } from "./read-value.js";
 
 /**
- * Reads constants. The result of a function gets a step that stores it. The others add none:
+ * Reads constants. The result of a function, a field of the body and anything else that can fail
+ * get a step that stores them, so that they are worked out at their place. The others add none:
  * whoever reads the name reads the value behind it.
  */
 export function readConstants(
@@ -20,50 +22,81 @@ export function readConstants(
 ): Result<Step[]> {
   const steps: Step[] = [];
   for (const declaration of declarationList.declarations) {
-    if (!isConst(declaration)) return failure(reportCode(declaration, scope));
-    const step = readResult(declaration, scope);
-    if (step && !step.ok) return step;
-    if (step) steps.push(step.value);
-    else {
-      const problem = findProblem(declaration, scope);
-      if (problem) return failure(problem);
-    }
+    const found = isConst(declaration)
+      ? readDeclaration(declaration, scope)
+      : failure(reportCode(declaration, scope));
+    if (!found.ok) return found;
+    steps.push(...found.value);
   }
   return success(steps);
 }
 
-/** Reads `const name = call()`. */
-function readResult(
+function readDeclaration(
   declaration: ts.VariableDeclaration,
   scope: FunctionScope,
-): Result<Step> | undefined {
+): Result<Step[]> {
   const { name, initializer } = declaration;
-  const operand = initializer && ts.isIdentifier(name) && readOperand(initializer, scope);
-  if (!operand) return;
-  if (!operand.ok) return operand;
-  if (operand.value.kind !== "call") return;
-  return success({ kind: "keep", name: nameResult(declaration, scope), value: operand.value });
+  const unsupported = failure(reportCode(declaration, scope));
+  if (!initializer) return unsupported;
+  const hasInputs = findInputSource(initializer, scope) !== undefined;
+  if (ts.isObjectBindingPattern(name)) {
+    if (!hasInputs) return readFields(name, initializer, scope);
+    return name.elements.every((element) => findTakenInput(element, scope))
+      ? success([])
+      : unsupported;
+  }
+  if (!ts.isIdentifier(name)) return unsupported;
+  return hasInputs ? success([]) : readNamed(declaration, initializer, scope);
 }
 
-function findProblem(
-  declaration: ts.VariableDeclaration,
+/** Reads `const { name, email: address } = req.body`. */
+function readFields(
+  { elements, parent }: ts.ObjectBindingPattern,
+  initializer: ts.Expression,
   scope: FunctionScope,
-): Problem | undefined {
-  const { name, initializer } = declaration;
-  if (!initializer) return reportCode(declaration, scope);
-  const hasSource = findInputSource(initializer, scope) !== undefined;
-  if (ts.isObjectBindingPattern(name)) {
-    // const {} = audit(req); takes no name, but still makes the call.
-    const isReadable = name.elements.every((element) => findTakenInput(element, scope));
-    return hasSource && isReadable ? undefined : reportCode(declaration, scope);
+): Result<Step[]> {
+  const unsupported = failure(reportCode(parent, scope));
+  const target = readOperand(initializer, scope);
+  if (target && !target.ok) return target;
+  // Without a name, the source would still fail for a missing value. A call would run repeatedly.
+  if (!target || target.value.kind === "call" || elements.length === 0) return unsupported;
+  const steps: Step[] = [];
+  for (const element of elements) {
+    const taken = findTakenName(element);
+    const field = taken === undefined ? undefined : createField(target.value, taken);
+    if (!field) return unsupported;
+    steps.push(keep(element, field, scope));
   }
-  if (!ts.isIdentifier(name)) return reportCode(declaration, scope);
-  if (hasSource) return;
-  const value = readValue(initializer, scope);
-  if (value.ok) return;
+  return success(steps);
+}
+
+/** Reads `const name = value`. */
+function readNamed(
+  declaration: ts.VariableDeclaration,
+  initializer: ts.Expression,
+  scope: FunctionScope,
+): Result<Step[]> {
+  const operand = readOperand(initializer, scope);
+  if (operand && !operand.ok) return operand;
+  const value = operand ?? readValue(initializer, scope);
+  if (value.ok) {
+    const { kind } = value.value;
+    const isKept = kind === "call" || kind === "field" || mayFail(value.value);
+    return success(isKept ? [keep(declaration, value.value, scope)] : []);
+  }
   const condition = readCondition(initializer, scope);
-  if (condition.ok) return;
+  if (condition.ok && !mayFail({ kind: "truth", condition: condition.value })) return success([]);
   // A problem in another function says more than the name of the constant.
-  const isElsewhere = condition.problem.cause !== undefined;
-  return isElsewhere ? condition.problem : reportCode(declaration, scope);
+  const isElsewhere = !condition.ok && condition.problem.cause !== undefined;
+  return isElsewhere ? condition : failure(reportCode(declaration, scope));
+}
+
+function keep(
+  constant: ts.VariableDeclaration | ts.BindingElement,
+  value: Value,
+  scope: FunctionScope,
+): Step {
+  const name = nameKeptValue(constant, scope);
+  scope.kept.set(constant, { kind: "named", name, can: findKinds(value) });
+  return { kind: "keep", name, value };
 }

@@ -4,12 +4,12 @@ import type { ExpressUsage } from "../express/index.js";
 import { findLoadedFiles } from "../imports/index.js";
 import { type Problem, reportAffectedRoute, reportDuplicateRoute } from "../problems/index.js";
 import type { SourceProject } from "../project/index.js";
-import type { CollectedRoutes, FoundRoute } from "../routes/index.js";
+import type { AppRoutes, CollectedRoutes, FoundRoute } from "../routes/index.js";
 import { findInterferences, type Interference } from "./find-interferences.js";
 
 /** Keeps the routes that answer in Express as they stand in the code, and reports the others. */
 export function collectReachableRoutes(
-  found: readonly FoundRoute[],
+  { routes: found, bodyParsers }: Pick<AppRoutes, "routes" | "bodyParsers">,
   { usages, unreadCode }: { usages: readonly ExpressUsage[]; unreadCode: readonly Problem[] },
   project: SourceProject,
 ): CollectedRoutes {
@@ -17,7 +17,7 @@ export function collectReachableRoutes(
   if (!first) return { routes: [], problems: [] };
   // Every route is in the file of the only app.
   const loadedFiles = findLoadedFiles(first.call.getSourceFile(), project);
-  const readCalls = new Set(found.map(({ call }) => call));
+  const readCalls = new Set([...found.map(({ call }) => call), ...bodyParsers]);
   const interferences = findInterferences(usages, readCalls, unreadCode);
   const routes: FoundRoute[] = [];
   const affected: FoundRoute[] = [];

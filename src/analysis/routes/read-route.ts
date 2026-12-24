@@ -1,6 +1,6 @@
-import ts from "typescript";
+import type ts from "typescript";
 import { findParameterNames, type RouteModel } from "../../models/index.js";
-import { type AppCall, findEndOfChain } from "../express/index.js";
+import type { AppCall } from "../express/index.js";
 import {
   failure,
   type Problem,
@@ -13,6 +13,7 @@ import {
   success,
 } from "../problems/index.js";
 import { type FoundFunction, type FunctionReader, readHandler } from "../handlers/index.js";
+import { findDirectStatement } from "./find-direct-statement.js";
 import { findHttpMethod } from "./find-http-method.js";
 import { readPath } from "./read-path.js";
 
@@ -54,11 +55,4 @@ export function readRoute(
 
 function reportOtherCall({ method, call }: AppCall): Problem {
   return method === "use" ? reportMiddleware(call) : reportAppCall(call, method);
-}
-
-/** The statement of a route at the top level. In a function or condition it may never run. */
-function findDirectStatement({ call, app }: AppCall): ts.Statement | undefined {
-  const statement = findEndOfChain(call).parent;
-  const isDirect = ts.isExpressionStatement(statement) && statement.parent === app.getSourceFile();
-  return isDirect ? statement : undefined;
 }

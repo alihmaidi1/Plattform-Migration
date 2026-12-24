@@ -92,7 +92,7 @@ describe("conditions", () => {
     [`"1" === req.params.id`, { kind: "equals", input: id, to: "1" }],
     [`req.params.id === req.query.q`, { kind: "equals", input: id, to: q }],
     [`req.query.q === undefined`, { kind: "missing", input: q }],
-    [`typeof req.query.q === "string"`, { kind: "single", input: q }],
+    [`typeof req.query.q === "string"`, { kind: "typed", input: q, as: "text" }],
     [`req.query.q`, { kind: "filled", input: q }],
     [`!req.query.q`, { kind: "not", condition: { kind: "filled", input: q } }],
     [

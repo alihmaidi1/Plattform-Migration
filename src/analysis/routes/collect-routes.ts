@@ -1,18 +1,27 @@
 import type ts from "typescript";
-import { findWideParameters, type FunctionReader, type WideParameters } from "../handlers/index.js";
-import type { AppCall } from "../express/index.js";
+import type { RequestBody } from "../../models/index.js";
+import { type FunctionReader, measureWidth, type WideParameters } from "../handlers/index.js";
+import { type AppCall, isBodyParser, isExpress4 } from "../express/index.js";
 import {
   type Problem,
   reportMultipleApps,
+  reportRouteBeforeBody,
   reportRouteOnUnsupportedVersion,
 } from "../problems/index.js";
 import type { SourceProject } from "../project/index.js";
+import { findDirectStatement } from "./find-direct-statement.js";
 import { findDuplicateCalls } from "./find-duplicate-calls.js";
 import { type FoundRoute, readRoute } from "./read-route.js";
 
 export interface CollectedRoutes {
   routes: FoundRoute[];
   problems: Problem[];
+}
+
+export interface AppRoutes extends CollectedRoutes {
+  /** The calls that make the project read JSON bodies. */
+  bodyParsers: ts.CallExpression[];
+  requestBody: RequestBody | undefined;
 }
 
 interface ScannedApp {
@@ -23,19 +32,44 @@ interface ScannedApp {
 
 type ReportRoute = (route: ts.Node) => Problem;
 
-/** Turns every call on the app into either a route or a problem. */
-export function collectRoutes(app: ScannedApp, project: SourceProject): CollectedRoutes {
-  const found = readRoutes(app.appCalls, project, new Set());
+/** Turns every call on the app into a route, a reader of the body or a problem. */
+export function collectRoutes(app: ScannedApp, project: SourceProject): AppRoutes {
+  const bodyParsers = findBodyParsers(app.appCalls, project);
+  const otherCalls = app.appCalls.filter(({ call }) => !bodyParsers.includes(call));
+  const [firstParser] = bodyParsers;
+  const all = readRoutes(otherCalls, project, {
+    hasBody: firstParser !== undefined,
+    wideParameters: new Map(),
+  });
+  const found = firstParser ? rejectEarlierRoutes(all, firstParser) : all;
   const report = findProjectReport(app);
-  return report ? rejectRoutes(found, report) : found;
+  return {
+    ...(report ? rejectRoutes(found, report) : found),
+    bodyParsers,
+    requestBody: firstParser && describeBody(project),
+  };
+}
+
+function findBodyParsers(
+  appCalls: readonly AppCall[],
+  { checker }: SourceProject,
+): ts.CallExpression[] {
+  return appCalls
+    .filter((appCall) => isBodyParser(appCall, checker) && findDirectStatement(appCall))
+    .map(({ call }) => call);
+}
+
+function describeBody({ manifest }: SourceProject): RequestBody {
+  return { withoutJson: manifest && isExpress4(manifest) ? "empty-object" : "missing" };
 }
 
 function readRoutes(
   appCalls: readonly AppCall[],
   project: SourceProject,
-  wideParameters: WideParameters,
+  { hasBody, wideParameters }: { hasBody: boolean; wideParameters: WideParameters },
 ): CollectedRoutes {
-  const reader: FunctionReader = { project, wideParameters, known: new Map() };
+  const width = measureWidth(wideParameters);
+  const reader: FunctionReader = { project, hasBody, wideParameters, known: new Map() };
   const duplicateCalls = findDuplicateCalls(appCalls);
   const routes: FoundRoute[] = [];
   const problems: Problem[] = [];
@@ -46,10 +80,24 @@ function readRoutes(
   }
   // A function is written once for all its callers, and a later one can give it other values. So
   // the routes are read again until every parameter allows for everything that it gets.
-  const wide = routes.flatMap(({ route }) => findWideParameters(route.steps));
-  return wide.every((parameter) => wideParameters.has(parameter))
+  return measureWidth(wideParameters) === width
     ? { routes, problems }
-    : readRoutes(appCalls, project, new Set([...wideParameters, ...wide]));
+    : readRoutes(appCalls, project, { hasBody, wideParameters });
+}
+
+/** The new project reads the body before every route, so all of them have to stand after it. */
+function rejectEarlierRoutes(
+  { routes, problems }: CollectedRoutes,
+  parser: ts.CallExpression,
+): CollectedRoutes {
+  const isEarlier = ({ call }: FoundRoute) => call.getStart() < parser.getStart();
+  return {
+    routes: routes.filter((route) => !isEarlier(route)),
+    problems: [
+      ...problems,
+      ...routes.filter(isEarlier).map(({ call }) => reportRouteBeforeBody(call)),
+    ],
+  };
 }
 
 /** The message for every route, when the project as a whole cannot be converted. */

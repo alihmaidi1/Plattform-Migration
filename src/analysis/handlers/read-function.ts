@@ -1,9 +1,10 @@
 import ts from "typescript";
 import {
   findKinds,
+  type FunctionCall,
   type FunctionModel,
   type NamedValue,
-  REQUEST_KINDS,
+  type SourceLocation,
   type Step,
   type ValueKind,
 } from "../../models/index.js";
@@ -22,22 +23,28 @@ import type { FoundFunction, FunctionNode } from "./find-function.js";
 import type { FunctionScope } from "./function-scope.js";
 import { isPlainParameter } from "./is-plain-parameter.js";
 import { readBody } from "./read-body.js";
-import { identifyParameter, type WideParameters } from "./wide-parameters.js";
+import { findParameterKinds, widenParameters, type WideParameters } from "./wide-parameters.js";
 
 /** What reading a function needs besides the function itself. */
 export interface FunctionReader {
   project: SourceProject;
+  /** Filled while calls are read, also those of routes that are not converted. */
   wideParameters: WideParameters;
+  /** True when the project reads JSON bodies. */
+  hasBody: boolean;
   /** Filled while functions are read, so that each one is read once. */
   known: Map<FunctionNode, Result<FunctionModel>>;
 }
 
 /** Reads a function that computes a value. `callers` are the functions that are being read. */
-export function readFunction(
+export function readCalledFunction(
   found: FoundFunction,
+  values: FunctionCall["arguments"],
   reader: FunctionReader,
   callers: readonly ts.Node[] = [],
 ): Result<FunctionModel> {
+  const owner = { name: found.name, source: findSource(found, reader.project) };
+  widenParameters(reader.wideParameters, owner, values);
   const result = reader.known.get(found.node) ?? readNewFunction(found, reader, callers);
   reader.known.set(found.node, result);
   return result;
@@ -54,20 +61,22 @@ function readNewFunction(
   if (problem) return failure(problem);
 
   const file = node.getSourceFile();
-  const source = locate(file, node.getStart(), project.root);
+  const source = findSource(found, project);
   const parameters = node.parameters.map((parameter, index): NamedValue => {
-    const isWide = wideParameters.has(identifyParameter({ name, source }, index));
-    const can: readonly ValueKind[] = isWide ? REQUEST_KINDS : ["text"];
+    const can = findParameterKinds(wideParameters, { name, source }, index);
     return { kind: "named", name: parameter.name.getText(), can };
   });
   const steps = readBody({
     owner: node,
     request: undefined,
     response: undefined,
+    hasBody: reader.hasBody,
     pathParameters: [],
     parameters: findParameterSymbols(node, parameters, project.checker),
+    kept: new Map(),
     project,
-    readFunction: (called) => readFunction(called, reader, [...callers, node]),
+    readFunction: (called, values) =>
+      readCalledFunction(called, values, reader, [...callers, node]),
   });
   if (!steps.ok) return steps;
   return success({
@@ -81,6 +90,10 @@ function readNewFunction(
       .flatMap((statement) => findLostComments(statement, statement))
       .map((position) => locate(file, position, project.root)),
   });
+}
+
+function findSource({ node }: FoundFunction, { root }: SourceProject): SourceLocation {
+  return locate(node.getSourceFile(), node.getStart(), root);
 }
 
 function findFormProblem(

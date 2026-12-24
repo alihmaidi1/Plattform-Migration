@@ -20,7 +20,11 @@ export interface Conversion {
 export function convert(source: string, output: string): Conversion {
   const analysis = readSource(source, output);
   const sourceName = basename(resolve(source));
-  const { files, routes, diagnostics } = generateProject(sourceName, analysis.routes);
+  const { files, routes, diagnostics } = generateProject(
+    sourceName,
+    analysis.routes,
+    analysis.requestBody,
+  );
   if (routes.length > 0) {
     checkTargets(source, output, files);
     writeFiles(output, files);

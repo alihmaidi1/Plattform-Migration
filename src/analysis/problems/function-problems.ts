@@ -33,7 +33,7 @@ export function reportArgument(argument: ts.Node): Problem {
   return problemAt(
     argument,
     "unsupported-function",
-    "This value cannot be given to a function yet. It can be a text, a value of req.params or req.query, or a text that another function gives back.",
+    "This value cannot be given to a function yet. It can be a text, a value of req.params, req.query or req.body, or a text that another function gives back.",
   );
 }
 

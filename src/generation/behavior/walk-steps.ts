@@ -6,18 +6,22 @@ import {
   type Input,
   isOnly,
   type NamedValue,
+  mayBeMissing,
   type Operand,
   type Step,
   type Value,
 } from "../../models/index.js";
 import { expandLiteral } from "./expand-literal.js";
 
-/** The query values that the steps use, each one once, in the order of their first use. */
-export function findQueryInputs(steps: readonly Step[]): Input[] {
+/**
+ * The values of the query and the body that the steps use, each one once, in the order of their
+ * first use. Those of the path are parameters of the method.
+ */
+export function findReadInputs(steps: readonly Step[]): Input[] {
   const inputs = findValues(steps)
     .filter((value) => value.kind === "input")
-    .filter(({ from }) => from === "query");
-  return [...new Map(inputs.map((input) => [input.name, input])).values()];
+    .filter(({ from }) => from !== "path");
+  return [...new Map(inputs.map((input) => [`${input.from} ${input.name}`, input])).values()];
 }
 
 /** The names under which the steps store results. */
@@ -29,10 +33,23 @@ export function findKeptValues(steps: readonly Step[]): NamedValue[] {
   }));
 }
 
-/** True when the C# code of the steps needs the methods of `Support/QueryValues.cs`. */
-export function usesQueryValues(steps: readonly Step[]): boolean {
+export function usesQuery(steps: readonly Step[]): boolean {
+  return findReadInputs(steps).some(({ from }) => from === "query");
+}
+
+/** True when the steps use a value of the body, also one that another function gave them. */
+export function usesJson(steps: readonly Step[]): boolean {
+  return findValues(steps).some(mayBeJson);
+}
+
+/** True when the C# code of the steps calls methods of the folder `Support/`. */
+export function usesSupport(steps: readonly Step[]): boolean {
+  return usesQuery(steps) || usesJson(steps) || usesOptionalValues(steps);
+}
+
+/** True when the C# code of the steps needs the methods of `Support/OptionalValues.cs`. */
+export function usesOptionalValues(steps: readonly Step[]): boolean {
   return findValues(steps).some((value) => {
-    if (value.kind === "input") return value.from === "query";
     if (value.kind === "text") {
       return value.parts.some((part) => typeof part !== "string" && needsToText(part));
     }
@@ -45,8 +62,8 @@ export function needsToText(part: Operand): boolean {
   return !isOnly(part, "text");
 }
 
-export function mayBeMissing(value: Value): boolean {
-  return findKinds(value).includes("missing");
+export function mayBeJson(value: Value): boolean {
+  return findKinds(value).includes("json");
 }
 
 /** Every text and field name that the generated code will hold, also in the called functions. */

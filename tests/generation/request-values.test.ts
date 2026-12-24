@@ -99,7 +99,7 @@ describe("conditions in C#", () => {
     [{ kind: "equals", input: q, to: id }, `Equals(q, id)`, `!Equals(q, id)`],
     [missing, `q is null`, `q is not null`],
     [filled, `q is not (null or "")`, `q is null or ""`],
-    [{ kind: "single", input: q }, `q is string`, `q is not string`],
+    [{ kind: "typed", input: q, as: "text" }, `q is string`, `q is not string`],
     [
       { kind: "all", conditions: [filled, any] },
       `q is not (null or "") && (q is "a" || q is null)`,

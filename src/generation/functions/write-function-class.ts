@@ -1,5 +1,5 @@
 import type { FunctionModel, GeneratedFile } from "../../models/index.js";
-import { findKeptValues, usesQueryValues } from "../behavior/index.js";
+import { findKeptValues, usesSupport } from "../behavior/index.js";
 import {
   createNames,
   type MethodNames,
@@ -18,7 +18,7 @@ export function writeFunctionClass(
   { name, functions }: FunctionClass,
   methods: MethodNames,
 ): GeneratedFile {
-  const needsSupport = functions.some(({ called }) => usesQueryValues(called.steps));
+  const needsSupport = functions.some(({ called }) => usesSupport(called.steps));
   const ownMethods = shortenNames(methods, name);
   const content = fillTemplate(readTemplate("Functions.cs"), {
     usings: needsSupport ? `using ${project}.Support;\n\n` : "",

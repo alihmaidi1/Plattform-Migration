@@ -9,6 +9,11 @@ export function analyzeProject(folder: string): ProjectAnalysis {
   const project = loadProject(folder);
   const scan = scanProject(project);
   const found = collectRoutes(scan, project);
-  const { routes, problems } = collectReachableRoutes(found.routes, scan, project);
-  return buildReport(routes, [...scan.problems, ...found.problems, ...problems], project.root);
+  const { routes, problems } = collectReachableRoutes(found, scan, project);
+  const report = buildReport(
+    routes,
+    [...scan.problems, ...found.problems, ...problems],
+    project.root,
+  );
+  return found.requestBody ? { ...report, requestBody: found.requestBody } : report;
 }

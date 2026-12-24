@@ -13,6 +13,7 @@ export type DiagnosticCode =
   | "unsupported-function"
   | "unsupported-middleware"
   | "unsupported-multiple-apps"
+  | "unsupported-request-body"
   | "unsupported-response-body"
   | "unsupported-response-status"
   | "unsupported-route-handler"

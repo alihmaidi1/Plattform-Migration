@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { generateProject } from "../../src/generation/index.js";
 import type { HttpMethod, JsonValue, RouteModel } from "../../src/models/index.js";
@@ -124,12 +125,36 @@ describe("names", () => {
     ["2fa", "App2fa"],
     ["web-application", "AppWebApplication"],
     ["program", "AppProgram"],
+    ["request-body", "AppRequestBody"],
+    ["json-numbers", "AppJsonNumbers"],
     ["results", "AppResults"],
     ["SYSTEM", "AppSYSTEM"],
     ["متجر", "App"],
   ])("names the project of %s", (source, name) => {
     const paths = generateProject(source, []).files.map(({ path }) => path);
     expect(paths).toContain(`${name}.csproj`);
+  });
+
+  it("gives no project the name of a type that a template uses", () => {
+    const types = readdirSync("templates/aspnet")
+      .filter((file) => file.endsWith(".cs"))
+      .flatMap((file) => {
+        const code = readFileSync(`templates/aspnet/${file}`, "utf8");
+        const statements = code.replace(/^\s*(\/\/|using |namespace ).*$/gm, "");
+        // Names in front of a member and behind `new`. A generic type cannot be a namespace.
+        return [...statements.matchAll(/(?:\bnew |(?<![\w."\\]))([A-Z]\w+)(?=[.(])/g)];
+      })
+      .filter(
+        ({ 0: text, index, input }) =>
+          text.startsWith("new ") || input[index + text.length] === ".",
+      )
+      .map(([, type]) => type ?? "");
+    expect(types).toContain("JsonValues");
+    for (const type of types) {
+      if (["Request", "Escapes"].includes(type)) continue;
+      const paths = generateProject(type, []).files.map(({ path }) => path);
+      expect(paths).toContain(`App${type}.csproj`);
+    }
   });
 
   it.each([

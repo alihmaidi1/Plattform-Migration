@@ -155,7 +155,7 @@ describe("other calls on the app", () => {
     ["unsupported-route-path", `app.delete("/a/:id?", (req, res) => res.json(1));`],
     ["unsupported-app-call", `app.options("/a", (req, res) => res.json(1));`],
     ["unsupported-app-call", `app.POST("/a", (req, res) => res.json(1));`],
-    ["unsupported-middleware", `app.use(express.json());`],
+    ["unsupported-middleware", `app.use(cors());`],
     ["unsupported-app-call", `app.all("/a", (req, res) => res.json(1));`],
     ["unsupported-app-call", `app.set("json spaces", 2);`],
     ["unsupported-app-call", `app.route("/a").get((req, res) => res.json(1));`],

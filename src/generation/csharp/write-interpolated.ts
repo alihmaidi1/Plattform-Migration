@@ -1,5 +1,5 @@
 import type { Operand } from "../../models/index.js";
-import { needsToText } from "../behavior/index.js";
+import { mayBeJson, needsToText } from "../behavior/index.js";
 import { type Names, writeOperand } from "./write-operand.js";
 import { escapeString } from "./write-string.js";
 
@@ -7,7 +7,8 @@ import { escapeString } from "./write-string.js";
 export function writeInterpolated(parts: readonly (string | Operand)[], names: Names): string {
   const pieces = parts.map((part) => {
     if (typeof part === "string") return escapeString(part).replace(/[{}]/g, "$&$&");
-    return `{${writeOperand(part, names)}${needsToText(part) ? ".ToText()" : ""}}`;
+    if (!needsToText(part)) return `{${writeOperand(part, names)}}`;
+    return `{${writeOperand(part, names)}.${mayBeJson(part) ? "ToJsonText" : "ToText"}()}`;
   });
   return `$"${pieces.join("")}"`;
 }

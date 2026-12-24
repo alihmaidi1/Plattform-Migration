@@ -13,12 +13,21 @@ const ONE_MAJOR = /^[\^~=v\s]*(\d+)(?:\.[\dx*]+)*(?:-\S+)?$/i;
 
 /** The first version of Express in package.json that is plainly not a supported one. */
 export function findUnsupportedVersion(manifest: ts.SourceFile): ts.StringLiteral | undefined {
+  return findVersions(manifest).find((version) => isUnsupported(version.text));
+}
+
+/** True when the first version of Express in package.json is plainly 4. Otherwise 5 is assumed. */
+export function isExpress4(manifest: ts.SourceFile): boolean {
+  const [version] = findVersions(manifest);
+  return version !== undefined && ONE_MAJOR.exec(version.text)?.[1] === "4";
+}
+
+function findVersions(manifest: ts.SourceFile): ts.StringLiteral[] {
   const [statement] = manifest.statements;
-  if (!statement || !ts.isExpressionStatement(statement)) return undefined;
+  if (!statement || !ts.isExpressionStatement(statement)) return [];
   return DEPENDENCY_LISTS.map((list) => findValue(findValue(statement.expression, list), "express"))
     .filter((value) => value !== undefined)
-    .filter(ts.isStringLiteral)
-    .find((version) => isUnsupported(version.text));
+    .filter(ts.isStringLiteral);
 }
 
 function findValue(object: ts.Expression | undefined, key: string): ts.Expression | undefined {

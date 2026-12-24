@@ -25,6 +25,10 @@ output/
   Support/                 only what the routes need
     KeepBlankText.cs       with parameters in a path
     QueryValues.cs         with values of the query
+    OptionalValues.cs      with values that can be missing, in an object or a text
+    RequestBody.cs         with app.use(express.json()), and the two below
+    JsonNumbers.cs
+    JsonValues.cs
 ```
 
 Use controllers, not Minimal APIs (V0.1 and V0.3). Do not add services, DTOs, a
@@ -117,7 +121,11 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | Query value | `var q = Request.ReadQuery("q");` at the top of the action. An `object?` that is `null`, a `string` or a `string[]` |
 | Query value as a field of an object | `.AddIfPresent("q", q)` behind a dictionary, because JavaScript leaves a missing field out |
 | Text with values | `$"Hello, {name}!"`, and `{q.ToText()}` for a query value |
+| Request body | `var body = Request.ReadBody();` at the top of the action. An `object?` as `JsonValues.cs` describes it |
+| Field of the body | `body.GetField("name")`, and `body.FindField("name")` for `req.body?.name` |
+| Value of the body in a text | `{name.ToJsonText()}` |
 
+- Do not use `[FromBody]` or a typed DTO to read a body. Both refuse requests that Express accepts (D-029).
 - Do not use `Request.Query` or `[FromQuery]`. Both ignore the case of the name, and Express does not.
 - `KeepBlankText` belongs to every project with path values. Without it `/students/%20` answers 400.
 
@@ -147,7 +155,10 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | `missing`, `null` | `q is null` | `q is not null` |
 | `true` | `RulesFunctions.IsKnown(id)` | `!RulesFunctions.IsKnown(id)` |
 | `filled` | `q is not (null or "")` | `q is null or ""` |
-| `single` | `q is string` | `q is not string` |
+| `typed` as `text` | `q is string` | `q is not string` |
+| `filled` for a value of the body | `name.IsFilled()` | `!name.IsFilled()` |
+| `null` for a value of the body | `name.IsJsonNull()` | `!name.IsJsonNull()` |
+| `equals` with a number | `age is 18d` | `age is not 18d` |
 
 These patterns work for a `string` and for an `object?`, and compare text exactly. Write `not` by
 writing the opposite, never as `!(...)`. A condition that is always true would not build, because the

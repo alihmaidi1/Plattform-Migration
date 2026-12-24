@@ -5,7 +5,7 @@ import {
   type RouteModel,
   type SourceLocation,
 } from "../../models/index.js";
-import { findKeptValues, findQueryInputs } from "../behavior/index.js";
+import { findKeptValues, findReadInputs } from "../behavior/index.js";
 import {
   createNames,
   type MethodNames,
@@ -24,7 +24,7 @@ export function writeAction(route: RouteModel, action: string, methods: MethodNa
   const template = readTemplate("Action.cs");
   const commentIndent = findIndent(template, "source");
   const pathInputs = findPathInputs(path);
-  const values = [...pathInputs, ...findQueryInputs(steps), ...findKeptValues(steps)];
+  const values = [...pathInputs, ...findReadInputs(steps), ...findKeptValues(steps)];
   const variables = nameVariables(values);
   const names = createNames(variables, methods);
   return fillTemplate(template, {
@@ -57,9 +57,10 @@ function writeRoutePath(path: string, variables: readonly Variable[]): string {
 }
 
 function writeBody({ steps }: RouteModel, names: Names, indent: string): string {
-  const reads = findQueryInputs(steps).map(
-    (input) => `var ${names.findVariable(input)} = Request.ReadQuery(${writeString(input.name)});`,
-  );
+  const reads = findReadInputs(steps).map((input) => {
+    const read = input.from === "body" ? "ReadBody()" : `ReadQuery(${writeString(input.name)})`;
+    return `var ${names.findVariable(input)} = Request.${read};`;
+  });
   const code = writeSteps(steps, indent, names);
   if (reads.length === 0) return code;
   // Variables stand together, before the empty line.

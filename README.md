@@ -4,8 +4,8 @@ The goal is a command line tool that reads an Express.js + TypeScript project an
 generates an ASP.NET Core + C# project with the same observable behavior.
 
 **Today it converts GET, POST, PUT, PATCH and DELETE routes that send JSON.** The routes can use values
-of the path and the query, decide with `if`, and call functions in any file of the project. It reports everything else with its file and line, and
-leaves it out of the new project.
+of the path, the query and a JSON body, decide with `if`, and call functions in any file of the project.
+It reports everything else with its file and line, and leaves it out of the new project.
 
 ## Try it
 
@@ -91,12 +91,47 @@ public static string? ValidateId(string id)
 }
 ```
 
+A project with `app.use(express.json())` can read JSON bodies. This route:
+
+```ts
+app.post("/students", (req, res) => {
+  const { name } = req.body;
+  if (!name) return res.status(400).json({ error: "name is required" });
+  res.status(201).json({ name });
+});
+```
+
+becomes:
+
+```csharp
+// Source: src/app.ts:5
+[HttpPost("/students")]
+public IActionResult Post()
+{
+    var body = Request.ReadBody();
+    var name = body.GetField("name");
+
+    if (!name.IsFilled())
+    {
+        return StatusCode(400, new
+        {
+            error = "name is required",
+        });
+    }
+
+    return StatusCode(201, new Dictionary<string, object?>().AddIfPresent("name", name));
+}
+```
+
+The new project accepts what Express accepts, such as a number as the name, and answers 400 for broken
+JSON as Express does. The files in `Support/` see to that.
+
 Comments directly above a route or function are copied too. The report lists the comments inside them,
 which are not copied.
 
 Projects on Express 4 and 5 are supported.
 
-It reports what it cannot convert, such as a request body or a
+It reports what it cannot convert, such as a list in memory or a
 calculation, with the file and line. When the cause is in another file, it names that place as well. It also reports a file that loads the app with
 `require("./app")`, because routes added there are not read. A route that unsupported
 code before it may affect, such as `app.use(checkLogin)`, is reported and not converted.
@@ -111,7 +146,7 @@ tested. What V0.2 adds is not in a release yet.
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, and functions in other files are done |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, and JSON bodies are done |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

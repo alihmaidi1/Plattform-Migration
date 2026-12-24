@@ -1,10 +1,12 @@
 export { expandLiteral } from "./expand-literal.js";
 export {
   findKeptValues,
-  findQueryInputs,
+  findReadInputs,
   findTexts,
-  mayBeMissing,
+  mayBeJson,
   measureDepth,
   needsToText,
-  usesQueryValues,
+  usesOptionalValues,
+  usesQuery,
+  usesSupport,
 } from "./walk-steps.js";

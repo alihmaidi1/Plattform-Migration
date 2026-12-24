@@ -1,10 +1,12 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { analyzeProject } from "../../src/analysis/index.js";
 import { run } from "../cli/run.js";
 import { HTTP_METHODS } from "../../src/models/index.js";
+import { bodyFiles, bodyRequests } from "./body-values.js";
 import { hardValuesApp } from "./hard-values.js";
 import { functionFiles, functionRequests } from "./project-functions.js";
 import { requestValues, requestValuesApp } from "./request-values.js";
@@ -116,6 +118,20 @@ it.each([
     const expected = isAnswer ? source : { ...target, status: source.status };
     expect({ request, ...target }).toEqual({ request, ...expected });
   }
+});
+
+it("answers like an app that reads JSON bodies", async () => {
+  const project = writeProject("body-values", bodyFiles);
+  expect(analyzeProject(project).diagnostics).toEqual([]);
+  const dll = await buildTarget(project, "BodyValues");
+  const answers = await compare(join(project, "app.ts"), dll, bodyRequests);
+  // All of them, so that one difference does not hide the others.
+  const differences = answers.filter(({ source, target }) => {
+    // Express sends an HTML page with an error.
+    const isAnswer = source.contentType?.startsWith("application/json");
+    return !isDeepStrictEqual(target, isAnswer ? source : { ...target, status: source.status });
+  });
+  expect(differences).toEqual([]);
 });
 
 it("answers like an app with unusual names and values", async () => {

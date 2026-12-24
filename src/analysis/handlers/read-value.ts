@@ -2,7 +2,7 @@ import ts from "typescript";
 import {
   type Condition,
   findKinds,
-  type JsonValue,
+  mayBeMissing,
   type Operand,
   type Value,
 } from "../../models/index.js";
@@ -14,6 +14,7 @@ import {
   success,
 } from "../problems/index.js";
 import { findConstantValue } from "./find-constant.js";
+import { findPlainLiteral } from "./find-plain-literal.js";
 import type { FunctionScope } from "./function-scope.js";
 import { readCondition } from "./read-condition.js";
 import { readOperand } from "./read-operand.js";
@@ -51,27 +52,6 @@ function isTrueOrFalse(condition: Condition): boolean {
   return condition.kind !== "filled";
 }
 
-function findPlainLiteral(node: ts.Expression): JsonValue | undefined {
-  if (ts.isStringLiteralLike(node)) return node.text;
-  if (ts.isNumericLiteral(node)) return findNumber(node, 1);
-  if (
-    ts.isPrefixUnaryExpression(node) &&
-    node.operator === ts.SyntaxKind.MinusToken &&
-    ts.isNumericLiteral(node.operand)
-  ) {
-    return findNumber(node.operand, -1);
-  }
-  if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
-  if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
-  return node.kind === ts.SyntaxKind.NullKeyword ? null : undefined;
-}
-
-function findNumber(literal: ts.NumericLiteral, sign: 1 | -1): number | undefined {
-  const value = sign * Number(literal.text);
-  // JSON has no Infinity: JSON.stringify writes null for it.
-  return Number.isFinite(value) ? value : undefined;
-}
-
 function readTemplate(node: ts.TemplateExpression, scope: FunctionScope): Result<Value> {
   const parts: (string | Operand)[] = [node.head.text];
   for (const { expression, literal } of node.templateSpans) {
@@ -102,8 +82,7 @@ function readObject(node: ts.ObjectLiteralExpression, scope: FunctionScope): Res
     const value = readValue(field.value, scope);
     if (!value.ok) return value;
     // A target with one empty value could not leave out one of them and send the other.
-    const kinds = findKinds(value.value);
-    if (kinds.includes("missing") && kinds.includes("null")) {
+    if (mayBeMissing(value.value) && findKinds(value.value).includes("null")) {
       return failure(reportUnclearField(property));
     }
     fields.push([field.name, value.value]);

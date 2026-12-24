@@ -22,7 +22,7 @@ section 13.1). Section numbers refer to the v1.4 specification.
 Write most cases at the first two levels. Use the last two once per fixture.
 Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
 value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`, and a request or
-condition to `tests/e2e/request-values.ts`, and a function to `tests/e2e/project-functions.ts`. If the .NET SDK is missing, those tests must fail or be reported
+condition to `tests/e2e/request-values.ts`, a function to `tests/e2e/project-functions.ts`, and a JSON body to `tests/e2e/body-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
 as not run. They must never pass silently.
 
 ## The built command
@@ -204,6 +204,9 @@ limitations.
 | Name of a query value in another case | Another name | The same name in `Request.Query` |
 | `/m/top` with the routes `/:a/top`, then `/m/:id` | The first route | The more specific one, `/m/{id}` |
 | Encoded slash in a path value, `a%2Fb` | `a/b` | `a%2Fb` |
+| Body with a number where a DTO has a `string` | Accepted | 400 |
+| Broken JSON for an unknown path | 400 | 404 |
+| `req.body.name` without a body | 500 in Express 5, missing in Express 4 | 415 with `[FromBody]` |
 | Unknown route | 404 with an HTML body | 404 with an empty body |
 | `If-None-Match` with the current `ETag` | 304 | 200, and no `ETag` is sent |
 | Path that starts with `/~` | Served | The application does not start |

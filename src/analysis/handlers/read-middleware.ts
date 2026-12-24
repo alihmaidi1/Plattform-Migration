@@ -15,8 +15,8 @@ export function readMiddleware(
   const wanted = findRequestFunction(argument, reader.project);
   if (!wanted.ok) return wanted;
   const { node, found } = wanted.value;
-  const result = reader.asked.get(node) ?? readNewFunction(wanted.value, reader);
-  reader.asked.set(node, result);
+  const result = reader.knownMiddleware.get(node) ?? readNewFunction(wanted.value, reader);
+  reader.knownMiddleware.set(node, result);
   return result.ok || !found ? result : failure(requiredBy(result.problem, argument));
 }
 
@@ -32,7 +32,7 @@ function readNewFunction(
   const statements = found?.statements ?? [];
   return success({
     // Only functions without a name stand in the calls, and those are all in the file of the app.
-    name: found?.name ?? `middleware#${String(reader.asked.size + 1)}`,
+    name: found?.name ?? `middleware#${String(reader.knownMiddleware.size + 1)}`,
     parameters: [],
     steps: steps.value,
     result: [],

@@ -38,13 +38,10 @@ export function reportRouteBehindLostRoute(route: RouteModel, earlier: RouteMode
   );
 }
 
-export function reportRouteBehindLostMiddleware(
-  route: RouteModel,
-  { source }: MiddlewareModel,
-): Diagnostic {
+export function reportBehindLostMiddleware(one: Place, { source }: MiddlewareModel): Diagnostic {
   return diagnosticFor(
-    route,
-    `The middleware at line ${String(source.line)} runs before this route and is not converted.`,
+    one,
+    `The middleware at line ${String(source.line)} runs before this and is not converted.`,
   );
 }
 

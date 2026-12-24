@@ -98,7 +98,7 @@ app.get("/a/:id", check, (req, res) => res.json(1));
 app.get("/b/:key", check, (req, res) => res.json(1));`,
     );
     expect(readAsked(result)).toEqual([["/a/{id}", "check"]]);
-    expect(summarize(result)).toEqual(["unsupported-middleware app.ts:5"]);
+    expect(summarize(result)).toEqual(["unsupported-route-handler app.ts:5"]);
   });
 });
 
@@ -193,6 +193,48 @@ app.get("/students/:id", (req, res) => res.json(1));`);
       "unsupported-middleware app.ts:3",
       "affected-route app.ts:4",
     ]);
+  });
+
+  it("is reported behind unsupported code that covers its whole folder", () => {
+    const result = analyzeApp(`${about}
+app.use("/secret", passport.initialize());
+app.use("/secret/top", (req, res) => res.json("secret"));
+app.use((req, res) => res.status(404).json("none"));`);
+    expect(readPlaces(result)).toMatchObject([{ path: "/", line: 6 }]);
+    expect(summarize(result)).toEqual([
+      "unsupported-middleware app.ts:4",
+      "unsupported-middleware app.ts:5",
+    ]);
+  });
+
+  it.each([
+    ["a function that gets the app", `registerRoutes(app);`],
+    ["a pattern route", `app.all("*", requireLogin);`],
+    ["a route with a pattern for one method", `app.get("/*path", requireLogin);`],
+    ["a chained call", `app.get("/b", (req, res) => res.json(1)).use(requireLogin);`],
+  ])("is reported behind %s, and stops the routes below it", (_name, statement) => {
+    const result = analyzeApp(`${about}
+${statement}
+app.use((req, res, next) => next());
+app.post("/c", (req, res) => res.json(1));`);
+    expect(result.middleware).toBeUndefined();
+    expect(readAsked(result).map(([path]) => path)).not.toContain("/c");
+    expect(summarize(result)).toContain("unsupported-middleware app.ts:5");
+    expect(summarize(result)).toContain("affected-route app.ts:6");
+  });
+
+  it("stays behind a single route that is not converted", () => {
+    const result = analyzeApp(`app.get("/", (req, res) => res.send("hi"));
+app.use((req, res, next) => next());\n${about}`);
+    expect(readPlaces(result)).toHaveLength(1);
+    expect(readAsked(result)).toHaveLength(1);
+  });
+
+  it("reports one that needs the body when nothing reads it", () => {
+    const result = analyzeApp(
+      `app.use((req, res, next) => { if (!req.body) return res.json(0); next(); });`,
+    );
+    expect(summarize(result)).toEqual(["unsupported-request-body app.ts:3"]);
   });
 
   it("points to the code in another file", () => {

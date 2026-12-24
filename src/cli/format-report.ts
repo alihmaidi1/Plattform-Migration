@@ -17,7 +17,7 @@ export function formatReport(
   const lost = findLostComments(routes, middleware);
   return [
     ...(routes.length > 0 ? [formatRoutes(routes, output)] : []),
-    ...(routes.length > 0 && middleware.length > 0 ? [formatMiddleware(middleware)] : []),
+    ...(middleware.length > 0 ? [formatMiddleware(middleware)] : []),
     ...(diagnostics.length > 0 ? [formatProblems(diagnostics)] : []),
     ...(lost.length > 0 ? [formatLostComments(lost)] : []),
     ...(routes.length > 0 ? [`Run it with:\n  dotnet run --project "${output}"\n`] : []),

@@ -33,10 +33,24 @@ export function convert(source: string, output: string): Conversion {
     checkTargets(source, output, files);
     writeFiles(output, files);
   }
+  const isWritten = routes.length > 0;
   return {
     routes,
-    middleware,
-    diagnostics: sortBySource([...analysis.diagnostics, ...diagnostics]),
+    middleware: isWritten ? middleware : [],
+    diagnostics: sortBySource([
+      ...analysis.diagnostics,
+      ...diagnostics,
+      ...(isWritten ? [] : middleware.map(reportUnusedMiddleware)),
+    ]),
+  };
+}
+
+/** Without a route, nothing is written, so nothing would run the middleware. */
+function reportUnusedMiddleware({ source }: MiddlewareModel): Diagnostic {
+  return {
+    code: "unsupported-middleware",
+    message: "No route is converted, and middleware alone is not written.",
+    source,
   };
 }
 

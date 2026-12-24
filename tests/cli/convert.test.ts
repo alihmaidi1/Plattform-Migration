@@ -91,6 +91,16 @@ Not copied from converted routes, 1 comment:
 `);
   });
 
+  it("reports middleware that stands alone", async () => {
+    const source = writeSource(
+      `import express from "express";\nconst app = express();\napp.use((req, res) => res.json(1));`,
+    );
+    const { exitCode, stdout, stderr } = await run("convert", source, output);
+    expect(exitCode).toBe(1);
+    expect(stdout).toContain("app.ts:3  unsupported-middleware");
+    expect(stderr).toContain("nothing was written");
+  });
+
   it("lists the comments that are not copied", async () => {
     const source = writeSource(
       `import express from "express";\nconst app = express();\n// above\napp.get("/a", (req, res) => res.json(1)); // behind`,

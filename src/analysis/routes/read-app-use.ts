@@ -4,6 +4,8 @@ import type { AppCall } from "../express/index.js";
 import { type FunctionReader, readMiddleware } from "../handlers/index.js";
 import {
   failure,
+  isHandlerNotFound,
+  type Problem,
   reportMiddleware,
   reportMissingPathValue,
   type Result,
@@ -34,10 +36,12 @@ export function readAppUse(appCall: AppCall, reader: FunctionReader): Result<Fou
   const calls: FunctionCall[] = [];
   for (const node of functions) {
     const middleware = readMiddleware(node, reader);
-    if (!middleware.ok) return failure({ ...middleware.problem, code: "unsupported-middleware" });
+    if (!middleware.ok) return failure(describeProblem(middleware.problem, call));
     // Here, req.params is always empty.
     const missing = findMissingValue(middleware.value, []);
-    if (missing !== undefined) return failure(reportMissingPathValue(node, missing));
+    if (missing !== undefined) {
+      return failure(describeProblem(reportMissingPathValue(node, missing), call));
+    }
     calls.push({ kind: "call", function: middleware.value, arguments: [] });
   }
   return success({ path, calls, call, statement });
@@ -48,4 +52,13 @@ function readFolder(node: ts.StringLiteralLike): string | undefined {
   const path = readPath(node);
   if (!path.ok || findParameterNames(path.value).length > 0) return;
   return path.value.replace(/(.)\/$/, "$1");
+}
+
+/** The code of a problem says where it is, and the message what it is. */
+function describeProblem(problem: Problem, call: ts.CallExpression): Problem {
+  // Such as app.use(cors()).
+  if (isHandlerNotFound(problem)) return reportMiddleware(call);
+  return problem.code === "unsupported-request-body"
+    ? problem
+    : { ...problem, code: "unsupported-middleware" };
 }

@@ -1,4 +1,4 @@
-import { identifyDeclaration } from "../../models/index.js";
+import { type FunctionModel, identifyDeclaration } from "../../models/index.js";
 import type { Variable } from "../names/index.js";
 import { writePropertyName } from "./property-names.js";
 import { writeCondition } from "./write-condition.js";
@@ -25,11 +25,7 @@ export function createNames(
       if (!found) throw new Error(`The C# method has no variable for ${wanted.name}`);
       return writePropertyName(found.name);
     },
-    findFunction: (called) => {
-      const method = methods.get(identifyDeclaration(called));
-      if (method === undefined) throw new Error(`There is no C# method for ${called.name}`);
-      return method;
-    },
+    findFunction: (called) => findMethod(called, methods),
     findList: (list) => {
       const found = lists.get(identifyDeclaration(list));
       if (!found) throw new Error(`There is no C# list for ${list.name}`);
@@ -43,6 +39,13 @@ export function createNames(
     writeCondition: (condition) => writeCondition(condition, names),
   };
   return names;
+}
+
+/** The C# method for a function. One that is not there is a fault of the engine. */
+export function findMethod(called: FunctionModel, methods: MethodNames): string {
+  const method = methods.get(identifyDeclaration(called));
+  if (method === undefined) throw new Error(`There is no C# method for ${called.name}`);
+  return method;
 }
 
 function isSame(one: Variable["value"], other: Variable["value"]): boolean {

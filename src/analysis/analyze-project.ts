@@ -9,10 +9,10 @@ export function analyzeProject(folder: string): ProjectAnalysis {
   const project = loadProject(folder);
   const scan = scanProject(project);
   const found = collectRoutes(scan, project);
-  const { routes, problems } = collectReachableRoutes(found, scan, project);
-  const middleware = placeMiddleware(found.middleware, found.routes, found.bodyParsers[0]);
+  const { routes, middleware, problems } = collectReachableRoutes(found, scan, project);
+  const placed = placeMiddleware(middleware, found.routes, found.bodyParsers[0]);
   const report = buildReport(
-    { routes, middleware },
+    { routes, middleware: placed },
     [...scan.problems, ...found.problems, ...problems],
     project.root,
   );

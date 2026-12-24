@@ -1,4 +1,4 @@
-export { createNames, type MethodNames, type ProjectNames } from "./create-names.js";
+export { createNames, findMethod, type MethodNames, type ProjectNames } from "./create-names.js";
 export { writeComment, writeCommentLine } from "./write-comment.js";
 export { writeDouble } from "./write-number.js";
 export type { DataNames, ListNames, Names } from "./write-operand.js";

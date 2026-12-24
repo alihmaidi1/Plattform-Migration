@@ -142,6 +142,11 @@ public static class AuthFunctions
     expect(code).toContain("IActionResult? Middleware2(HttpRequest request)");
   });
 
+  it("does not hide the class that builds answers", () => {
+    const { files } = generate([route("/a", [ask("answers", [answer(404, "none")])])]);
+    expect(files.get("Functions/AuthFunctions.cs")).toContain("IActionResult? Answers2(");
+  });
+
   it("keeps the name of the request free", () => {
     const request: Input = { kind: "input", from: "query", name: "request" };
     const steps: Step[] = [
@@ -220,6 +225,16 @@ app.UseFunction(`);
       "app.UseFunction(AuthFunctions.CheckKey)",
       "app.UseFunction(AuthFunctions.CountVisit)",
     ]);
+  });
+
+  it("reports the middleware behind one that .NET cannot repeat", () => {
+    const broken = use(ask("broken", [answer(400, "\ud83d")]), { path: "/a" });
+    const result = generate(
+      [route("/c")],
+      [broken, use(checkKey, { path: "/a/b" }), use(checkKey)],
+    );
+    expect(result.middleware.map(({ path }) => path)).toEqual(["/"]);
+    expect(result.diagnostics).toHaveLength(2);
   });
 
   it("reports text that .NET cannot send, and the routes behind it", () => {

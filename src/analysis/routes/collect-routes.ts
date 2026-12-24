@@ -12,6 +12,7 @@ import { type ListWrites, measureWrites } from "../lists/index.js";
 import type { SourceProject } from "../project/index.js";
 import { findDirectStatement } from "./find-direct-statement.js";
 import { findDuplicateCalls } from "./find-duplicate-calls.js";
+import { standsBefore } from "./middleware-order.js";
 import { type FoundMiddleware, readAppUse } from "./read-app-use.js";
 import { type FoundRoute, readRoute } from "./read-route.js";
 import { rejectMiddleware } from "./reject-middleware.js";
@@ -40,7 +41,7 @@ interface ScannedApp {
 
 type ReportRoute = (route: ts.Node) => Problem;
 
-/** Turns every call on the app into a route, a reader of the body or a problem. */
+/** Turns every call on the app into a route, a reader of the body, a middleware or a problem. */
 export function collectRoutes(app: ScannedApp, project: SourceProject): AppRoutes {
   const bodyParsers = findBodyParsers(app.appCalls, project);
   const otherCalls = app.appCalls.filter(({ call }) => !bodyParsers.includes(call));
@@ -85,7 +86,7 @@ function readRoutes(
     project,
     ...shared,
     known: new Map(),
-    asked: new Map(),
+    knownMiddleware: new Map(),
     lists: new Map(),
   };
   const duplicateCalls = findDuplicateCalls(appCalls);
@@ -120,7 +121,7 @@ function rejectEarlierRoutes(
   { routes, middleware, problems }: FoundCalls,
   parser: ts.CallExpression,
 ): FoundCalls {
-  const isEarlier = ({ call }: FoundRoute) => call.getStart() < parser.getStart();
+  const isEarlier = ({ call }: FoundRoute) => standsBefore(call, parser);
   return {
     middleware,
     routes: routes.filter((route) => !isEarlier(route)),

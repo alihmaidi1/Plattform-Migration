@@ -171,6 +171,11 @@ first or change its response (D-011). Each cause is reported too, at its own lin
 | Passing the app on, such as `createServer(app)` and `app.post("/a", login(app))`, or the result of a call on the app, and chained calls | Every later route |
 | Mounting or calling the app, such as `root.use("/api", app)`, changes to `express.response`, `app.response` or an imported `response`, and passing `express` itself on | Every route |
 
+An own `app.use("/admin", fn)` is not converted either when such code covers all of `/admin`, such as
+`app.use(passport.initialize())` above it. It then affects the later routes itself. Code for
+only a part of its path does not stop it, such as one unsupported route: the report names that code, and
+in the new project the middleware answers its requests.
+
 "Later" is the order in the file. Code inside a function may be called at any time, so it
 affects every route. Code in another file counts only when the file of the app loads
 that file, directly or through others, or loads a file with a computed name.
@@ -233,10 +238,11 @@ Known, and not reported by the tool. None of them has a decision yet.
 
 | Case | Express | Generated project |
 | --- | --- | --- |
-| `HEAD` on a converted GET route | 200 | 404 |
+| `HEAD` on a converted GET route | 200 | 404, or the answer of a middleware that stands below a route |
 | `OPTIONS` on a converted route | 200 with the methods of the path | 404 |
 | Unknown route, or a method that the path does not have | 404 with an HTML body | 404 with an empty body |
 | `ETag` header and `If-None-Match` | Sent, and answered with 304 | Not sent, always the full response |
+| Plain letters written as codes in a path, such as `/%68ello` for `/hello` | No route matches, and no middleware with that path | Both match |
 | An encoded slash in a path value, such as `/students/a%2Fb` | `a/b` | `a%2Fb` |
 | A path value with a broken code, such as `%zz` or `%ff` | 400 | The text as it was sent |
 | A path value `%00`, `.` or `..` | Accepted | 400 for `%00`, 404 for the dots |

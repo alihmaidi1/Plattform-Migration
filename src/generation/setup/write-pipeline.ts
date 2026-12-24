@@ -3,10 +3,9 @@ import {
   changesData,
   findCounters,
   findLists,
-  identifyDeclaration,
   type MiddlewareModel,
 } from "../../models/index.js";
-import { type MethodNames, writeCommentLine, writeString } from "../csharp/index.js";
+import { findMethod, type MethodNames, writeCommentLine, writeString } from "../csharp/index.js";
 
 export interface PipelineNeeds {
   middleware: readonly MiddlewareModel[];
@@ -61,10 +60,7 @@ function writeUse(
     ...[`Source: ${source.file}:${String(source.line)}`, ...comments].map((line) =>
       writeCommentLine(line, ""),
     ),
-    ...calls.map(
-      (call) =>
-        `${app}.UseFunction(${methods.get(identifyDeclaration(call.function)) ?? ""}${end});\n`,
-    ),
+    ...calls.map((call) => `${app}.UseFunction(${findMethod(call.function, methods)}${end});\n`),
   ].join("");
 }
 

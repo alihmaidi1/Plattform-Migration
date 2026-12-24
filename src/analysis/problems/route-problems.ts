@@ -40,7 +40,7 @@ export function reportPartialMiddleware(call: ts.Node, path: string): Problem {
 export function reportMissingPathValue(middleware: ts.Node, name: string): Problem {
   return problemAt(
     middleware,
-    "unsupported-middleware",
+    "unsupported-route-handler",
     `The function reads req.params.${name}, but the path here has no such parameter.`,
   );
 }
@@ -75,17 +75,30 @@ export function reportDuplicateRoute(call: ts.Node, method: HttpMethod): Problem
 }
 
 /** The cause has its own problem too, with its full path. */
-export function reportAffectedRoute(
-  route: ts.Node,
-  cause: { file: ts.SourceFile; position: number },
-): Problem {
-  const { line } = ts.getLineAndCharacterOfPosition(cause.file, cause.position);
-  const place = `${basename(cause.file.fileName)}:${String(line + 1)}`;
+export function reportAffectedRoute(route: ts.Node, cause: Place): Problem {
   return problemAt(
     route,
     "affected-route",
-    `The unsupported code at ${place} may run before this route and answer first or change its response.`,
+    `The unsupported code at ${describePlace(cause)} may run before this route and answer first or change its response.`,
   );
+}
+
+export function reportAffectedMiddleware(call: ts.Node, cause: Place): Problem {
+  return problemAt(
+    call,
+    "unsupported-middleware",
+    `The unsupported code at ${describePlace(cause)} may run before this call and answer first or change its response.`,
+  );
+}
+
+interface Place {
+  file: ts.SourceFile;
+  position: number;
+}
+
+function describePlace({ file, position }: Place): string {
+  const { line } = ts.getLineAndCharacterOfPosition(file, position);
+  return `${basename(file.fileName)}:${String(line + 1)}`;
 }
 
 export function reportPathNotLiteral(path: ts.Node): Problem {
@@ -105,18 +118,22 @@ export function reportHandlerCount(call: ts.Node): Problem {
 }
 
 export function reportHandlerNotFound(handler: ts.Node): Problem {
-  return problemAt(
-    handler,
-    "unsupported-route-handler",
-    "The handler is neither an inline function nor the name of one at the top level of a project file.",
-  );
+  return problemAt(handler, "unsupported-route-handler", HANDLER_NOT_FOUND);
 }
+
+/** True when the code names no function of the project at all. */
+export function isHandlerNotFound({ message }: Problem): boolean {
+  return message === HANDLER_NOT_FOUND;
+}
+
+const HANDLER_NOT_FOUND =
+  "The handler is neither an inline function nor the name of one at the top level of a project file.";
 
 export function reportHandlerParameters(handler: ts.Node): Problem {
   return problemAt(
     handler,
     "unsupported-route-handler",
-    "The handler is not a plain function with a request, a response and nothing but next after them.",
+    "The function is not a plain one with a request, a response and nothing but next after them.",
   );
 }
 
@@ -189,6 +206,14 @@ export function reportUnclearField(field: ts.Node): Problem {
     field,
     "unsupported-response-body",
     "The value of this field can be both null and undefined. Express sends the one and leaves out the other.",
+  );
+}
+
+export function reportBodyAboveParser(call: ts.Node): Problem {
+  return problemAt(
+    call,
+    "unsupported-request-body",
+    "The function reads req.body, but stands above app.use(express.json()), where the body is not read yet.",
   );
 }
 

@@ -7,7 +7,7 @@ import {
 } from "../../models/index.js";
 import type { FoundMiddleware } from "./read-app-use.js";
 import type { FoundRoute } from "./read-route.js";
-import { standsBefore, standsBelowRoute } from "./reject-middleware.js";
+import { standsBefore, standsBelowRoute } from "./middleware-order.js";
 
 export interface PlacedMiddleware extends FoundMiddleware {
   runs: MiddlewareModel["runs"];

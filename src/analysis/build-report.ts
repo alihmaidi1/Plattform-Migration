@@ -2,6 +2,7 @@ import type ts from "typescript";
 import {
   type Diagnostic,
   type MiddlewareModel,
+  type ProjectPart,
   type RequestBody,
   type RouteModel,
   sortBySource,
@@ -18,6 +19,8 @@ export interface ProjectAnalysis {
   middleware?: MiddlewareModel[];
   /** Missing when the project does not read JSON bodies. */
   requestBody?: RequestBody;
+  /** Every part of the project. Missing when nothing uses an app. */
+  parts?: ProjectPart[];
 }
 
 /** Replaces compiler nodes with file and line, so that the result is plain data. */

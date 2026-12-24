@@ -3,6 +3,7 @@ export { isImportName, isInType } from "./identifier-position.js";
 export { exportsApp, importsApp } from "./app-modules.js";
 export type { ExpressUsage } from "./classify-usage.js";
 export { loadsExpress } from "./express-imports.js";
+export { findAppDeclaration } from "./find-app-declaration.js";
 export { findEndOfChain } from "./find-end-of-chain.js";
 export { findRequiredSpecifier } from "./find-required-specifier.js";
 export { findUnsupportedVersion, isExpress4, SUPPORTED_MAJORS } from "./express-version.js";

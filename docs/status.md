@@ -25,6 +25,8 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   `app.use(...)`, above, between and below the routes (D-032).
 - Functions that get `req` or `res` from another function, such as `sendNotFound(res)`, are converted when they
   always answer or only compute a value (D-033).
+- An inventory gives every file, function, class, value and line that runs at the start one result: converted, not
+  converted, or not used (D-034).
 - A route that an earlier one hides, or for which ASP.NET Core would choose another order than Express,
   is reported.
 - In the generated project, a method that a known path does not have answers 404, as in Express
@@ -68,11 +70,11 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 
 ## In progress
 
-- Nothing. Six of the seven [slices of V0.2](roadmap.md#slices-of-v02) are done.
+- Nothing. All seven [slices of V0.2](roadmap.md#slices-of-v02) are done.
 
 ## Next
 
-1. The seventh slice of V0.2: an inventory that gives every part of the project a result.
+1. Prepare the release of V0.2, after the decisions below.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 

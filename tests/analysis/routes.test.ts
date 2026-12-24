@@ -12,7 +12,9 @@ describe("supported routes", () => {
     ["a next parameter", `(req, res, next) => { res.json({ a: 1 }); }`, 200],
     ["a literal status", `(req, res) => { res.status(404).json({ a: 1 }); }`, 404],
   ])("reads %s", (_name, handler, status) => {
-    expect(analyzeApp(`app.get("/hello", ${handler});`)).toEqual({
+    const { parts, ...result } = analyzeApp(`app.get("/hello", ${handler});`);
+    expect(parts).toHaveLength(2);
+    expect(result).toEqual({
       routes: [
         {
           method: "GET",

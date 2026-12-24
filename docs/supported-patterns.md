@@ -169,6 +169,27 @@ that no release there names it.
 | A file with a syntax error | `syntax-error` | Not planned |
 | An import of a project file that does not exist, by a relative path or an alias | `unresolved-import` | Not planned |
 
+## The inventory
+
+When a project is written, the report ends with every part of the source and its result (D-034).
+
+| Result | Which parts |
+| --- | --- |
+| Converted | What stands in the new project, and what every generated project does itself: `express()`, `app.use(express.json())` and `app.listen(...)` |
+| Not converted | Code that runs when the app starts, or that such code or a route uses, such as `startJob()`, `setInterval(...)`, a class, or `const PORT = 3000`. The new project does not have it |
+| Not used | A file that the app never loads, and a function, class or value that nothing uses |
+
+- A part is a function, class, `enum` or variable at the top level of a file, or any other statement there. A JavaScript
+  file or one with a syntax error is one part, and so is a file that is not used.
+- Types, exports of names and imports, also through `require`, are no parts, except an import of a package for its effect, such as `import "dotenv/config"`.
+- The app starts at the file that creates it and at every file that loads that one, such as `server.ts`. A test, which is
+  a `.test.` or `.spec.` file or stands in a folder `test`, `tests` or `__tests__`, does not start it.
+- Code in the function that `app.listen` calls is listed, except messages through `console`. The port is not
+  carried over.
+- A route or `app.use` that a problem of the report is about is counted, but not listed again.
+- "Not used" means that no name leads to the code. A file that is only started by hand or by a script of `package.json`,
+  such as `seed.ts`, is not used by the app. When a file loads others through a computed name, all files count as loaded.
+
 ## Affected routes
 
 A supported route is not converted when unsupported code may run before it and answer
@@ -215,8 +236,6 @@ that file, directly or through others, or loads a file with a computed name.
   `app.use(express.json())` (D-021) and functions of the project that are converted (D-032) do not.
 - In a project whose middleware above `app.use(express.json())` uses a list or a counter, a client that sends its
   body slowly holds up the other requests until it is done. Express answers them in the meantime.
-- Code that no route reaches, such as `startJob()` in the file of the app or a file that nothing imports, is
-  neither converted nor reported. The inventory of V0.2 will name it.
 - After `students[-1] = student`, which `findIndex` allows when it finds nothing, JavaScript reads that item again with
   `students[-1]`. The generated project finds none there. No list or search shows it in either.
 - `students[index] = student` answers 500 when the list lost several items after `findIndex`, so that `index` lies far

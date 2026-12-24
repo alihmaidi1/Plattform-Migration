@@ -10,6 +10,7 @@ import {
 } from "../models/index.js";
 import { NOTHING_WRITTEN, stopOnDiskError } from "./errors/index.js";
 import { checkFolders, checkSeparate, writeFiles } from "./files/index.js";
+import { type Inventory, takeInventory } from "./take-inventory.js";
 
 export interface Conversion {
   /** The converted routes. When there is none, no file was written. */
@@ -17,6 +18,8 @@ export interface Conversion {
   /** The converted calls of `app.use` with functions of the project. */
   middleware: MiddlewareModel[];
   diagnostics: Diagnostic[];
+  /** The result of every part of the project. Missing when no file was written. */
+  inventory?: Inventory;
 }
 
 /** Converts an Express project into a new ASP.NET Core project. Throws when it has to stop. */
@@ -34,7 +37,7 @@ export function convert(source: string, output: string): Conversion {
     writeFiles(output, files);
   }
   const isWritten = routes.length > 0;
-  return {
+  const results = {
     routes,
     middleware: isWritten ? middleware : [],
     diagnostics: sortBySource([
@@ -43,6 +46,8 @@ export function convert(source: string, output: string): Conversion {
       ...(isWritten ? [] : middleware.map(reportUnusedMiddleware)),
     ]),
   };
+  if (!isWritten) return results;
+  return { ...results, inventory: takeInventory(analysis.parts ?? [], results) };
 }
 
 /** Without a route, nothing is written, so nothing would run the middleware. */

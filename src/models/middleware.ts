@@ -1,4 +1,5 @@
 import type { FunctionCall, Step } from "./behavior.js";
+import type { RouteModel } from "./route.js";
 import type { SourceLocation } from "./source-location.js";
 
 /** Functions that the project asks about many requests, and not only about those of one route. */
@@ -17,6 +18,17 @@ export interface MiddlewareModel {
   comments: string[];
   /** The comments inside the call or behind it, which are not copied. */
   lostComments: SourceLocation[];
+}
+
+/** The steps of everything that answers requests, with those that ask the middleware. */
+export function collectSteps(
+  routes: readonly RouteModel[],
+  middleware: readonly MiddlewareModel[],
+): Step[] {
+  return [
+    ...middleware.flatMap(({ calls }) => buildAskSteps(calls)),
+    ...routes.flatMap((route) => route.steps),
+  ];
 }
 
 /** The steps that ask functions in their order, before anything else happens. */

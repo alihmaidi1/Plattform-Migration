@@ -98,6 +98,7 @@ Not copied from converted routes, 1 comment:
     const { exitCode, stdout, stderr } = await run("convert", source, output);
     expect(exitCode).toBe(1);
     expect(stdout).toContain("app.ts:3  unsupported-middleware");
+    expect(stdout).not.toContain("The project has");
     expect(stderr).toContain("nothing was written");
   });
 
@@ -125,6 +126,78 @@ app.get("/b", (req, res) => res.json(unknown("1")));
     expect(stdout).toContain("  app.ts:5  unsupported-function\n");
     expect(stdout).toContain("\n    The cause is at rules.ts:2.\n");
     expect(stdout).toContain("Not copied from converted routes, 1 comment:\n  rules.ts:1\n");
+  });
+
+  it("lists a function with a problem inside, because it may do more", async () => {
+    const source = writeSource(`import express from "express";
+const app = express();
+app.get("/a", (req, res) => res.json(1));
+function main() {
+  app.get("/b", (req, res) => res.json(1));
+  connect();
+}
+main();
+app.get("/c", (req, res) => {
+  res.send("c");
+});`);
+    const { stdout } = await run("convert", source, output);
+    expect(stdout).toContain(`Used by the app but not converted, 2 parts:
+  function main  (app.ts:4)
+  main();  (app.ts:8)
+
+The project has 5 parts: 2 converted, 3 not converted, 0 not used.
+`);
+  });
+
+  it("gives every part of the project a result", async () => {
+    const source = writeSource(`import express from "express";
+import { known } from "./rules";
+import { startJob } from "./job";
+const app = express();
+const PORT = 3000;
+app.get("/a", known);
+app.get("/b", (req, res) => res.json(bad()));
+function bad() {
+  return Date.now() + more();
+}
+function more() {
+  return 1;
+}
+startJob();
+app.listen(PORT);
+`);
+    const files = {
+      "rules.ts": `export const all = [{ id: 1 }];
+export function known(req, res) { res.json(find()); }
+const find = () => all.length;
+export const never = () => {};
+`,
+      "job.ts": `export function startJob() {}\n`,
+      "email.ts": `export function sendEmail() {}\n`,
+    };
+    for (const [name, code] of Object.entries(files)) writeFileSync(join(source, name), code);
+    const { exitCode, stdout } = await run("convert", source, output);
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain(`    The cause is at app.ts:9.
+
+Converted with them, 3 parts:
+  value all  (rules.ts:1)
+  function known  (rules.ts:2)
+  function find  (rules.ts:3)
+
+Used by the app but not converted, 5 parts:
+  value PORT  (app.ts:5)
+  function bad  (app.ts:8)
+  function more  (app.ts:11)
+  startJob();  (app.ts:14)
+  function startJob  (job.ts:1)
+
+Not used by the app, so not converted, 2 parts:
+  email.ts
+  function never  (rules.ts:4)
+
+The project has 14 parts: 6 converted, 6 not converted, 2 not used.
+`);
   });
 
   it.each([

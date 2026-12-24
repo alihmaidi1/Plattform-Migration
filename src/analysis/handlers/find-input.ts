@@ -1,8 +1,8 @@
 import ts from "typescript";
 import type { Input } from "../../models/index.js";
+import { unwrap } from "../syntax/index.js";
 import { findConstantValue } from "./find-constant.js";
 import type { FunctionScope } from "./function-scope.js";
-import { unwrap } from "./unwrap.js";
 
 /** Finds which value of the request `req.params.id`, `req.query["q"]` or `req.body` reads. */
 export function findInput(node: ts.Expression, scope: FunctionScope): Input | undefined {

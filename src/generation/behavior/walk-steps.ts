@@ -1,10 +1,12 @@
 import {
   findFunctions,
   findKinds,
+  findList,
   findValues,
   type FunctionModel,
   type Input,
   isOnly,
+  type ListModel,
   type NamedValue,
   mayBeMissing,
   type Operand,
@@ -33,6 +35,30 @@ export function findKeptValues(steps: readonly Step[]): NamedValue[] {
   }));
 }
 
+/** The names that the searches of the steps give to one item. */
+export function findSearchItems(steps: readonly Step[]): NamedValue[] {
+  return findValues(steps).flatMap((value) => (value.kind === "search" ? [value.item] : []));
+}
+
+/** True when the steps read a list by its own name. */
+export function usesStoredLists(steps: readonly Step[]): boolean {
+  return findValues(steps).some((value) => value.kind === "stored");
+}
+
+/** True when the C# code of the steps needs the methods of `Support/NumberValues.cs`. */
+export function usesConversions(steps: readonly Step[]): boolean {
+  return findValues(steps).some((value) => value.kind === "conversion");
+}
+
+/** True when a text holds a number that is known only when the project runs. */
+export function writesNumbers(steps: readonly Step[]): boolean {
+  return findValues(steps).some(
+    (value) =>
+      value.kind === "text" &&
+      value.parts.some((part) => typeof part !== "string" && isOnly(part, "number")),
+  );
+}
+
 export function usesQuery(steps: readonly Step[]): boolean {
   return findReadInputs(steps).some(({ from }) => from === "query");
 }
@@ -44,7 +70,9 @@ export function usesJson(steps: readonly Step[]): boolean {
 
 /** True when the C# code of the steps calls methods of the folder `Support/`. */
 export function usesSupport(steps: readonly Step[]): boolean {
-  return usesQuery(steps) || usesJson(steps) || usesOptionalValues(steps);
+  return [usesQuery, usesJson, usesOptionalValues, usesConversions, writesNumbers].some((uses) =>
+    uses(steps),
+  );
 }
 
 /** True when the C# code of the steps needs the methods of `Support/OptionalValues.cs`. */
@@ -59,7 +87,7 @@ export function usesOptionalValues(steps: readonly Step[]): boolean {
 
 /** True when JavaScript and C# write the value differently inside a text. */
 export function needsToText(part: Operand): boolean {
-  return !isOnly(part, "text");
+  return !isOnly(part, "text") && !isOnly(part, "number");
 }
 
 export function mayBeJson(value: Value): boolean {
@@ -100,7 +128,15 @@ function measureValue(value: Value, known: KnownDepths): number {
   const { kind } = expandLiteral(value);
   if (kind === "list" || kind === "record")
     return 1 + measureDeepest(findInnerValues(value), known);
-  return findKinds(value).includes("texts") ? 1 : 0;
+  const kinds = findKinds(value);
+  if (kinds.includes("texts")) return 1;
+  // The nested fields of a property are measured with its whole item, which is deep enough.
+  const list = findList(value.kind === "property" ? value.of : value);
+  return (list ? measureItem(list) : 0) + (kinds.includes("items") ? 1 : 0);
+}
+
+function measureItem({ items }: ListModel): number {
+  return Math.max(0, ...items.map((value) => measureValue({ kind: "literal", value }, new Map())));
 }
 
 function findKeepSteps(steps: readonly Step[]): Extract<Step, { kind: "keep" }>[] {
@@ -129,6 +165,9 @@ function findResults(steps: readonly Step[]): Value[] {
 /** The texts of a value, without those of the values that `findValues` gives next to it. */
 function findOwnTexts(value: Value): string[] {
   if (value.kind === "input") return [value.name];
+  if (value.kind === "stored") {
+    return value.list.items.flatMap((item) => findOwnTexts({ kind: "literal", value: item }));
+  }
   if (value.kind === "record") return Object.keys(value.fields);
   if (value.kind !== "literal") return [];
   const expanded = expandLiteral(value);

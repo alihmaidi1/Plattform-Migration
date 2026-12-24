@@ -1,4 +1,4 @@
-import { mayBeMissing, type Value } from "../../models/index.js";
+import { isOperand, mayBeMissing, type Value } from "../../models/index.js";
 import { expandLiteral } from "../behavior/index.js";
 import { writeCondition } from "./write-condition.js";
 import { canBeProperties, writePropertyName } from "./property-names.js";
@@ -22,14 +22,10 @@ export interface Place {
 /** Writes a value as a C# expression. */
 export function writeValue(value: Value, place: Place, names: Names): string {
   const expanded = expandLiteral(value);
+  if (isOperand(expanded)) return writeOperand(expanded, names);
   switch (expanded.kind) {
     case "scalar":
       return writeScalar(expanded.value);
-    case "input":
-    case "named":
-    case "call":
-    case "field":
-      return writeOperand(expanded, names);
     case "text":
       return writeInterpolated(expanded.parts, names);
     case "list":

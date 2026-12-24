@@ -13,13 +13,12 @@ import {
   type Result,
   success,
 } from "../problems/index.js";
+import { findPlainKey, findPlainLiteral, unwrap } from "../syntax/index.js";
 import { findConstantValue } from "./find-constant.js";
-import { findPlainLiteral } from "./find-plain-literal.js";
 import type { FunctionScope } from "./function-scope.js";
 import { readCondition } from "./read-condition.js";
 import { readOperand } from "./read-operand.js";
 import { findTextParts, joinFields, joinItems, joinText } from "./join-values.js";
-import { unwrap } from "./unwrap.js";
 
 /** Reads a value of literals and operands. The problem points at the part that is neither. */
 export function readValue(expression: ts.Expression, scope: FunctionScope): Result<Value> {
@@ -100,8 +99,6 @@ function findField(
       : { name: property.name.text, value: property.name };
   }
   if (!ts.isPropertyAssignment(property)) return;
-  const { name, initializer } = property;
-  if (!ts.isIdentifier(name) && !ts.isStringLiteral(name)) return;
-  // This key sets the prototype instead of a property, so the JSON does not contain it.
-  return name.text === "__proto__" ? undefined : { name: name.text, value: initializer };
+  const name = findPlainKey(property);
+  return name === undefined ? undefined : { name, value: property.initializer };
 }

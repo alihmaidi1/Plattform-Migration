@@ -1,11 +1,11 @@
 import ts from "typescript";
 import { type Condition, findKinds, isOnly, type Operand } from "../../models/index.js";
 import { failure, reportCondition, type Result, success } from "../problems/index.js";
+import { isGlobal, unwrap } from "../syntax/index.js";
 import { findConstantValue } from "./find-constant.js";
 import type { FunctionScope } from "./function-scope.js";
 import { readComparison } from "./read-comparison.js";
 import { readOperand } from "./read-operand.js";
-import { unwrap } from "./unwrap.js";
 
 /** Reads a condition on values that are known only when the project runs. */
 export function readCondition(expression: ts.Expression, scope: FunctionScope): Result<Condition> {
@@ -14,6 +14,8 @@ export function readCondition(expression: ts.Expression, scope: FunctionScope): 
   if (operand) return operand.ok ? readTruth(operand.value, node) : operand;
   const constant = findConstantValue(node, scope);
   if (constant) return readCondition(constant, scope);
+  const nanCheck = findNaNCheck(node, scope);
+  if (nanCheck) return nanCheck;
   if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
     return negate(readCondition(node.operand, scope));
   }
@@ -26,6 +28,24 @@ function readTruth(input: Operand, node: ts.Expression): Result<Condition> {
   // The values that count as no differ by type, and a target may keep these types apart.
   return !findKinds(input).some((kind) => kind === "number" || kind === "boolean")
     ? success({ kind: "filled", input })
+    : failure(reportCondition(node));
+}
+
+/** Reads `isNaN(number)` and `Number.isNaN(number)`. */
+function findNaNCheck(node: ts.Expression, scope: FunctionScope): Result<Condition> | undefined {
+  if (!ts.isCallExpression(node) || node.questionDotToken) return;
+  const { expression: callee } = node;
+  const { checker } = scope.project;
+  const isMethod =
+    ts.isPropertyAccessExpression(callee) &&
+    callee.name.text === "isNaN" &&
+    isGlobal(callee.expression, "Number", checker);
+  const [argument, extra] = node.arguments;
+  if ((!isMethod && !isGlobal(callee, "isNaN", checker)) || !argument || extra) return;
+  const input = readOperand(argument, scope);
+  if (input && !input.ok) return input;
+  return input && isOnly(input.value, "number")
+    ? success({ kind: "no-number", input: input.value })
     : failure(reportCondition(node));
 }
 

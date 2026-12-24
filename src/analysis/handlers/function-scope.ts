@@ -1,5 +1,11 @@
 import type ts from "typescript";
-import type { FunctionCall, FunctionModel, NamedValue } from "../../models/index.js";
+import type {
+  Condition,
+  FunctionCall,
+  FunctionModel,
+  ListModel,
+  NamedValue,
+} from "../../models/index.js";
 import type { Result } from "../problems/index.js";
 import type { SourceProject } from "../project/index.js";
 import type { FoundFunction, FunctionNode } from "./find-function.js";
@@ -19,6 +25,10 @@ export interface FunctionScope {
   /** The constants whose values a step has stored. Filled while the function is read. */
   kept: Map<ts.Node, NamedValue>;
   project: SourceProject;
+  /** Reads the list that a name stands for. Nothing for any other name. */
+  readList: (name: ts.Expression) => Result<ListModel> | undefined;
+  /** Reads the condition of a search, whose code uses operands as well. */
+  readCondition: (expression: ts.Expression, scope: FunctionScope) => Result<Condition>;
   /** Reads a function that this one calls with these values. */
   readFunction: (found: FoundFunction, values: FunctionCall["arguments"]) => Result<FunctionModel>;
 }

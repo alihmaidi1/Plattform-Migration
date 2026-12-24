@@ -1,4 +1,12 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -9,6 +17,7 @@ import { HTTP_METHODS } from "../../src/models/index.js";
 import { bodyFiles, bodyRequests } from "./body-values.js";
 import { hardValuesApp } from "./hard-values.js";
 import { functionFiles, functionRequests } from "./project-functions.js";
+import { listFiles, listRequests } from "./list-values.js";
 import { requestValues, requestValuesApp } from "./request-values.js";
 import {
   type Observed,
@@ -40,6 +49,15 @@ async function buildTarget(source: string, name: string): Promise<string> {
   return join(bin, `${name}.dll`);
 }
 
+/** Copies a fixture to a folder with the packages of `hello-api`, and returns its app. */
+function copyWithPackages(name: string): string {
+  const copy = join(folder, name);
+  cpSync(join("fixtures", name, "src"), join(copy, "src"), { recursive: true });
+  cpSync(join("fixtures", name, "package.json"), join(copy, "package.json"));
+  linkPackages(copy);
+  return join(copy, "src/app.ts");
+}
+
 /** Writes an Express project that uses the packages of the fixture. */
 function writeProject(name: string, files: Record<string, string>): string {
   const project = join(folder, name);
@@ -48,9 +66,13 @@ function writeProject(name: string, files: Record<string, string>): string {
     writeFileSync(join(project, path), content);
   }
   writeFileSync(join(project, "package.json"), `{ "type": "module" }`);
+  linkPackages(project);
+  return project;
+}
+
+function linkPackages(project: string): void {
   // "junction" lets Windows create the link without administrator rights.
   symlinkSync(resolve(fixture, "node_modules"), join(project, "node_modules"), "junction");
-  return project;
 }
 
 /** Sends each request to both servers. */
@@ -76,17 +98,20 @@ async function compare(app: string, dll: string, requests: readonly Request[]) {
   }
 }
 
-it("answers like hello-api", async () => {
+it.each([
+  ["hello-api", "HelloApi", 4],
+  ["student-crud", "StudentCrud", 10],
+])("answers like %s", async (name, target, count) => {
   const expected = JSON.parse(
-    readFileSync(join(fixture, "expected/requests.json"), "utf8"),
+    readFileSync(join("fixtures", name, "expected/requests.json"), "utf8"),
   ) as (Observed & Request)[];
-  const dll = await buildTarget(fixture, "HelloApi");
+  const dll = await buildTarget(join("fixtures", name), target);
   const answers = await compare(
-    join(fixture, "src/app.ts"),
+    copyWithPackages(name),
     dll,
     expected.map(({ method, path }) => ({ method, path })),
   );
-  expect(answers).toHaveLength(4);
+  expect(answers).toHaveLength(count);
   for (const [index, { source, target }] of answers.entries()) {
     expect(expected[index]).toMatchObject(source);
     expect(target).toEqual(source);
@@ -120,11 +145,14 @@ it.each([
   }
 });
 
-it("answers like an app that reads JSON bodies", async () => {
-  const project = writeProject("body-values", bodyFiles);
+it.each([
+  ["reads JSON bodies", bodyFiles, bodyRequests],
+  ["keeps lists in memory", listFiles, listRequests],
+])("answers like an app that %s", async (_name, files, requests) => {
+  const project = writeProject("body-values", files);
   expect(analyzeProject(project).diagnostics).toEqual([]);
   const dll = await buildTarget(project, "BodyValues");
-  const answers = await compare(join(project, "app.ts"), dll, bodyRequests);
+  const answers = await compare(join(project, "app.ts"), dll, requests);
   // All of them, so that one difference does not hide the others.
   const differences = answers.filter(({ source, target }) => {
     // Express sends an HTML page with an error.

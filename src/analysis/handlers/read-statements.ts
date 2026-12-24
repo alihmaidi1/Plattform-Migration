@@ -2,6 +2,7 @@ import ts from "typescript";
 import type { Step } from "../../models/index.js";
 import { failure, reportMixedEndings, type Result, success } from "../problems/index.js";
 import type { FunctionScope } from "./function-scope.js";
+import { narrowScope } from "./narrow-scope.js";
 import { reportCode } from "./report-code.js";
 import { readCondition } from "./read-condition.js";
 import { readConstants } from "./read-constants.js";
@@ -25,6 +26,7 @@ export function readStatements(
 ): Result<Flow> {
   const steps: Step[] = [];
   let ending: Ending = "open";
+  let current = scope;
   for (const statement of statements) {
     if (ending !== "open") {
       // Only `return;` does nothing after the response.
@@ -32,12 +34,26 @@ export function readStatements(
       ending = "returned";
       continue;
     }
-    const flow = readStatement(statement, scope);
+    const flow = readStatement(statement, current);
     if (!flow.ok) return flow;
     steps.push(...flow.value.steps);
     ending = flow.value.ending;
+    current = narrowAfter(flow.value.steps, current);
   }
   return success({ steps, ending });
+}
+
+/** When one branch of an `if` has ended, what follows knows that the condition was not so. */
+function narrowAfter([step]: readonly Step[], scope: FunctionScope): FunctionScope {
+  if (step?.kind !== "decide") return scope;
+  if (endsAlways(step.then)) return narrowScope(scope, step.condition, false);
+  return endsAlways(step.otherwise) ? narrowScope(scope, step.condition, true) : scope;
+}
+
+function endsAlways(steps: readonly Step[]): boolean {
+  const last = steps.at(-1);
+  if (last?.kind === "decide") return endsAlways(last.then) && endsAlways(last.otherwise);
+  return last?.kind === "respond" || last?.kind === "return";
 }
 
 /** The body of `(req, res) => res.json(1)` or `(name) => name`. */
@@ -71,9 +87,9 @@ function readStatement(statement: ts.Statement, scope: FunctionScope): Result<Fl
 function readIf(statement: ts.IfStatement, scope: FunctionScope): Result<Flow> {
   const condition = readCondition(statement.expression, scope);
   if (!condition.ok) return condition;
-  const then = readBranch(statement.thenStatement, scope);
+  const then = readBranch(statement.thenStatement, narrowScope(scope, condition.value, true));
   if (!then.ok) return then;
-  const otherwise = readBranch(statement.elseStatement, scope);
+  const otherwise = readBranch(statement.elseStatement, narrowScope(scope, condition.value, false));
   if (!otherwise.ok) return otherwise;
 
   const ending = joinEndings(then.value.ending, otherwise.value.ending);

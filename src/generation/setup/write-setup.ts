@@ -1,18 +1,27 @@
 import {
   findFunctions,
+  findLists,
   findParameterNames,
   type GeneratedFile,
+  type ListModel,
   type RequestBody,
   type RouteModel,
   type Step,
 } from "../../models/index.js";
-import { usesOptionalValues, usesQuery } from "../behavior/index.js";
+import {
+  usesConversions,
+  usesOptionalValues,
+  usesQuery,
+  usesStoredLists,
+  writesNumbers,
+} from "../behavior/index.js";
 import { fillTemplate, readTemplate } from "../templates/index.js";
 
 type SupportFile =
   | "JsonNumbers.cs"
   | "JsonValues.cs"
   | "KeepBlankText.cs"
+  | "NumberValues.cs"
   | "OptionalValues.cs"
   | "QueryValues.cs"
   | "RequestBody.cs";
@@ -27,36 +36,65 @@ export function writeSetup(
   const steps = routes.flatMap((route) => route.steps);
   const bodies = [steps, ...findFunctions(steps).map((called) => called.steps)];
   const needs = (uses: (steps: readonly Step[]) => boolean) => bodies.some(uses);
+  const hasNumbers =
+    requestBody !== undefined ||
+    [usesConversions, usesStoredLists, writesNumbers].some((uses) => needs(uses));
   const names: SupportFile[] = [
     ...(hasPathValues ? ["KeepBlankText.cs" as const] : []),
     ...(needs(usesQuery) ? ["QueryValues.cs" as const] : []),
     // JsonValues.cs calls the methods of OptionalValues.cs.
     ...(requestBody || needs(usesOptionalValues) ? ["OptionalValues.cs" as const] : []),
-    ...(requestBody ? (["JsonNumbers.cs", "JsonValues.cs", "RequestBody.cs"] as const) : []),
+    ...(needs(usesConversions) ? ["NumberValues.cs" as const] : []),
+    ...(hasNumbers ? ["JsonNumbers.cs" as const] : []),
+    ...(requestBody ? (["JsonValues.cs", "RequestBody.cs"] as const) : []),
   ];
   return [
-    writeProgram(project, { hasPathValues, hasBody: requestBody !== undefined }),
+    writeProgram(project, {
+      hasPathValues,
+      hasNumbers,
+      hasTwinFields: findLists(steps).some(hasTwins),
+      hasBody: requestBody !== undefined,
+    }),
     ...names.map((name) => writeSupport(project, name, requestBody)),
   ];
 }
 
+/** What decides the text of `Program.cs`. */
+interface ProgramNeeds {
+  hasPathValues: boolean;
+  hasNumbers: boolean;
+  /** Whether the items of a list have fields such as `name` and `Name`. */
+  hasTwinFields: boolean;
+  hasBody: boolean;
+}
+
+function hasTwins({ fields }: ListModel): boolean {
+  return new Set(fields.map(({ name }) => name.toLowerCase())).size < fields.length;
+}
+
 function writeProgram(
   project: string,
-  { hasPathValues, hasBody }: { hasPathValues: boolean; hasBody: boolean },
+  { hasPathValues, hasNumbers, hasTwinFields, hasBody }: ProgramNeeds,
 ): GeneratedFile {
   const content = fillTemplate(readTemplate("Program.cs"), {
-    usings: hasPathValues || hasBody ? `using ${project}.Support;\n` : "",
+    usings: hasPathValues || hasNumbers ? `using ${project}.Support;\n` : "",
     options: hasPathValues
       ? "        options.ModelMetadataDetailsProviders.Add(new KeepBlankText());\n"
       : "",
-    jsonOptions: hasBody ? BODY_OPTIONS : "",
+    jsonOptions: `${hasNumbers ? NUMBER_OPTIONS : ""}${hasTwinFields ? TWIN_OPTIONS : ""}${hasBody ? BODY_OPTIONS : ""}`,
     middleware: hasBody ? BODY_MIDDLEWARE : "",
   });
   return { path: "Program.cs", content };
 }
 
-const BODY_OPTIONS = `        options.JsonSerializerOptions.Converters.Add(new JsonNumbers());
-        // A response can hold a whole body inside its own lists and objects.
+const NUMBER_OPTIONS = `        options.JsonSerializerOptions.Converters.Add(new JsonNumbers());
+`;
+
+const TWIN_OPTIONS = `        // Some fields differ only in case.
+        options.JsonSerializerOptions.PropertyNameCaseInsensitive = false;
+`;
+
+const BODY_OPTIONS = `        // A response can hold a whole body inside its own lists and objects.
         options.JsonSerializerOptions.MaxDepth = 2 * RequestBody.MaxDepth;
 `;
 

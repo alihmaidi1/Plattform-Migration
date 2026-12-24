@@ -1,7 +1,7 @@
 import ts from "typescript";
-import { findKinds, mayFail, type Step, type Value } from "../../models/index.js";
+import { findKinds, findList, mayFail, type Step, type Value } from "../../models/index.js";
 import { failure, type Result, success } from "../problems/index.js";
-import { createField } from "./create-field.js";
+import { findMember } from "./find-member.js";
 import { isConst } from "./find-constant.js";
 import { findInputSource, findTakenInput, findTakenName } from "./find-input.js";
 import type { FunctionScope } from "./function-scope.js";
@@ -12,7 +12,7 @@ import { readOperand } from "./read-operand.js";
 import { readValue } from "./read-value.js";
 
 /**
- * Reads constants. The result of a function, a field of the body and anything else that can fail
+ * Reads constants. The result of a function or a search, a field and anything else that can fail
  * get a step that stores them, so that they are worked out at their place. The others add none:
  * whoever reads the name reads the value behind it.
  */
@@ -63,7 +63,7 @@ function readFields(
   const steps: Step[] = [];
   for (const element of elements) {
     const taken = findTakenName(element);
-    const field = taken === undefined ? undefined : createField(target.value, taken);
+    const field = taken === undefined ? undefined : findMember(target.value, taken);
     if (!field) return unsupported;
     steps.push(keep(element, field, scope));
   }
@@ -80,8 +80,7 @@ function readNamed(
   if (operand && !operand.ok) return operand;
   const value = operand ?? readValue(initializer, scope);
   if (value.ok) {
-    const { kind } = value.value;
-    const isKept = kind === "call" || kind === "field" || mayFail(value.value);
+    const isKept = isWorkedOut(value.value) || mayFail(value.value);
     return success(isKept ? [keep(declaration, value.value, scope)] : []);
   }
   const condition = readCondition(initializer, scope);
@@ -91,12 +90,18 @@ function readNamed(
   return isElsewhere ? condition : failure(reportCode(declaration, scope));
 }
 
+/** False for a value that has a name of its own already, or that is written into the code. */
+function isWorkedOut({ kind }: Value): boolean {
+  return ["call", "field", "property", "search", "count", "conversion"].includes(kind);
+}
+
 function keep(
   constant: ts.VariableDeclaration | ts.BindingElement,
   value: Value,
   scope: FunctionScope,
 ): Step {
   const name = nameKeptValue(constant, scope);
-  scope.kept.set(constant, { kind: "named", name, can: findKinds(value) });
+  const stored = { kind: "named", name, can: findKinds(value), list: findList(value) } as const;
+  scope.kept.set(constant, stored);
   return { kind: "keep", name, value };
 }

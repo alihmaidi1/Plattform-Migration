@@ -1,25 +1,42 @@
-import { identifyFunction } from "../../models/index.js";
+import { identifyDeclaration } from "../../models/index.js";
 import type { Variable } from "../names/index.js";
 import { writePropertyName } from "./property-names.js";
-import type { Names } from "./write-operand.js";
+import { writeCondition } from "./write-condition.js";
+import type { ListNames, Names } from "./write-operand.js";
 
-/** The C# method for each function, such as `StudentFunctions.IsKnown`, by `identifyFunction`. */
+/** The C# method for each function, such as `StudentFunctions.IsKnown`, by `identifyDeclaration`. */
 export type MethodNames = ReadonlyMap<string, string>;
 
+/** The names that the whole project shares. Lists are found by `identifyDeclaration`, too. */
+export interface ProjectNames {
+  methods: MethodNames;
+  lists: ReadonlyMap<string, ListNames>;
+}
+
 /** Looks up the names for one method. A name that is not there is a fault of the engine. */
-export function createNames(variables: readonly Variable[], methods: MethodNames): Names {
-  return {
+export function createNames(
+  variables: readonly Variable[],
+  { methods, lists }: ProjectNames,
+): Names {
+  const names: Names = {
     findVariable: (wanted) => {
       const found = variables.find(({ value }) => isSame(value, wanted));
       if (!found) throw new Error(`The C# method has no variable for ${wanted.name}`);
       return writePropertyName(found.name);
     },
     findFunction: (called) => {
-      const method = methods.get(identifyFunction(called));
+      const method = methods.get(identifyDeclaration(called));
       if (method === undefined) throw new Error(`There is no C# method for ${called.name}`);
       return method;
     },
+    findList: (list) => {
+      const found = lists.get(identifyDeclaration(list));
+      if (!found) throw new Error(`There is no C# list for ${list.name}`);
+      return found;
+    },
+    writeCondition: (condition) => writeCondition(condition, names),
   };
+  return names;
 }
 
 function isSame(one: Variable["value"], other: Variable["value"]): boolean {

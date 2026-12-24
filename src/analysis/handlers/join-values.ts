@@ -1,4 +1,11 @@
-import { isRequestLike, type JsonValue, type Operand, type Value } from "../../models/index.js";
+import {
+  isOnly,
+  isOperand,
+  isRequestLike,
+  type JsonValue,
+  type Operand,
+  type Value,
+} from "../../models/index.js";
 
 type TextPart = string | Operand;
 
@@ -35,12 +42,10 @@ export function joinText(parts: readonly TextPart[]): Value {
 
 /** What a value adds to a text. Nothing for one that has no fixed text form, such as an object. */
 export function findTextParts(value: Value): readonly TextPart[] | undefined {
+  if (isOperand(value)) {
+    return isRequestLike(value) || isOnly(value, "number") ? [value] : undefined;
+  }
   switch (value.kind) {
-    case "input":
-    case "named":
-    case "call":
-    case "field":
-      return isRequestLike(value) ? [value] : undefined;
     case "text":
       return value.parts;
     case "literal":

@@ -49,7 +49,8 @@ Each one is a pull request that ends with a comparison with Express:
 3. Functions in other files: the function of a route, and functions that compute a value.
 4. Request bodies and `express.json()` (D-021), with broken JSON and a missing body.
 5. Lists in memory with models and DTOs, and the `student-crud` fixture. The list operations are the
-   ones that CRUD needs: `find`, `findIndex`, `filter`, `push` and `splice`.
+   ones that CRUD needs: `find`, `findIndex`, `filter`, `push` and `splice`. Two pull requests: reading lists, then
+   changing them.
 6. Own middleware on a route and with `app.use(...)`, when it answers or calls `next()`, and other
    functions that get `req` or `res`, such as `sendNotFound(res)`.
 

@@ -11,6 +11,7 @@ export type DiagnosticCode =
   | "unsupported-express-usage"
   | "unsupported-express-version"
   | "unsupported-function"
+  | "unsupported-list"
   | "unsupported-middleware"
   | "unsupported-multiple-apps"
   | "unsupported-request-body"

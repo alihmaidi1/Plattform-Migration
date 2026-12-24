@@ -35,13 +35,15 @@ src/analysis/
   project/             opens the source project and lists its files
   express/             finds where Express and the app are used
   routes/              reads each route: its method and path
+  syntax/              small questions about one expression or name
+  lists/               reads the lists that the project holds in memory
   handlers/            reads what the function of a route does, and the functions it calls
   comments/            finds the comments of a route
   problems/            Problem, Result and every message
 ```
 
-`problems/`, `project/` and `comments/` import no other folder of the analysis. `express/` may
-use `problems/`, `handlers/` may use both and `project/` and `comments/`, and `routes/` may use all of them. `imports/` uses `express/` and
+`problems/`, `project/`, `comments/` and `syntax/` import no other folder of the analysis. `express/` may
+use `problems/`, `lists/` may use all of these, `handlers/` may use these and `lists/`, and `routes/` may use all of them. `imports/` uses `express/` and
 `project/`, and `scan/` and `interference/` may use all of these, but not each other. Add a folder when a part has several
 files of its own, not for a single file.
 
@@ -55,6 +57,7 @@ src/generation/
   setup/               writes Program.cs and the files of Support/
   controllers/         groups routes, and writes each controller and its actions
   functions/           groups functions by source file, and writes a class for each
+  lists/               writes a class for the items of each list, and one for the lists of each file
   names/               project, controller and action names
   csharp/              C# strings, comments, values, types and statements
   templates/           reads and fills the files of templates/aspnet/
@@ -143,6 +146,8 @@ same bug comes back. Before you write a check, look for the function that alread
 | Do two paths match the same requests, or some of them? | `normalizePath`, `isCoveredBy`, `sharesRequests` and `mayBeInFolder` in `models/` |
 | Which value of the request, parameter or result does this code read? | `readOperand` in `analysis/handlers/` |
 | Which function does this name stand for? | `findFunction` in `analysis/handlers/` |
+| Which list does this name stand for? | `findListDeclaration` in `analysis/lists/` |
+| Which declaration at the top level does a name lead to, through imports? | `findTopLevelSymbol` in `analysis/syntax/` |
 | What can this value be when the project runs? | `findKinds` in `models/` |
 | May this source file be read? | `canReadFile` in `analysis/project/` |
 | Which file does this import load? | `resolveSpecifier` in `analysis/project/` |

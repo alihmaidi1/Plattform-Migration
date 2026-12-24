@@ -5,11 +5,11 @@ import {
   type RouteModel,
   type SourceLocation,
 } from "../../models/index.js";
-import { findKeptValues, findReadInputs } from "../behavior/index.js";
+import { findKeptValues, findReadInputs, findSearchItems } from "../behavior/index.js";
 import {
   createNames,
-  type MethodNames,
   type Names,
+  type ProjectNames,
   writeComment,
   writeCommentLine,
   writeSteps,
@@ -19,14 +19,19 @@ import { nameMethod, nameVariables, type Variable } from "../names/index.js";
 import { fillTemplate, findIndent, readTemplate } from "../templates/index.js";
 
 /** The method of a controller that answers one route. */
-export function writeAction(route: RouteModel, action: string, methods: MethodNames): string {
+export function writeAction(route: RouteModel, action: string, project: ProjectNames): string {
   const { method, path, source, handler, comments, steps } = route;
   const template = readTemplate("Action.cs");
   const commentIndent = findIndent(template, "source");
   const pathInputs = findPathInputs(path);
-  const values = [...pathInputs, ...findReadInputs(steps), ...findKeptValues(steps)];
+  const values = [
+    ...pathInputs,
+    ...findReadInputs(steps),
+    ...findKeptValues(steps),
+    ...findSearchItems(steps),
+  ];
   const variables = nameVariables(values);
-  const names = createNames(variables, methods);
+  const names = createNames(variables, project);
   return fillTemplate(template, {
     source: writeComment([source, ...(handler ? [handler] : [])].map(formatPlace).join(", ")),
     comments: comments.map((line) => writeCommentLine(line, commentIndent)).join(""),

@@ -1,6 +1,11 @@
 import type ts from "typescript";
 import type { RequestBody } from "../../models/index.js";
-import { type FunctionReader, measureWidth, type WideParameters } from "../handlers/index.js";
+import {
+  type FunctionReader,
+  type GivenValues,
+  type KnownLists,
+  measureGiven,
+} from "../handlers/index.js";
 import { type AppCall, isBodyParser, isExpress4 } from "../express/index.js";
 import {
   type Problem,
@@ -39,7 +44,8 @@ export function collectRoutes(app: ScannedApp, project: SourceProject): AppRoute
   const [firstParser] = bodyParsers;
   const all = readRoutes(otherCalls, project, {
     hasBody: firstParser !== undefined,
-    wideParameters: new Map(),
+    given: new Map(),
+    lists: new Map(),
   });
   const found = firstParser ? rejectEarlierRoutes(all, firstParser) : all;
   const report = findProjectReport(app);
@@ -66,10 +72,10 @@ function describeBody({ manifest }: SourceProject): RequestBody {
 function readRoutes(
   appCalls: readonly AppCall[],
   project: SourceProject,
-  { hasBody, wideParameters }: { hasBody: boolean; wideParameters: WideParameters },
+  shared: { hasBody: boolean; given: GivenValues; lists: KnownLists },
 ): CollectedRoutes {
-  const width = measureWidth(wideParameters);
-  const reader: FunctionReader = { project, hasBody, wideParameters, known: new Map() };
+  const size = measureGiven(shared.given);
+  const reader: FunctionReader = { project, ...shared, known: new Map() };
   const duplicateCalls = findDuplicateCalls(appCalls);
   const routes: FoundRoute[] = [];
   const problems: Problem[] = [];
@@ -80,9 +86,9 @@ function readRoutes(
   }
   // A function is written once for all its callers, and a later one can give it other values. So
   // the routes are read again until every parameter allows for everything that it gets.
-  return measureWidth(wideParameters) === width
+  return measureGiven(shared.given) === size
     ? { routes, problems }
-    : readRoutes(appCalls, project, { hasBody, wideParameters });
+    : readRoutes(appCalls, project, shared);
 }
 
 /** The new project reads the body before every route, so all of them have to stand after it. */

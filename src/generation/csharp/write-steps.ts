@@ -1,6 +1,6 @@
 import type { Step, Value } from "../../models/index.js";
 import { writeCondition } from "./write-condition.js";
-import type { Names } from "./write-operand.js";
+import { isInt, type Names } from "./write-operand.js";
 import { writeDouble } from "./write-number.js";
 import { type Place, writeValue } from "./write-value.js";
 
@@ -29,7 +29,8 @@ function writeStep(step: Step, indent: string, names: Names): string {
       return `return ${writeResult(step.value, { indent, before: "return " }, names)};`;
     case "keep": {
       const variable = names.findVariable({ kind: "named", name: step.name, can: [] });
-      const before = `var ${variable} = `;
+      // `var` would make an int of a count, and no int equals a double inside an `object`.
+      const before = `${isInt(step.value) ? "double" : "var"} ${variable} = `;
       return `${before}${writeValue(step.value, { indent, before }, names)};`;
     }
     case "decide":
@@ -39,9 +40,8 @@ function writeStep(step: Step, indent: string, names: Names): string {
 
 /** A number is a double, as those of a body are, so that a caller can compare it with any other. */
 function writeResult(value: Value, place: Place, names: Names): string {
-  return value.kind === "literal" && typeof value.value === "number"
-    ? writeDouble(value.value)
-    : writeValue(value, place, names);
+  if (value.kind === "literal" && typeof value.value === "number") return writeDouble(value.value);
+  return `${isInt(value) ? "(double)" : ""}${writeValue(value, place, names)}`;
 }
 
 function writeDecision(

@@ -430,3 +430,23 @@
 - Consequence: A constant that reads a field becomes a variable at its place, because reading a field of
   a missing body ends with 500. Errors have the status of Express without its HTML page. The next
   slice decides what a DTO adds to this.
+
+## D-030: A list in memory becomes a static list of model objects
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: V0.2 asks for a known pattern of in-memory storage, with models. In Express projects this is an
+  array of objects at the top level of a file.
+- Decision: Such a list becomes a `static readonly List<Student>` in a class for its source file, such as
+  `Data/StudentsData.cs`, and its items get a class such as `Models/Student.cs`. The class takes its name from
+  the type in the source, or from the name of the list. The fields and their types come from the items
+  themselves, not from the TypeScript type. All numbers are `double`, as in JavaScript. A list that code
+  outside of the routes uses is reported. The work is split in two pull requests: reading lists, then
+  changing them.
+- Reason: The type in the source may promise what the data does not hold, and TypeScript does not check
+  it when the project runs. `int` for an ID was rejected, because `Number("1.5")` and `Number("x")` have to work as in
+  Express. A database or a repository class was rejected, because the source has none.
+- Consequence: Parameters and results of functions (D-028) can now also be a `double`, a `Student` or a
+  `List<Student>`. A field that is `null` in one item and missing in another is reported, because C# has one empty
+  value. The slice that changes lists has to say which values a changed field may take, and
+  how requests at the same time stay in order.

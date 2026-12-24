@@ -87,6 +87,18 @@ of other files and `import * as`. `readFunction` then reads its steps.
 - `known` remembers each function that was read. Without it, functions that call each other in a
   long chain take exponential time.
 
+## Follow a name to a list
+
+`findListDeclaration` in `src/analysis/lists/` goes from a name to `const students = [...]`, and `readList` reads its items.
+Both parts are needed before a list counts:
+
+- Every item is an object of literals. Read them from the code, not from the TypeScript type, which may be wrong.
+- `findUseOutsideRoutes` follows every use of the list up to the code that runs it. Only the function of a
+  route may use it, directly or through functions with a name.
+
+The project is parsed without the types of JavaScript itself, so a name such as `Number` has no
+declaration. `isGlobal` tells it from a function of the project with that name.
+
 ## Evaluate literals explicitly
 
 `readValue` in `src/analysis/handlers/` goes through the `ts.is*` guards of each kind of literal

@@ -22,7 +22,7 @@ section 13.1). Section numbers refer to the v1.4 specification.
 Write most cases at the first two levels. Use the last two once per fixture.
 Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
 value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`, and a request or
-condition to `tests/e2e/request-values.ts`, a function to `tests/e2e/project-functions.ts`, and a JSON body to `tests/e2e/body-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
+condition to `tests/e2e/request-values.ts`, a function to `tests/e2e/project-functions.ts`, a JSON body to `tests/e2e/body-values.ts`, and a use of a list to `tests/e2e/list-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
 as not run. They must never pass silently.
 
 ## The built command
@@ -62,7 +62,7 @@ fixtures/hello-api/
   expected/report.json     expected diagnostics
 ```
 
-- `hello-api` comes first. Later releases add `student-crud`, `business-rules`,
+- `hello-api` comes first, then `student-crud`, which uses the packages of `hello-api` in the tests. Later releases add `business-rules`,
   `messy-students`, `prisma-students` and `order-management`.
 - The source must read its port from `process.env.PORT`.
 - Include unsupported routes on purpose. `expected/report.json` proves that they

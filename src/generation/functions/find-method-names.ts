@@ -1,4 +1,4 @@
-import { identifyFunction } from "../../models/index.js";
+import { identifyDeclaration } from "../../models/index.js";
 import type { MethodNames } from "../csharp/index.js";
 import type { FunctionClass } from "./collect-function-classes.js";
 
@@ -6,7 +6,7 @@ import type { FunctionClass } from "./collect-function-classes.js";
 export function findMethodNames(classes: readonly FunctionClass[]): MethodNames {
   return new Map(
     classes.flatMap(({ name, functions }) =>
-      functions.map(({ called, method }) => [identifyFunction(called), `${name}.${method}`]),
+      functions.map(({ called, method }) => [identifyDeclaration(called), `${name}.${method}`]),
     ),
   );
 }

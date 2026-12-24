@@ -1,6 +1,7 @@
 import {
   type Diagnostic,
   findFunctions,
+  findLists,
   type RouteModel,
   type SourceLocation,
 } from "../models/index.js";
@@ -24,10 +25,12 @@ function formatRoutes(routes: readonly RouteModel[], output: string): string {
   return `Converted ${count(routes, "route")} to ${output}:\n${lines.join("")}`;
 }
 
-/** The comments of the routes, and of the functions that they call. */
+/** The comments of the routes, and of the functions and lists that they use. */
 function findLostComments(routes: readonly RouteModel[]): SourceLocation[] {
-  const functions = findFunctions(routes.flatMap(({ steps }) => steps));
-  return [...routes, ...functions].flatMap(({ lostComments }) => lostComments);
+  const steps = routes.flatMap((route) => route.steps);
+  return [...routes, ...findFunctions(steps), ...findLists(steps)].flatMap(
+    ({ lostComments }) => lostComments,
+  );
 }
 
 /** The routes are converted, so this is not a list of problems. */

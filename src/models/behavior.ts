@@ -1,16 +1,6 @@
+import type { JsonValue, ValueKind } from "./data-types.js";
+import type { ListModel } from "./list.js";
 import type { SourceLocation } from "./source-location.js";
-
-export type JsonValue =
-  null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
-
-/**
- * What a value can be when the project runs. `texts` is a list of texts, `missing` is no value at
- * all, and `null` is the empty value that JSON knows. `object` is a list or a record that the
- * project builds itself. `json` is a value that the request sent as JSON: anything that JSON can
- * hold, or missing.
- */
-export type ValueKind =
-  "text" | "texts" | "missing" | "null" | "boolean" | "number" | "object" | "json";
 
 /**
  * A value that the request brings. One from the path is always text. One from the query is text,
@@ -28,6 +18,8 @@ export interface NamedValue {
   kind: "named";
   name: string;
   can: readonly ValueKind[];
+  /** The list whose items the value can be. */
+  list?: ListModel | undefined;
 }
 
 /** The result of a function of the project. */
@@ -47,8 +39,50 @@ export interface Field {
   withoutValue: "fails" | "missing";
 }
 
+/** One property of an item of a list. Reading it fails when the item is missing, unless `withoutValue` says so. */
+export interface Property {
+  kind: "property";
+  of: Operand;
+  name: string;
+  /** What the property can be when the item is there. */
+  can: readonly ValueKind[];
+  withoutValue: "fails" | "missing";
+}
+
+/** A whole list that the project holds in memory. */
+export interface StoredList {
+  kind: "stored";
+  list: ListModel;
+}
+
+/** Asks the items of a list in their order. */
+export interface Search {
+  kind: "search";
+  /** The first item or missing, all items, the place of the first or -1, or whether there is one. */
+  wanted: "first" | "all" | "position" | "any";
+  in: Operand;
+  /** The name of one item in the condition. */
+  item: NamedValue;
+  condition: Condition;
+}
+
+/** How many items there are. */
+export interface Count {
+  kind: "count";
+  of: Operand;
+}
+
+/** The number that a text holds, or one that is no number (NaN). */
+export interface Conversion {
+  kind: "conversion";
+  of: Operand;
+  /** `whole` reads the complete text, and `start` the integer at its start, as in `12px`. */
+  reads: "whole" | "start";
+}
+
 /** A value that is known only when the project runs. */
-export type Operand = Input | NamedValue | FunctionCall | Field;
+export type Operand =
+  Input | NamedValue | FunctionCall | Field | Property | StoredList | Search | Count | Conversion;
 
 export type Value =
   | Operand
@@ -75,6 +109,8 @@ export type Condition =
   | { kind: "filled"; input: Operand }
   /** A value of this type, so not a list and not missing. */
   | { kind: "typed"; input: Operand; as: "text" | "number" | "boolean" }
+  /** For a number that is NaN, the answer of JavaScript for a text without a number. */
+  | { kind: "no-number"; input: Operand }
   /** For an operand that is only ever true or false. */
   | { kind: "true"; input: Operand }
   | { kind: "not"; condition: Condition }
@@ -101,6 +137,8 @@ export interface FunctionModel {
   steps: Step[];
   /** What the result can be. */
   result: readonly ValueKind[];
+  /** The list whose items the result can be. */
+  resultList?: ListModel | undefined;
   source: SourceLocation;
   /** The lines of the comments directly above the function. */
   comments: string[];

@@ -1,6 +1,6 @@
 import { isParameter, type RouteModel } from "../../models/index.js";
 import { findFreeName } from "./find-free-name.js";
-import { CLASS_END } from "./name-function-class.js";
+import { CLASS_END } from "./name-source-class.js";
 import { nameMethod } from "./name-method.js";
 import { splitResource } from "./split-resource.js";
 import { toName } from "./to-name.js";
@@ -12,10 +12,11 @@ const TAKEN_BY_OBJECT = ["GetType", "GetHashCode"];
 export function nameActions(
   controller: string,
   routes: readonly RouteModel[],
+  dataClasses: readonly string[],
 ): { route: RouteModel; action: string }[] {
   // C# does not allow a method with the name of its class, and one with the name of a class of
-  // functions would hide it.
-  const taken = new Set([...TAKEN_BY_OBJECT, controller]);
+  // functions or lists would hide it.
+  const taken = new Set([...TAKEN_BY_OBJECT, controller, ...dataClasses]);
   return routes.map((route) => {
     const action = findFreeName(
       buildActionName(route),

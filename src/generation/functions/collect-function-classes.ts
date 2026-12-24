@@ -16,6 +16,7 @@ export interface FunctionClass {
 export function collectFunctionClasses(
   project: string,
   routes: readonly RouteModel[],
+  dataClasses: readonly string[],
 ): FunctionClass[] {
   const functions = sortBySource(findFunctions(routes.flatMap(({ steps }) => steps)));
   // C# would take a class with the name of the project for the namespace.
@@ -24,6 +25,6 @@ export function collectFunctionClasses(
     // Windows cannot hold two files whose names differ only in case.
     const name = findFreeName(nameFunctionClass(file), (free) => taken.has(free.toLowerCase()));
     taken.add(name.toLowerCase());
-    return { name, functions: nameFunctions(name, group) };
+    return { name, functions: nameFunctions(name, group, dataClasses) };
   });
 }

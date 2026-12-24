@@ -62,13 +62,13 @@ failing or was not run.
 
 Add new entries at the end. Do not edit or delete an accepted entry. If a
 decision changes, add a new entry and set the old one's status to
-`Replaced by D-NNN`.
+`Replaced by D-NNN`, or to `Accepted, partly replaced by D-NNN` when a part of it still holds.
 
 ```md
 ## D-001: <decision in one sentence>
 
 - Date: YYYY-MM-DD
-- Status: Proposed | Accepted | Replaced by D-NNN
+- Status: Proposed | Accepted | Accepted, partly replaced by D-NNN | Replaced by D-NNN
 - Context: <the problem, in one or two sentences>
 - Decision: <what we do>
 - Reason: <why, and which alternative was rejected>

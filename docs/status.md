@@ -1,7 +1,7 @@
 # Status
 
 Updated: 2026-12-24
-Latest release: [V0.2](../CHANGELOG.md). Next: [V0.3](spec/releases/v0.3.md), not started
+Latest release: [V0.2](../CHANGELOG.md). Next: [V0.3](spec/releases/v0.3.md), in progress
 
 ## Works now
 
@@ -52,6 +52,8 @@ Latest release: [V0.2](../CHANGELOG.md). Next: [V0.3](spec/releases/v0.3.md), no
   values, for one that uses the path and the query, for one with functions in other files, for one that
   reads JSON bodies, for one with lists in memory, for one that changes them, for one with its own middleware,
   and for one that gives `req` and `res` to its functions.
+- A request may get another answer than from Express only when `tests/e2e/accepted-differences.ts` holds both
+  answers (D-037). Any other difference fails.
 - A project whose `package.json` names another version of Express than 4 or 5 is reported and not
   converted (D-018).
 - Every pull request is type checked, linted, tested, built and compared with
@@ -70,11 +72,12 @@ Latest release: [V0.2](../CHANGELOG.md). Next: [V0.3](spec/releases/v0.3.md), no
 
 ## In progress
 
-- Nothing.
+- V0.3, an output written by the rules of ASP.NET Core (D-036). Slice 1 of the [plan](roadmap.md#slices-of-v03), with the
+  decisions, skills and tests, changes no generated code. The output still has the form of V0.2.
 
 ## Next
 
-1. V0.3, after a review of the project and its skills, and when Ali says so.
+1. Slice 2 of V0.3: DTOs instead of reading the body by hand.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
@@ -83,10 +86,7 @@ A stage of its own brings the tool to npm, as a trial after V0.6 and officially 
 
 ## To decide
 
-Open for Ali:
-
-- Which later release converts what the inventory finds, such as a job that starts with the app.
-- For V0.3 (D-035): what a DTO looks like, when a request may hold values of any type (D-023, D-029).
+Nothing.
 
 ## Skills still due
 

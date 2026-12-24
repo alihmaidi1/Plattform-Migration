@@ -30,6 +30,10 @@ becomes the path `/students/{id}` and these steps:
 ]
 ```
 
+The way to the output has three steps (D-036): the source becomes a syntax tree, the tree becomes this description, and the
+rules of the target framework decide how it is written. So the model says "read a number from the path, and answer 400
+when it is none". It does not say how JavaScript reads that number, or how C# does.
+
 ## What always holds
 
 - Every way through the steps of a route ends with one `respond` or `answer`, and nothing follows it. The
@@ -81,6 +85,12 @@ empty text and a list. Both sides depend on it.
 
 The test for a new name: could another source framework fill it, and another target read it?
 
+These habits of JavaScript and Express are still in the model. The slices of V0.3 take them out, so do not build on them:
+
+- What a missing body means in Express 4 and in Express 5.
+- A negative place in a list, as in `splice(-1)`.
+- Texts such as `0x3` that JavaScript reads as numbers.
+
 ## Adding a kind
 
 1. Find out first how Express and .NET behave, with running servers and the difficult values:
@@ -89,7 +99,8 @@ The test for a new name: could another source framework fill it, and another tar
 3. Add it to the union. `npm run typecheck` and `npm run lint` then show each `switch` that has to
    handle it. `find-values.ts` must also open the values inside it.
 4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts`, `list-values.ts`, `change-values.ts`, `middleware-values.ts` or `helper-values.ts`.
-5. If one side cannot do it exactly, report the route. Never store a guess in the model.
+5. If the target would answer differently, look in D-036. When the difference is accepted there, use the way of the target and
+   record it (`migration-testing`). Otherwise report the route. Never store a guess in the model.
 
 ## Not yet
 

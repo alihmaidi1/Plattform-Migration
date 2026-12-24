@@ -5,8 +5,8 @@ description: How to test the migration engine with Vitest, fixtures, dotnet buil
 
 # Testing a migration
 
-A conversion is correct when the generated project builds and gives the same
-observable result as the source. Compilation alone is not enough (specification
+A conversion is correct when the generated project builds and gives each request the
+answer of the source, or one that the list of accepted differences holds (D-037). Compilation alone is not enough (specification
 section 13.1). Section numbers refer to the v1.4 specification.
 
 ## Levels
@@ -17,7 +17,7 @@ section 13.1). Section numbers refer to the v1.4 specification.
 | Generation | A model gives the expected C# files | Vitest |
 | Command | The built command prints and ends as `cli-behavior` says | `npm run build` |
 | Build | The generated project compiles | .NET SDK |
-| Differential | Source and target answer the same requests alike | .NET SDK, running servers |
+| Differential | Source and target answer the same requests alike, apart from the accepted differences | .NET SDK, running servers |
 
 Write most cases at the first two levels. Use the last two once per fixture.
 Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
@@ -173,7 +173,7 @@ editor would lay out the generated code differently. It does not check the lengt
 `tests/e2e/servers.ts` starts the servers on free ports and reads their answers.
 
 Start both servers, send each request in `requests.json` to both, and compare
-the observations with `toEqual`. Also compare the source with the expected
+the observations with `findDifferences`. Also compare the source with the expected
 values, so that a broken fixture cannot hide behind two equal errors.
 
 - Start the target with `dotnet <dir>/<Name>.dll --urls http://127.0.0.1:<port>`.
@@ -184,13 +184,32 @@ values, so that a broken fixture cannot hide behind two equal errors.
 - Normalize only documented nondeterministic values, such as generated IDs and
   timestamps, one named field at a time.
 
+### Accepted differences (D-037)
+
+`tests/e2e/accepted-differences.ts` lists the requests that ASP.NET Core may answer differently, with both exact answers and
+the reason. The test fails when:
+
+- an answer differs and is not in the list,
+- Express or the generated project gives another answer than the list says, also when both are the same again,
+- an entry is used by no request, or by more than one.
+
+To add an entry:
+
+1. Check that the table in D-036 allows the difference. If not, ask Ali first. A failing test is no reason for an entry.
+2. Add it in the pull request that changes the generated code, never before.
+3. Copy both answers from running servers.
+4. Add the difference to `docs/supported-patterns.md`.
+
+`expected/requests.json` always holds the answers of Express. Do not change it for a difference. An error page of
+Express is no entry: `findDifferences` expects its status without the text.
+
 ## Known Express and ASP.NET Core differences
 
 Checked with Express 4 and 5 and .NET 10. The rows for `"hi"`, `ETag`, `/~` and surrogate
 pairs were checked with Express 5 only. The settings in `aspnet-generation` remove the first three, and
 `MapFallback` the one for `POST`.
 Each of the others needs a decision in the generator or an entry in the known
-limitations.
+limitations. D-036 says which of them the generated project keeps from V0.3 on.
 
 | Case | Express | ASP.NET Core controller default |
 | --- | --- | --- |
@@ -223,6 +242,7 @@ Use `Passed`, `Failed`, `Partially Passed`, `Not Testable` or
 `Requires Human Review`. List what was not tested. Passing cases are evidence
 for those cases only, so never write that the target is fully equivalent.
 
-Never delete, skip or loosen a failing test to get a green run.
+Never delete, skip or loosen a failing test to get a green run. An accepted difference is no loosened test: it still demands
+one exact answer.
 
 Before a release, go through `release-check`.

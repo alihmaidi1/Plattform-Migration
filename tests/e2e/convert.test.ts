@@ -9,13 +9,14 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { analyzeProject } from "../../src/analysis/index.js";
 import { run } from "../cli/run.js";
 import { HTTP_METHODS } from "../../src/models/index.js";
+import { acceptedDifferences } from "./accepted-differences.js";
 import { bodyFiles, bodyRequests } from "./body-values.js";
 import { changeFiles, changeRequests } from "./change-values.js";
+import { type Answers, findDifferences } from "./find-differences.js";
 import { hardValuesApp } from "./hard-values.js";
 import { helperFiles, helperRequests } from "./helper-values.js";
 import { functionFiles, functionRequests } from "./project-functions.js";
@@ -83,12 +84,12 @@ function linkPackages(project: string): void {
 }
 
 /** Sends each request to both servers. */
-async function compare(app: string, dll: string, requests: readonly Request[]) {
+async function compare(app: string, dll: string, requests: readonly Request[]): Promise<Answers[]> {
   const source = await startExpress(app);
   try {
     const target = await startAspNet(dll);
     try {
-      const answers: { request: Request; source: Observed; target: Observed }[] = [];
+      const answers: Answers[] = [];
       for (const request of requests) {
         answers.push({
           request,
@@ -115,37 +116,30 @@ it.each([
   const dll = await buildTarget(join("fixtures", name), target);
   const answers = await compare(copyWithPackages(name), dll, expected);
   expect(answers).toHaveLength(count);
-  for (const [index, { source, target }] of answers.entries()) {
+  for (const [index, { source }] of answers.entries()) {
     expect(expected[index]).toMatchObject(source);
-    expect(target).toEqual(source);
   }
+  expect(findDifferences(answers, acceptedDifferences[name])).toEqual([]);
 });
 
 it("answers 404 to HEAD and OPTIONS, a documented difference", async () => {
   const dll = await buildTarget(fixture, "HelloApi");
-  const requests = ["HEAD", "OPTIONS"].map((method) => ({ method, path: "/hello" }));
+  const accepted = acceptedDifferences["HEAD and OPTIONS"] ?? [];
+  const requests = accepted.map(({ request }) => request);
+  expect(requests.map(({ method }) => method)).toEqual(["HEAD", "OPTIONS"]);
   const answers = await compare(join(fixture, "src/app.ts"), dll, requests);
-  const statuses = answers.map(({ source, target }) => [source.status, target.status]);
-  expect(statuses).toEqual([
-    [200, 404],
-    [200, 404],
-  ]);
+  expect(findDifferences(answers, accepted)).toEqual([]);
 });
 
 it.each([
   ["uses values of the path and the query", { "app.ts": requestValuesApp }, requestValues],
   ["has functions in other files", functionFiles, functionRequests],
-])("answers like an app that %s", async (_name, files, requests) => {
+])("answers like an app that %s", async (name, files, requests) => {
   const project = writeProject("query-values", files);
   expect(analyzeProject(project).diagnostics).toEqual([]);
   const dll = await buildTarget(project, "AppQueryValues");
   const answers = await compare(join(project, "app.ts"), dll, requests);
-  for (const { request, source, target } of answers) {
-    // Without a route, Express sends an HTML page.
-    const isAnswer = source.contentType?.startsWith("application/json");
-    const expected = isAnswer ? source : { ...target, status: source.status };
-    expect({ request, ...target }).toEqual({ request, ...expected });
-  }
+  expect(findDifferences(answers, acceptedDifferences[name])).toEqual([]);
 });
 
 it.each([
@@ -154,18 +148,12 @@ it.each([
   ["changes its lists", changeFiles, changeRequests],
   ["has its own middleware", middlewareFiles, middlewareRequests],
   ["gives req and res to its functions", helperFiles, helperRequests],
-])("answers like an app that %s", async (_name, files, requests) => {
+])("answers like an app that %s", async (name, files, requests) => {
   const project = writeProject("body-values", files);
   expect(analyzeProject(project).diagnostics).toEqual([]);
   const dll = await buildTarget(project, "BodyValues");
   const answers = await compare(join(project, "app.ts"), dll, requests);
-  // All of them, so that one difference does not hide the others.
-  const differences = answers.filter(({ source, target }) => {
-    // Express sends an HTML page with an error.
-    const isAnswer = source.contentType?.startsWith("application/json");
-    return !isDeepStrictEqual(target, isAnswer ? source : { ...target, status: source.status });
-  });
-  expect(differences).toEqual([]);
+  expect(findDifferences(answers, acceptedDifferences[name])).toEqual([]);
 });
 
 it("answers like an app with unusual names and values", async () => {

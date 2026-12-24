@@ -9,6 +9,7 @@ Everything that is not converted is reported with its file and line.
 | Parameters in the path, such as `/students/:id`, and `req.params.id` | V0.2 | Converted | `hello-api`, `tests/e2e/request-values.ts` |
 | `req.query.name` in a response or condition | V0.2 | Converted | `tests/e2e/request-values.ts` |
 | `app.use(express.json())` above all routes, and `req.body` and its fields | V0.2 | Converted | `tests/e2e/body-values.ts` |
+| The same as a [class for the body](#classes-for-request-bodies), when the code shows the type of each field | V0.3 | Converted | `student-crud`, `tests/e2e/dto-values.ts` |
 | `if` and `else` with the [conditions](#conditions-and-values) below | V0.2 | Converted | `tests/e2e/request-values.ts` |
 | A handler in a function of its own, in any TypeScript file of the project | V0.2 | Converted | `tests/e2e/project-functions.ts` |
 | A call of a [function that computes a value](#functions) | V0.2 | Converted | `tests/e2e/project-functions.ts` |
@@ -43,11 +44,20 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
   the routes. It may stand there more than once.
 - `req.body.name`, `req.body["name"]`, `req.body?.name`, `const { name } = req.body` and fields of fields work. The
   whole body can be a field or an item of a response, or be given to a function.
-- Nothing is checked that the source does not check. A name can arrive as a number or a list. V0.3 changes this with
-  DTOs (D-036).
+- For a body without a [class](#classes-for-request-bodies), nothing is checked that the source does not check. A name can
+  arrive as a number or a list.
 - When a request sends no JSON, `req.body` is missing in Express 5 and `{}` in Express 4. Then
   `req.body.name` answers 500 in Express 5. The version comes from `package.json`, and is taken for 5 when it is
   not plainly 4. The automatic comparison runs with Express 5. The one with Express 4 was run by hand on 2026-12-24.
+
+### Classes for request bodies
+
+- A body becomes a class such as `DTOs/CreateStudentDto.cs` when the code shows one type for every field that it reads
+  (D-039). The report lists these routes with the fields and their types.
+- A type is shown by `typeof age === "number"`, by `===` and `!==` with a text, number, `true`, `false` or another value of
+  one type, and by a field of a list that the value goes into. Constants and functions are followed.
+- The body is read by hand, as in V0.2, when a field shows no type or two, as with `if (!name)` alone, when the code uses
+  the whole body, a field of a field, `null` or `req.body?.name`, and when a function in `app.use(...)` reads it.
 
 ### Lists in memory
 
@@ -268,8 +278,30 @@ that file, directly or through others, or loads a file with a computed name.
 
 ## Differences in the generated project
 
+### For a body with a class
+
+The report lists the routes. D-036 accepts the first four, and D-039 the others.
+
+| Request | Express | Generated project |
+| --- | --- | --- |
+| A wrong type, such as `"age": "22"` | What the code does with it | 400 with the message of ASP.NET Core |
+| `"email": null` | `null` in the answer | The field is left out |
+| `NAME` instead of `name` | Another field | The same field, unless a class or list of the project has both |
+| No JSON | 500, or with Express 4 what the code does without any field | 415 |
+| `null` for a field that the code tells from a missing one, such as `price !== undefined` | The branch for a field that was sent | The branch for a missing field |
+| An empty body, `[]`, or JSON that is no object | What the code does without any field, or 500 | 400 with the message of ASP.NET Core |
+| A content type such as `application/vnd.api+json` | As if no JSON was sent | Read as JSON |
+| A body that does not fit, on a route that would answer 403 or 404 first | 403 or 404 | 400 |
+| Half of a surrogate pair, such as `"\ud800"` | Accepted | 400 |
+| Broken JSON on a route that reads no body or an unknown path, when all bodies have classes | 400 | The usual answer, or 404 |
+| A body above 100 KB, when all bodies have classes | 413 | Accepted, up to 30 MB |
+| Broken JSON or an unknown charset on a route with a class, when all bodies have classes | The status with a page | The same status with the message of ASP.NET Core |
+| A broken gzip body, or an unknown `Content-Encoding`, when all bodies have classes | 400, or 415 | 500, or read as it is |
+
+### Everywhere
+
 Known, and not reported by the tool. None of them has a decision yet. The slices of V0.3 add the differences that D-036
-accepts, each when the output changes.
+accepts, each when the output changes. The rows about bodies hold for those without a class.
 
 | Case | Express | Generated project |
 | --- | --- | --- |

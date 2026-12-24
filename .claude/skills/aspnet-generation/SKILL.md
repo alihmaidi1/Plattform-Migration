@@ -21,7 +21,6 @@ skill describes the code as it is now. The slice that changes a part rewrites it
 
 | Part | Now | From V0.3 on | Slice |
 | --- | --- | --- | --- |
-| Request body | `Request.ReadBody()` and `body.GetField("name")` | `CreateStudentDto student` as the parameter | 2 |
 | Path and query | `ToNumber()`, `ReadQuery` | `int.TryParse`, `[FromQuery]` | 3 |
 | Method that a path does not have | 404 through `MapFallback` | 405 | 3 |
 | Data in memory | A static list in `Data/`, one request at a time | A singleton service with a lock | 4 |
@@ -57,6 +56,8 @@ output/
     StudentsData.cs
   Models/                  a class for the items of each list
     Student.cs
+  DTOs/                    a class for each body whose fields have known types
+    CreateStudentDto.cs
   Support/                 only what the routes need
     KeepBlankText.cs       with parameters in a path
     QueryValues.cs         with values of the query
@@ -67,13 +68,13 @@ output/
     Answers.cs             with functions that answer a request themselves
     NumberValues.cs        with Number(text) and parseInt(text, 10)
     JsonNumbers.cs         with numbers that are known only when the project runs
-    RequestBody.cs         with app.use(express.json()), and the one below
+    RequestBody.cs         with a body that has no class, and the one below
     JsonValues.cs
 ```
 
-Use controllers, not Minimal APIs (V0.1 and V0.3). Do not add services, DTOs, a
+Use controllers, not Minimal APIs (V0.1 and V0.3). Do not add services, a
 solution file, Swagger, HTTPS redirection or authentication: the source has none of
-them, and redirection would change the answers. Services and DTOs come with their slices of
+them, and redirection would change the answers. Services come with their slice of
 V0.3.
 
 ### The project file and `Program.cs`
@@ -133,6 +134,7 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | Action | The HTTP method and the segments after that one, with `By` before a parameter | POST `/students/top` gives `PostTop`, GET `/students/{id}` gives `GetById` |
 | Class for functions | The source file, or its folder for `index.ts`, with `Functions` | `student.rules.ts` gives `StudentRulesFunctions` |
 | Class for lists | The source file, or its folder for `index.ts`, with `Data` | `data/students.ts` gives `StudentsData` |
+| Class for a body | POST to several things gives `Create`, PUT `Update`, PATCH `Patch`, then the last word of the path in the singular, and `Dto` | POST `/students` gives `CreateStudentDto`, POST `/auth/login` gives `LoginDto` |
 | Class of an item | The type in the source, or the name of the list without its plural | `students` gives `Student` |
 | Property of an item | Large first letter, with the name in the JSON above it | `name` gives `Name` |
 | Function | Large first letter | `isKnown` gives `IsKnown` |
@@ -164,12 +166,28 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | Query value | `var q = Request.ReadQuery("q");` at the top of the action. An `object?` that is `null`, a `string` or a `string[]` |
 | Query value as a field of an object | `.AddIfPresent("q", q)` behind a dictionary, because JavaScript leaves a missing field out |
 | Text with values | `$"Hello, {name}!"`, and `{q.ToText()}` for a query value |
-| Request body | `var body = Request.ReadBody();` at the top of the action. An `object?` as `JsonValues.cs` describes it |
+| Body with known fields (`record`) | `CreateStudentDto body` as a parameter, and `body.Name` |
+| Any other body | `var body = Request.ReadBody();` at the top of the action. An `object?` as `JsonValues.cs` describes it |
 | Field of the body | `body.GetField("name")`, and `body.FindField("name")` for `req.body?.name` |
 | Value of the body in a text | `{name.ToJsonText()}` |
 
-- These helpers copy Express. Slices 2 and 3 of V0.3 replace them with DTOs and `[FromQuery]`. Do not build anything new on them.
+- These helpers copy Express. Slice 3 of V0.3 replaces `ReadQuery` with `[FromQuery]`. Do not build anything new on them.
 - `KeepBlankText` belongs to every project with path values. Without it `/students/%20` answers 400.
+
+### Classes for bodies
+
+```csharp
+    [JsonPropertyName("age")]
+    public double? Age { get; set; }
+```
+
+- Every property has a `?`, so that a missing field reaches the check of the developer. After that check, write
+  `age.Value` for a number or `bool`, and nothing for a text.
+- `typeof age !== "number"` becomes `age is null`: ASP.NET Core has refused every other type before (D-036).
+- ASP.NET Core reads the body of a project whose bodies all have classes. `RequestBody.cs` is then left out. In a mixed
+  project it reads every body first and puts it back for ASP.NET Core.
+- `UseRequestDecompression()` unpacks gzip bodies as `express.json()` does. `OneAtATime` waits for the body before it takes its turn.
+- `src/generation/bodies/` writes the classes, and the analysis decides which bodies get one (`canonical-model`).
 
 ## Functions
 
@@ -244,6 +262,7 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | `missing`, `null` | `q is null` | `q is not null` |
 | `true` | `RulesFunctions.IsKnown(id)` | `!RulesFunctions.IsKnown(id)` |
 | `filled` | `q is not (null or "")` | `q is null or ""` |
+| `typed` for a body field with a class | `age is not null` | `age is null` |
 | `typed` as `text` | `q is string` | `q is not string` |
 | `filled` for a value of the body | `name.IsFilled()` | `!name.IsFilled()` |
 | `null` for a value of the body | `name.IsJsonNull()` | `!name.IsJsonNull()` |
@@ -325,7 +344,7 @@ Do not add code for them to the output without a decision.
 
 - `templates/aspnet/` holds text with placeholders. Decisions, such as names and
   escaping, stay in TypeScript, where they can be tested.
-- `Program.cs` changes with what the routes need: values in a path, JSON bodies, requests that change a list,
+- `Program.cs` changes with what the routes need: values in a path, bodies with and without a class, requests that change a list,
   and `app.use(...)`. `src/generation/setup/` decides this. The project file is the same for every project.
 - Replace with a function. In a replacement string, `$&` and `$'` have a special
   meaning, so a JSON text that contains them would be damaged.

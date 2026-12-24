@@ -1,4 +1,4 @@
-import type { FunctionModel } from "../../models/index.js";
+import type { FunctionModel, RecordModel } from "../../models/index.js";
 import type { ListWrites } from "../lists/index.js";
 import type { Result } from "../problems/index.js";
 import type { SourceProject } from "../project/index.js";
@@ -18,6 +18,8 @@ export interface FunctionReader {
   writes: ListWrites;
   /** True when the project reads JSON bodies. */
   hasBody: boolean;
+  /** The bodies whose fields are known, by the function that gets the request. */
+  bodies: ReadonlyMap<FunctionNode, RecordModel>;
   /** Filled while functions are read, so that each one is read once. */
   known: Map<FunctionNode, KnownFunction>;
   /** The same for functions that answer a request or let it go on. */

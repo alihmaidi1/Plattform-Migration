@@ -5,7 +5,7 @@ import {
   isOnly,
   type NamedValue,
   type Search,
-  findList,
+  findRecord,
 } from "../../models/index.js";
 import { failure, reportSearch, type Result, success } from "../problems/index.js";
 import { unwrap } from "../syntax/index.js";
@@ -34,7 +34,7 @@ export function readSearch(
   if (!wanted || !asked || !symbol) return failure(reportSearch(node));
 
   const name = nameKeptValue(asked.parameter, scope);
-  const item: NamedValue = { kind: "named", name, can: ["item"], list: findList(target) };
+  const item: NamedValue = { kind: "named", name, can: ["item"], record: findRecord(target) };
   const parameters = new Map([...scope.parameters, [symbol, item] as const]);
   const condition = scope.readCondition(asked.condition, { ...scope, parameters });
   if (

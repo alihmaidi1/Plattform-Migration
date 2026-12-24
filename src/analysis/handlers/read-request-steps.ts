@@ -24,12 +24,11 @@ export function readRequestSteps(
   const names = findRequestNames(owner, reader.project.checker);
   if (!names) return failure(reportHandlerParameters(owner));
   return readBody({
-    owner,
     ...names,
     next: isLast ? undefined : names.next,
     pathParameters,
     parameters: new Map(),
-    ...createProjectScope(reader),
+    ...createProjectScope(owner, reader),
     readFunction: (called, given) => readCalledFunction(called, given, reader),
   });
 }

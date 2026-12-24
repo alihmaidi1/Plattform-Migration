@@ -623,3 +623,42 @@
 - Reason: Ali agreed to these releases. Converting all of them in V0.3 was rejected, because that release already changes the
   whole output.
 - Consequence: Until then the report names them as before.
+
+## D-039: A body becomes a DTO when the code shows the type of every field
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: D-036 asks for DTO classes. A class needs a type for each field, and JavaScript code often names none. Real
+  servers also showed differences that the table of D-036 does not name.
+- Decision:
+  - The type of a field comes from what the code does with it: `typeof`, a comparison with a text, number, `true` or `false`, or
+    a list field of one type that it goes into. This is followed through constants and functions.
+  - When one field has no type or two, or the code uses the whole body, a field of a field, `null` or `req.body?.name`, the body is read as before
+    (D-029). So it is for a function in `app.use(...)`, which runs before ASP.NET Core reads the body.
+  - Routes that give their bodies to the same function share one class.
+  - These differences are accepted, too, for a body with a class:
+
+  | Request | Express | ASP.NET Core |
+  | --- | --- | --- |
+  | `null` for a field that the code tells from a missing one, such as `price !== undefined` | The branch for a field that was sent | The branch for a missing field |
+  | No JSON, with Express 4 or in code that needs no field | What the code does without any field | 415 |
+  | An empty body, `[]`, or any other JSON that is no object | What the code does without any field, or 500 | 400 with the message of ASP.NET Core |
+  | A content type such as `application/vnd.api+json` | As if no JSON was sent | Read as JSON |
+  | A body that does not fit, on a route that would answer 403 or 404 first | 403 or 404 | 400 |
+  | A wrong type for which the code has a branch of its own | That branch | 400 |
+  | Half of a surrogate pair, such as `"\ud800"` | Accepted | 400 |
+
+  - And these, for a project whose bodies all have classes, because nothing reads a body before the route:
+
+  | Request | Express | ASP.NET Core |
+  | --- | --- | --- |
+  | Broken JSON, on a route that reads no body or an unknown path | 400 | The usual answer of the route, or 404 |
+  | A body above 100 KB | 413 | Accepted, up to the 30 MB of ASP.NET Core |
+  | Broken JSON or an unknown charset, on a route with a class | 400 or 415 with a page | The same status with the message of ASP.NET Core |
+  | A broken gzip body, or an unknown `Content-Encoding` | 400, or 415 | 500, or read as it is |
+
+- Reason: Making every unknown field an `object?` was rejected, because such a class needs the helpers in `Support/` again. The types
+  that the source writes were left out for now, because D-030 does not trust them. A limit of 100 KB of our own was rejected, because no
+  .NET developer would expect one.
+- Consequence: `Program.cs` calls `UseRequestDecompression()`, because Express reads packed bodies. `Support/OneAtATime.cs` waits for the
+  body before it takes its turn (D-031). A project can hold both forms. `Support/RequestBody.cs` then reads every body first, as Express does, and hands it on.

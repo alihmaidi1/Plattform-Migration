@@ -1,7 +1,8 @@
 export { createNames, findMethod, type MethodNames, type ProjectNames } from "./create-names.js";
 export { writeComment, writeCommentLine } from "./write-comment.js";
 export { writeDouble } from "./write-number.js";
-export type { DataNames, ListNames, Names } from "./write-operand.js";
+export type { DataNames, ListNames, Names, RecordNames } from "./write-operand.js";
+export { writeParameters } from "./write-parameters.js";
 export { writeWithReads } from "./write-reads.js";
 export { writePropertyName } from "./property-names.js";
 export { writeSteps } from "./write-steps.js";

@@ -11,14 +11,17 @@ export interface PipelineNeeds {
   middleware: readonly MiddlewareModel[];
   /** The C# method for each function of the middleware. */
   methods: MethodNames;
+  /** Whether the project reads bodies itself. */
   hasBody: boolean;
+  /** Whether a body becomes a parameter of an action. */
+  hasRecords: boolean;
   /** Whether a request changes a list or a counter. */
   hasChanges: boolean;
 }
 
 /** The parts of `Program.cs` that answer requests before the controllers do, and after them. */
 export function writePipeline(needs: PipelineNeeds): { middleware: string; fallback: string } {
-  const { middleware, methods, hasBody, hasChanges } = needs;
+  const { middleware, methods, hasBody, hasRecords, hasChanges } = needs;
   const early = middleware.filter(({ runs }) => runs === "before-body");
   const late = middleware.filter(({ runs }) => runs === "before-routes");
   const write = (all: readonly MiddlewareModel[]) =>
@@ -33,7 +36,7 @@ export function writePipeline(needs: PipelineNeeds): { middleware: string; fallb
       write(early.slice(0, start)),
       isEarlyTurn ? turn : "",
       write(early.slice(start)),
-      hasBody ? BODY_MIDDLEWARE : "",
+      hasBody ? BODY_MIDDLEWARE : hasRecords ? UNPACK_MIDDLEWARE : "",
       isEarlyTurn ? "" : turn,
       write(late),
     ].join(""),
@@ -80,6 +83,10 @@ app.MapFallback("{*path}", () => Results.NotFound());`;
 
 const BODY_MIDDLEWARE = `// Read JSON bodies, and answer 400 when the JSON is broken, before any route does.
 app.UseJsonBody();
+
+`;
+
+const UNPACK_MIDDLEWARE = `app.UseRequestDecompression();
 
 `;
 

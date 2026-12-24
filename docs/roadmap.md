@@ -64,7 +64,7 @@ Ali approved this plan on 2026-12-24. Each slice is a pull request that Ali revi
 
 1. The decisions, the skills and the list of accepted differences in the tests (D-036, D-037, D-038). The output
    does not change.
-2. DTOs instead of reading the body by hand.
+2. DTOs instead of reading the body by hand, where the code shows the types of the fields (D-039).
 3. Values of the path and the query as ASP.NET Core reads them, and a simpler `Program.cs`. A method that a known path does
    not have then answers 405.
 4. Data in memory and functions as registered services, with a lock around each change.

@@ -6,6 +6,8 @@ import type {
   ListModel,
   NamedValue,
   Operand,
+  Property,
+  RecordModel,
 } from "../../models/index.js";
 import type { addWrite } from "../lists/index.js";
 import type { Result } from "../problems/index.js";
@@ -34,6 +36,10 @@ export interface FunctionScope {
   next: ts.Symbol | undefined;
   /** True when the project reads JSON bodies before this function runs. */
   hasBody: boolean;
+  /** The fields of the body, when they are known. */
+  body: RecordModel | undefined;
+  /** What checks have said about fields of that body, by their names. */
+  checked: ReadonlyMap<string, Pick<Property, "can" | "declared">>;
   /** The names of the parameters in the path of the route. `any` when several routes can call it. */
   pathParameters: readonly string[] | "any";
   /** The parameters that hold a value. */

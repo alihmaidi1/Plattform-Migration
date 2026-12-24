@@ -6,7 +6,10 @@ import type { FunctionScope } from "./function-scope.js";
 
 /** Finds which value of the request `req.params.id`, `req.query["q"]` or `req.body` reads. */
 export function findInput(node: ts.Expression, scope: FunctionScope): Input | undefined {
-  if (isBody(node, scope)) return { kind: "input", from: "body", name: "body" };
+  if (isBody(node, scope)) {
+    const { body: record } = scope;
+    return { kind: "input", from: "body", name: "body", ...(record && { record }) };
+  }
   const name = findAccessedName(node);
   return name && findNamedInput(name.target, name.text, scope);
 }

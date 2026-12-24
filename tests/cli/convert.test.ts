@@ -72,6 +72,24 @@ describe("migration convert", () => {
     expect(readFiles(join(folder, "second"))).toEqual(readFiles(output));
   });
 
+  it("names the types that a body must have", async () => {
+    const source = writeSource(`import express from "express";
+const app = express();
+app.use(express.json());
+app.post("/a", (req, res) => {
+  const { name, age } = req.body;
+  res.json([name === "x", age === 5]);
+});
+app.post("/b", (req, res) => res.json(req.body));`);
+    const { exitCode, stdout } = await run("convert", source, output);
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain(`
+Read the body into a class with these types, 1 route. ASP.NET Core itself refuses a body that does not fit, with 400 or 415, and a field that is null counts as missing:
+  POST /a  (app.ts:4)
+    name (text), age (number)
+`);
+  });
+
   it("lists the calls of app.use that it converted", async () => {
     const source = writeSource(`import express from "express";
 const app = express();

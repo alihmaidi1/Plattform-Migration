@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { analyzeProject } from "../../src/analysis/index.js";
 import { run } from "../cli/run.js";
@@ -16,6 +17,7 @@ import { HTTP_METHODS } from "../../src/models/index.js";
 import { acceptedDifferences } from "./accepted-differences.js";
 import { bodyFiles, bodyRequests } from "./body-values.js";
 import { changeFiles, changeRequests } from "./change-values.js";
+import { dtoFiles, dtoRequests } from "./dto-values.js";
 import { type Answers, findDifferences } from "./find-differences.js";
 import { hardValuesApp } from "./hard-values.js";
 import { helperFiles, helperRequests } from "./helper-values.js";
@@ -122,6 +124,18 @@ it.each([
   expect(findDifferences(answers, acceptedDifferences[name])).toEqual([]);
 });
 
+it("leaves broken and unusual bodies to ASP.NET Core when every body has a class", async () => {
+  const dll = await buildTarget("fixtures/student-crud", "StudentCrud");
+  const accepted = acceptedDifferences["broken and unusual bodies"] ?? [];
+  const requests: Request[] = accepted.map(({ request }) => request);
+  // A packed body is read as in Express. It stands behind the ones above, which change the next ID.
+  const packed = gzipSync('{"name":"Packed","age":5}');
+  const headers = { "content-type": "application/json", "content-encoding": "gzip" };
+  requests.splice(7, 0, { method: "POST", path: "/students", sent: packed, headers });
+  const answers = await compare(copyWithPackages("student-crud"), dll, requests);
+  expect(findDifferences(answers, accepted)).toEqual([]);
+});
+
 it("answers 404 to HEAD and OPTIONS, a documented difference", async () => {
   const dll = await buildTarget(fixture, "HelloApi");
   const accepted = acceptedDifferences["HEAD and OPTIONS"] ?? [];
@@ -144,6 +158,7 @@ it.each([
 
 it.each([
   ["reads JSON bodies", bodyFiles, bodyRequests],
+  ["reads bodies into classes", dtoFiles, dtoRequests],
   ["keeps lists in memory", listFiles, listRequests],
   ["changes its lists", changeFiles, changeRequests],
   ["has its own middleware", middlewareFiles, middlewareRequests],

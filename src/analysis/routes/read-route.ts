@@ -13,6 +13,7 @@ import {
 } from "../problems/index.js";
 import {
   type FoundFunction,
+  type FunctionNode,
   type FunctionReader,
   readHandler,
   readMiddleware,
@@ -28,7 +29,8 @@ export interface FoundRoute {
   middleware: FunctionCall[];
   call: ts.CallExpression;
   statement: ts.Statement;
-  /** The function of the route, when it is not written in the route itself. */
+  node: FunctionNode;
+  /** The same function, when it is not written in the route itself. */
   handler: FoundFunction | undefined;
 }
 
@@ -61,6 +63,7 @@ export function readRoute(
     middleware: middleware.value,
     call,
     statement,
+    node: handler.value.node,
     handler: handler.value.found,
   });
 }

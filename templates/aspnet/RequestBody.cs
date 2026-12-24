@@ -49,7 +49,7 @@ public static partial class RequestBody
 
         var encoding = FindEncoding(HeaderUtilities.RemoveQuotes(type.Charset).Value);
         var bytes = await ReadBytesAsync(request);
-        if (bytes.Length == 0)
+{{keptBody}}        if (bytes.Length == 0)
         {
             return new Dictionary<string, object?>();
         }

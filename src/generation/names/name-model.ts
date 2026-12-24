@@ -1,5 +1,6 @@
 import type { ListModel } from "../../models/index.js";
 import { findFreeName } from "./find-free-name.js";
+import { findSingular } from "./find-singular.js";
 import { CLASS_END } from "./name-source-class.js";
 import { OBJECT_MEMBERS } from "./object-members.js";
 import { startWithLetter, toName } from "./to-name.js";
@@ -8,6 +9,7 @@ import { startWithLetter, toName } from "./to-name.js";
 const TAKEN = [
   "controllers",
   "data",
+  "dtos",
   "functions",
   "models",
   // C# would not tell these from the start of the program and from the names of .NET.
@@ -29,23 +31,16 @@ const TAKEN = [
   "queryvalues",
 ];
 
-/** The class of one item of a list, such as `Student`. The names in `taken` are in lower case. */
+/** The class of one item of a list, such as `Student`, or `StaffItem` for a name that is no plural. The names in `taken` are in lower case. */
 export function nameModel(
   { name, itemName }: Pick<ListModel, "name" | "itemName">,
   taken: ReadonlySet<string>,
 ): string {
-  const start = startWithLetter(toName(itemName ?? findSingular(name)), "Item");
+  const start = startWithLetter(toName(itemName ?? findSingular(name) ?? `${name}Item`), "Item");
   return findFreeName(start, (free) => {
     const key = free.toLowerCase();
     return TAKEN.includes(key) || taken.has(key) || free.endsWith(CLASS_END);
   });
-}
-
-/** `student` for `students`, and `studentListItem` for a name that is not a plural. */
-function findSingular(name: string): string {
-  if (/[^aeiou]ies$/i.test(name)) return name.replace(/ies$/i, "y");
-  if (/(?:ss|sh|ch|x)es$/i.test(name)) return name.slice(0, -2);
-  return /[^s]s$/i.test(name) ? name.slice(0, -1) : `${name}Item`;
 }
 
 /** The properties or lists of a class, each with a name of its own, such as `Name` for `name`. */

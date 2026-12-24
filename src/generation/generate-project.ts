@@ -2,10 +2,13 @@ import {
   collectSteps,
   type Diagnostic,
   type GeneratedFile,
+  identifyDeclaration,
   type MiddlewareModel,
   type RequestBody,
   type RouteModel,
 } from "../models/index.js";
+import { readsAnyBody } from "./behavior/index.js";
+import { collectBodyClasses, writeBodyClass } from "./bodies/index.js";
 import { groupRoutes, writeController } from "./controllers/index.js";
 import { collectFunctionClasses, findMethodNames, writeFunctionClass } from "./functions/index.js";
 import { collectDataClasses, findDataNames, writeDataClass, writeModels } from "./lists/index.js";
@@ -42,12 +45,29 @@ export function generateProject(
     steps,
     dataClasses.map(({ name }) => name),
   );
-  const names = { methods: findMethodNames(classes), ...findDataNames(dataClasses) };
+  const bodyClasses = collectBodyClasses(routes, [
+    project,
+    ...dataClasses.flatMap(({ name, lists }) => [name, ...lists.map((list) => list.names.model)]),
+  ]);
+  const names = {
+    methods: findMethodNames(classes),
+    bodies: new Map(bodyClasses.map((one) => [identifyDeclaration(one.record), one.names])),
+    ...findDataNames(dataClasses),
+  };
   const files = [
     { path: `${project}.csproj`, content: readTemplate("Project.csproj") },
-    ...writeSetup(project, { routes, steps, middleware, requestBody, methods: names.methods }),
+    ...writeSetup(project, {
+      routes,
+      steps,
+      middleware,
+      // ASP.NET Core reads a body with a class itself.
+      requestBody: bodyClasses.length === 0 || readsAnyBody(steps) ? requestBody : undefined,
+      bodies: bodyClasses.map(({ record }) => record),
+      methods: names.methods,
+    }),
     ...groupRoutes(routes).map((group) => writeController(project, group, names)),
     ...dataClasses.map((dataClass) => writeDataClass(project, dataClass)),
+    ...bodyClasses.map((bodyClass) => writeBodyClass(project, bodyClass)),
     ...writeModels(project, dataClasses),
     ...classes.map((functionClass) => writeFunctionClass(project, functionClass, names)),
   ];

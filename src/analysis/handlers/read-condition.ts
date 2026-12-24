@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { type Condition, findKinds, isOnly, type Operand } from "../../models/index.js";
+import { type Condition, findKinds, isOnly, mayBeNaN, type Operand } from "../../models/index.js";
 import { failure, reportCondition, type Result, success } from "../problems/index.js";
 import { isGlobal, unwrap } from "../syntax/index.js";
 import { findConstantValue } from "./find-constant.js";
@@ -26,9 +26,17 @@ export function readCondition(expression: ts.Expression, scope: FunctionScope): 
 function readTruth(input: Operand, node: ts.Expression): Result<Condition> {
   if (isOnly(input, "boolean")) return success({ kind: "true", input });
   // The values that count as no differ by type, and a target may keep these types apart.
-  return !findKinds(input).some((kind) => kind === "number" || kind === "boolean")
+  const isMixed = findKinds(input).some((kind) => kind === "number" || kind === "boolean");
+  return !isMixed || isOptionalScalar(input)
     ? success({ kind: "filled", input })
     : failure(reportCondition(node));
+}
+
+/** True for a number or an answer that can be missing. NaN counts as no as well. */
+function isOptionalScalar(input: Operand): boolean {
+  if (isOnly(input, "boolean", "missing", "null")) return true;
+  const isNumber = isOnly(input, "number", "missing", "null") && !isOnly(input, "number");
+  return isNumber && !mayBeNaN(input);
 }
 
 /** Reads `isNaN(number)` and `Number.isNaN(number)`. */

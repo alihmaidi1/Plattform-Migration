@@ -1,4 +1,4 @@
-export type { FoundFunction } from "./find-function.js";
+export type { FoundFunction, FunctionNode } from "./find-function.js";
 export { findMissingPathValue } from "./find-missing-path-value.js";
 export type { FunctionReader } from "./function-reader.js";
 export { readHandler } from "./read-handler.js";

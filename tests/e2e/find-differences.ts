@@ -11,6 +11,7 @@ export interface Answers {
 /** A request with the two different answers that it should get. */
 export interface AcceptedDifference {
   request: Request;
+  /** Only the status, with no content type and an empty body, for an error page. */
   express: Observed;
   aspNet: Observed;
   reason: string;
@@ -49,7 +50,7 @@ function checkEntry(entry: AcceptedDifference, answers: readonly Answers[]): Dif
 }
 
 function compareWithEntry({ source, target }: Answers, entry: AcceptedDifference) {
-  if (!isDeepStrictEqual(source, entry.express))
+  if (!isDeepStrictEqual(hidePage(source), entry.express))
     return "Express gives another answer than accepted";
   if (!isDeepStrictEqual(target, entry.aspNet))
     return "ASP.NET Core gives another answer than accepted";
@@ -57,10 +58,13 @@ function compareWithEntry({ source, target }: Answers, entry: AcceptedDifference
 }
 
 function compareAnswers({ source, target }: Answers): string | undefined {
-  // Express sends an error as an HTML page, and the generated project sends only its status.
-  const isErrorPage = source.status >= 400 && source.contentType?.startsWith("text/html");
-  const expected = isErrorPage ? { status: source.status, contentType: null, body: "" } : source;
-  return isDeepStrictEqual(target, expected) ? undefined : "The answers differ";
+  return isDeepStrictEqual(target, hidePage(source)) ? undefined : "The answers differ";
+}
+
+/** Express sends an error as an HTML page, and the generated project sends only its status. */
+function hidePage(answer: Observed): Observed {
+  const isErrorPage = answer.status >= 400 && answer.contentType?.startsWith("text/html");
+  return isErrorPage ? { status: answer.status, contentType: null, body: "" } : answer;
 }
 
 /** The request without what a fixture stores next to it, such as the expected status. */

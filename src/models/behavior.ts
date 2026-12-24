@@ -1,5 +1,5 @@
 import type { JsonValue, ValueKind } from "./data-types.js";
-import type { CounterModel, ListModel } from "./list.js";
+import type { CounterModel, ListModel, RecordModel } from "./list.js";
 import type { SourceLocation } from "./source-location.js";
 
 /**
@@ -11,6 +11,11 @@ export interface Input {
   from: "path" | "query" | "body";
   /** Always `body` for the body. */
   name: string;
+  /**
+   * The fields of the body, when the project uses nothing else of it and the type of each is certain.
+   * Without them, the body can be anything that JSON can hold.
+   */
+  record?: RecordModel;
 }
 
 /** A parameter of a function, or a value that a `keep` step has stored. */
@@ -27,8 +32,8 @@ export interface NamedValue {
   mayBeNaN?: true;
   /** Every number that it can be. Missing when the request or a list decides that. */
   numbers?: readonly number[];
-  /** The list whose items the value can be. */
-  list?: ListModel | undefined;
+  /** What the item is, or each of the items: one of a list, or the body of a request. */
+  record?: RecordModel | undefined;
 }
 
 /** A call of a function of the project: its result, or its answer when the function gives answers. */
@@ -48,13 +53,15 @@ export interface Field {
   withoutValue: "fails" | "missing";
 }
 
-/** One property of an item of a list. Reading it fails when the item is missing, unless `withoutValue` says so. */
+/** One property of a record. Reading it fails when the record is missing, unless `withoutValue` says so. */
 export interface Property {
   kind: "property";
   of: Operand;
   name: string;
-  /** What the property can be when the item is there. */
+  /** What the property can be when the record is there. */
   can: readonly ValueKind[];
+  /** As in `NamedValue`. */
+  declared?: readonly ValueKind[];
   withoutValue: "fails" | "missing";
 }
 
@@ -225,8 +232,8 @@ export interface FunctionModel {
   steps: Step[];
   /** What the result can be. */
   result: readonly ValueKind[];
-  /** The list whose items the result can be. */
-  resultList?: ListModel | undefined;
+  /** What the item is that the result can be. */
+  resultRecord?: RecordModel | undefined;
   /** The function gets the whole request next to its parameters, so its steps can hold an `Input`. */
   getsRequest?: true;
   /** The function answers the request or lets it go on, and has no result. */

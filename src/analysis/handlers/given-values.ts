@@ -1,12 +1,12 @@
 import {
   findKinds,
-  findList,
+  findRecord,
   type FunctionCall,
   type FunctionModel,
   identifyDeclaration,
-  type ListModel,
   mayBeNaN,
   type NamedValue,
+  type RecordModel,
   type Value,
   type ValueKind,
 } from "../../models/index.js";
@@ -15,8 +15,8 @@ type Owner = Pick<FunctionModel, "name" | "source">;
 
 interface Given {
   can: ReadonlySet<ValueKind>;
-  /** By the ID of the list, because a list is read again with other fields. */
-  lists: ReadonlyMap<string, ListModel>;
+  /** By the ID of the record, because a list is read again with other fields. */
+  records: ReadonlyMap<string, RecordModel>;
   mayBeNaN: boolean;
   /** The numbers that stand in the code of the calls. */
   numbers: ReadonlySet<number>;
@@ -36,13 +36,13 @@ export function addGivenValues(
   for (const [index, value] of values.entries()) {
     const parameter = identifyParameter(owner, index);
     const known = given.get(parameter);
-    const list = findList(value);
+    const record = findRecord(value);
     const numbers = findNumbers(value);
     given.set(parameter, {
       can: new Set([...(known?.can ?? []), ...findKinds(value)]),
-      lists: new Map([
-        ...(known?.lists ?? []),
-        ...(list ? [[identifyDeclaration(list), list] as const] : []),
+      records: new Map([
+        ...(known?.records ?? []),
+        ...(record ? [[identifyDeclaration(record), record] as const] : []),
       ]),
       mayBeNaN: known?.mayBeNaN === true || mayBeNaN(value),
       numbers: new Set([...(known?.numbers ?? []), ...(numbers ?? [])]),
@@ -62,15 +62,15 @@ export function findGiven(
   given: GivenValues,
   owner: Owner,
   index: number,
-): Pick<NamedValue, "can" | "list" | "mayBeNaN" | "numbers"> {
+): Pick<NamedValue, "can" | "record" | "mayBeNaN" | "numbers"> {
   const known = given.get(identifyParameter(owner, index));
-  const { can = [], lists } = known ?? {};
-  const [list, second] = lists?.values() ?? [];
+  const { can = [], records } = known ?? {};
+  const [record, second] = records?.values() ?? [];
   const others = [...can].filter((kind) => kind !== "missing");
-  const isMixed = second !== undefined || (list !== undefined && others.length > 1);
+  const isMixed = second !== undefined || (record !== undefined && others.length > 1);
   const isKnown = known !== undefined && known.numbers.size > 0 && !known.hasOtherNumbers;
   return {
-    ...(isMixed ? { can: hideItems([...can]) } : { can: [...can], list }),
+    ...(isMixed ? { can: hideItems([...can]) } : { can: [...can], record }),
     ...(known?.mayBeNaN ? { mayBeNaN: true } : {}),
     ...(isKnown ? { numbers: [...known.numbers] } : {}),
   };
@@ -88,8 +88,8 @@ function isItem(kind: ValueKind): boolean {
 /** Grows with everything that is added. */
 export function measureGiven(given: GivenValues): number {
   return [...given.values()].reduce(
-    (total, { can, lists, numbers, mayBeNaN, hasOtherNumbers }) =>
-      total + can.size + lists.size + numbers.size + Number(mayBeNaN) + Number(hasOtherNumbers),
+    (total, { can, records, numbers, mayBeNaN, hasOtherNumbers }) =>
+      total + can.size + records.size + numbers.size + Number(mayBeNaN) + Number(hasOtherNumbers),
     0,
   );
 }

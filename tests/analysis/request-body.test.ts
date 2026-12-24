@@ -121,7 +121,7 @@ describe("values of the body", () => {
   });
 
   it("stores an object and an answer that can fail, and no other constant", () => {
-    const code = `const student = { name: req.body.name }; const isEmpty = req.body.name === ""; const safe = [req.body?.name]; res.json([student, isEmpty, safe]);`;
+    const code = `const student = { name: req.body.name }; const isEmpty = req.body.name === ""; const safe = [req.body?.name]; res.json([student, isEmpty, safe, req.body]);`;
     expect(readSteps(code)).toMatchObject([
       { kind: "keep", name: "student", value: { kind: "record" } },
       { kind: "keep", name: "isEmpty", value: { kind: "truth" } },
@@ -131,6 +131,7 @@ describe("values of the body", () => {
             { kind: "named", name: "student", can: ["object"] },
             { kind: "named", name: "isEmpty", can: ["boolean"] },
             { kind: "list" },
+            body,
           ],
         },
       },
@@ -174,7 +175,8 @@ describe("conditions on the body", () => {
     [`typeof req.body.name === "boolean"`, { kind: "typed", input: name, as: "boolean" }],
     [`req.body.name === req.body.b`, { kind: "equals", input: name, to: field(body, "b") }],
   ])("reads %s", (code, condition) => {
-    expect(readSteps(`if (${code}) return res.json(1); res.json(2);`)).toMatchObject([
+    // The type of a field is certain only when no more of the body is used.
+    expect(readSteps(`if (${code}) return res.json(1); res.json([req.body]);`)).toMatchObject([
       { kind: "decide", condition },
       {},
     ]);

@@ -1,5 +1,6 @@
 export { findFreeName } from "./find-free-name.js";
 export { nameActions } from "./name-actions.js";
+export { nameBodyClass } from "./name-body-class.js";
 export { nameController } from "./name-controller.js";
 export { nameFunctions } from "./name-functions.js";
 export { nameMethod } from "./name-method.js";

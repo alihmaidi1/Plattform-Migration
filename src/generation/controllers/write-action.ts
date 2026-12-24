@@ -4,6 +4,7 @@ import {
   isParameter,
   type RouteModel,
   type SourceLocation,
+  findBody,
 } from "../../models/index.js";
 import {
   findAskedAnswers,
@@ -17,6 +18,7 @@ import {
   type ProjectNames,
   writeComment,
   writeCommentLine,
+  writeParameters,
   writeSteps,
   writeWithReads,
   writeString,
@@ -30,8 +32,10 @@ export function writeAction(route: RouteModel, action: string, project: ProjectN
   const template = readTemplate("Action.cs");
   const commentIndent = findIndent(template, "source");
   const pathInputs = findPathInputs(path);
+  const body = findBody(steps);
   const values = [
     ...pathInputs,
+    ...(body ? [body] : []),
     ...findReadInputs(steps),
     ...findKeptValues(steps),
     ...findSearchItems(steps),
@@ -45,7 +49,7 @@ export function writeAction(route: RouteModel, action: string, project: ProjectN
     method: nameMethod(method),
     path: writeString(writeRoutePath(path, variables)),
     action,
-    parameters: pathInputs.map((input) => `string ${names.findVariable(input)}`).join(", "),
+    parameters: writeParameters(body ? [...pathInputs, body] : pathInputs, names),
     body: writeBody(steps, findIndent(template, "body"), names),
   });
 }

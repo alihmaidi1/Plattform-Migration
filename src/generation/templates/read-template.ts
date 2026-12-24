@@ -9,6 +9,7 @@ type TemplateName =
   | "Controller.cs"
   | "Counter.cs"
   | "Data.cs"
+  | "Dto.cs"
   | "Function.cs"
   | "Functions.cs"
   | "JsonNumbers.cs"

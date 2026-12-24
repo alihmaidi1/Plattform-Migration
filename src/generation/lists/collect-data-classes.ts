@@ -1,5 +1,6 @@
 import {
   type CounterModel,
+  findAllSteps,
   findCounters,
   findFunctions,
   findLists,
@@ -8,7 +9,6 @@ import {
   sortBySource,
   type Step,
 } from "../../models/index.js";
-import { findAllSteps } from "../behavior/index.js";
 import type { ListNames } from "../csharp/index.js";
 import { findFreeName, nameDataClass, nameMembers, nameModel } from "../names/index.js";
 

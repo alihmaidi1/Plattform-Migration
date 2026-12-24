@@ -1,4 +1,4 @@
-import type { GeneratedFile, ListField, ListModel } from "../../models/index.js";
+import type { GeneratedFile, RecordField, ListModel } from "../../models/index.js";
 import {
   type ListNames,
   writeComment,
@@ -33,7 +33,7 @@ function writeModel(
 }
 
 /** The name in the JSON stays that of the source. */
-function writeProperty({ name, can }: ListField, property: string): string {
+function writeProperty({ name, can }: RecordField, property: string): string {
   const type = writeType(can);
   const lines = [
     `[JsonPropertyName(${writeString(name)})]`,

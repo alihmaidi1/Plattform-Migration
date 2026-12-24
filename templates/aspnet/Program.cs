@@ -1,8 +1,7 @@
-using Microsoft.AspNetCore.Mvc.Formatters;
 {{usings}}
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services
+{{services}}builder.Services
     .AddControllers(options =>
     {
         // Send null and plain strings as JSON, like every other value.

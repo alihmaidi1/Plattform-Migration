@@ -9,7 +9,7 @@ public static class OneAtATime
         var turn = new SemaphoreSlim(1);
         app.Use(async (context, next) =>
         {
-            await turn.WaitAsync(context.RequestAborted);
+{{waitedBody}}            await turn.WaitAsync(context.RequestAborted);
             try
             {
                 await next(context);

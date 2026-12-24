@@ -34,7 +34,7 @@ function createList(changes: Partial<ListModel> = {}): ListModel {
 
 const list = createList();
 const students: Operand = { kind: "stored", list };
-const item: NamedValue = { kind: "named", name: "student", can: ["item"], list };
+const item: NamedValue = { kind: "named", name: "student", can: ["item"], record: list };
 const count: Operand = { kind: "count", of: students };
 const id: Operand = property(item, "id", ["number"]);
 
@@ -245,12 +245,12 @@ describe("a function", () => {
     const called: FunctionModel = {
       name: "findOne",
       parameters: [
-        { kind: "named", name: "all", can: ["items"], list },
+        { kind: "named", name: "all", can: ["items"], record: list },
         { kind: "named", name: "id", can: ["number"] },
       ],
       steps: [{ kind: "return", value: search("first", { kind: "filled", input: item }) }],
       result: ["item", "missing"],
-      resultList: list,
+      resultRecord: list,
       source: { file: "src/service.ts", line: 1 },
       comments: [],
       lostComments: [],

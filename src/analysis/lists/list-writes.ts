@@ -2,7 +2,7 @@ import {
   findLiteralKind,
   identifyDeclaration,
   type JsonValue,
-  type ListField,
+  type RecordField,
   type ListModel,
   type ValueKind,
 } from "../../models/index.js";
@@ -68,7 +68,7 @@ export function measureWrites(all: ListWrites): number {
 export function findFields(
   items: readonly Readonly<Record<string, JsonValue>>[],
   writes: Writes | undefined,
-): ListField[] {
+): RecordField[] {
   const starts = items.map(findLiteralFields);
   const records = [...starts, ...(writes?.items.values() ?? [])];
   const changes = [...(writes?.fields.values() ?? [])];

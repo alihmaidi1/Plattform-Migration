@@ -1,12 +1,22 @@
-import { type Condition, isOnly, type NamedValue, type ValueKind } from "../../models/index.js";
+import {
+  type Condition,
+  type NamedValue,
+  type Property,
+  type ValueKind,
+} from "../../models/index.js";
 import type { FunctionScope } from "./function-scope.js";
 
 interface Known {
+  /** A constant, a parameter, or a field of the body. */
+  what: "named" | "field";
   name: string;
   isNot?: readonly ValueKind[];
   /** The only kind that is left. */
   is?: ValueKind;
 }
+
+/** What a value can be, and what it could be before a check. */
+type Checked = Pick<NamedValue, "can" | "declared">;
 
 /** After `if (!student) return ...`, the student is there. The scope then says so. */
 export function narrowScope(
@@ -16,14 +26,34 @@ export function narrowScope(
 ): FunctionScope {
   const known = findKnown(condition, isTrue);
   if (known.length === 0) return scope;
+  const names = known.filter(({ what }) => what === "named");
+  const narrowNamed = (value: NamedValue) => ({ ...value, ...narrow(value, value.name, names) });
   return {
     ...scope,
-    kept: new Map([...scope.kept].map(([key, value]) => [key, narrow(value, known)])),
-    parameters: new Map([...scope.parameters].map(([key, value]) => [key, narrow(value, known)])),
+    kept: new Map([...scope.kept].map(([key, value]) => [key, narrowNamed(value)])),
+    parameters: new Map([...scope.parameters].map(([key, value]) => [key, narrowNamed(value)])),
+    checked: narrowBody(
+      scope,
+      known.filter(({ what }) => what === "field"),
+    ),
   };
 }
 
-/** What the answer of a condition says about the named values in it. */
+function narrowBody(
+  { body, checked }: FunctionScope,
+  known: readonly Known[],
+): FunctionScope["checked"] {
+  const names = new Set(known.map(({ name }) => name));
+  const fields = (body?.fields ?? []).filter(({ name }) => names.has(name));
+  return new Map([
+    ...checked,
+    ...fields.map(
+      ({ name, can }) => [name, narrow(checked.get(name) ?? { can }, name, known)] as const,
+    ),
+  ]);
+}
+
+/** What the answer of a condition says about the values in it. */
 function findKnown(condition: Condition, isTrue: boolean): Known[] {
   switch (condition.kind) {
     case "not":
@@ -50,20 +80,29 @@ function findKnown(condition: Condition, isTrue: boolean): Known[] {
 
 function nameKnown(
   { input }: Extract<Condition, { kind: "filled" | "missing" | "typed" }>,
-  known: Omit<Known, "name">,
+  known: Omit<Known, "what" | "name">,
 ): Known[] {
-  return input.kind === "named" ? [{ name: input.name, ...known }] : [];
+  if (input.kind === "named") return [{ what: "named", name: input.name, ...known }];
+  const isField = input.kind === "property" && isBody(input);
+  return isField ? [{ what: "field", name: input.name, ...known }] : [];
 }
 
-function narrow(value: NamedValue, all: readonly Known[]): NamedValue {
-  const known = all.filter(({ name }) => name === value.name);
+function isBody({ of }: Property): boolean {
+  return of.kind === "input" && of.from === "body";
+}
+
+function narrow(value: Checked, name: string, all: readonly Known[]): Checked {
+  const known = all.filter((found) => found.name === name);
   const as = known.find(({ is }) => is !== undefined)?.is;
+  const isJson = value.can.every((kind) => kind === "json");
   // JSON can be of any type, so a check of the type says the most about it.
-  if (as && isOnly(value, "json")) return { ...value, can: [as], declared: value.can };
-  // A number that can be missing keeps its type `double?` in C#, whatever was asked before.
-  if (value.can.some((kind) => kind === "number" || kind === "boolean")) return value;
+  if (as && isJson) return { can: [as], declared: value.can };
+  const isClear = value.can.every((kind) => kind === as || kind === "missing" || kind === "null");
   const isNot = known.flatMap((found) => found.isNot ?? []);
-  const can = value.can.filter((kind) => !isNot.includes(kind));
+  const can = value.can.filter((kind) => (isClear ? kind === as : !isNot.includes(kind)));
   // Nothing is left when the code after the check never runs. A value without kinds says nothing.
-  return can.length === 0 ? value : { ...value, can };
+  if (can.length === 0 || can.length === value.can.length) return value;
+  // A number that can be missing has another type in C# than one that is always there.
+  const isTyped = can.some((kind) => kind === "number" || kind === "boolean");
+  return { can, ...(isTyped ? { declared: value.declared ?? value.can } : {}) };
 }

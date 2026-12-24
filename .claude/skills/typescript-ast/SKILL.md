@@ -55,13 +55,13 @@ A route is supported when all of these hold:
    needs no diagnostic.
 2. It is a statement at the top level of the file that creates the app, and the
    project has only one app.
-3. `path` is a string literal of plain URL text that matches `STATIC_PATH` in
+3. `path` is a string literal of plain segments and `:name` that matches `SUPPORTED_PATH` in
    `read-path.ts`, and no earlier call has the same method and path.
 4. `handler` is an inline arrow function or function expression, not a generator,
    with at most three plain parameters.
-5. Its body is a single `res.json(<literal>)` or
-   `res.status(<number>).json(<literal>)`, as an expression body, a statement or
-   a `return`.
+5. Its body has only `const`, `if` and `res.json(<value>)` or `res.status(<number>).json(<value>)`,
+   and every way through it sends one response. `readStatements` keeps track of that: `open`,
+   `sent` or `returned`.
 6. The status is from 200 to 599, except 204, 205 and 304, which send no body.
 7. `res` resolves to the handler's second parameter. The parameter can have any
    name, so compare symbols, not text.
@@ -74,7 +74,7 @@ a route that earlier unsupported code may affect (D-011). `app.listen` is expect
 
 ## Evaluate literals explicitly
 
-`readJson` in `src/analysis/routes/` goes through the `ts.is*` guards of each kind of literal
+`readValue` in `src/analysis/handlers/` goes through the `ts.is*` guards of each kind of literal
 and returns a `Result`:
 
 - Report the exact node that failed, so the diagnostic points at
@@ -84,6 +84,8 @@ and returns a `Result`:
   `Infinity`, which `JSON.stringify` writes as `null`.
 - `undefined` is not JSON. `res.json({ a: undefined })` drops the key, so treat
   it as unsupported and do not map it to `null`.
+- `findInput` follows a `const` of the handler to the value behind it. It compares symbols, so an
+  `other.params.id` is not taken for one of the request.
 - `Object.fromEntries` reproduces JavaScript's rules: a repeated key keeps the
   last value, and integer-like keys come first.
 
@@ -99,9 +101,8 @@ target, the method name, the arguments and the values.
 | Type argument | `app.get<Params>(...)` | Read |
 | Escaped letters | `"/\u0061"`, `app.\u0067et(...)` | Read as `/a` and `get` |
 | Parentheses | `(app).get(...)`, `res.json((1))` | Read around a JSON value, else reported |
-| `as` and `satisfies` | `(app as Express).get(...)`, `res.json({} as X)` | Read around a JSON value, else reported |
-| `!` and `<X>` | `app!.get(...)`, `res.json(<X>{})` | Reported |
-| Name in brackets | `app["get"](...)`, `{ ["a"]: 1 }` | Reported |
+| `as`, `satisfies`, `!` and `<X>` | `(app as Express).get(...)`, `req.query.q as string` | Read around a value or condition, else reported |
+| Name in brackets | `app["get"](...)`, `{ ["a"]: 1 }` | Reported, but `req.params["id"]` is read |
 | Taken out first | `const { get } = app`, `app.get.call(app, ...)` | Reported |
 | Result passed on | `secure(app.get(...))`, `const api = app.set(...)` | Reported, and later routes are not read |
 | Part of a larger expression | `x && app.get(...)`, `void app.get(...)` | Reported |
@@ -143,7 +144,7 @@ route is either copied or reported (D-015):
 ## Report unsupported patterns
 
 ```ts
-if (!STATIC_PATH.test(node.text)) return failure(reportPathPattern(node));
+if (!SUPPORTED_PATH.test(node.text)) return failure(reportPathPattern(node));
 ```
 
 Each `report...` function in `src/analysis/problems/` holds one message and gives a

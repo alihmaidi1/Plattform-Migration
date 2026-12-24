@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-
+{{usings}}
 namespace {{project}}.Controllers;
 
 [ApiController]

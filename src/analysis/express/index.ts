@@ -5,6 +5,7 @@ export { loadsExpress } from "./express-imports.js";
 export { findEndOfChain } from "./find-end-of-chain.js";
 export { findRequiredSpecifier } from "./find-required-specifier.js";
 export { findUnsupportedVersion, SUPPORTED_MAJORS } from "./find-unsupported-version.js";
+export { findSymbol } from "./find-symbol.js";
 export { findExpressUsages } from "./find-usages.js";
 export { findWholeModuleSpecifier } from "./find-whole-module-specifier.js";
 export { reportUsage } from "./report-usage.js";

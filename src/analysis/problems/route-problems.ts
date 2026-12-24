@@ -69,7 +69,7 @@ export function reportPathPattern(path: ts.Node): Problem {
   return problemAt(
     path,
     "unsupported-route-path",
-    "The route path has parameters, pattern characters or characters that are not plain URL text.",
+    "The route path has pattern characters, a parameter that is not a whole segment or is repeated, or characters that are not plain URL text.",
   );
 }
 
@@ -85,11 +85,43 @@ export function reportHandlerNotInline(handler: ts.Node): Problem {
   return problemAt(handler, "unsupported-route-handler", "The handler is not an inline function.");
 }
 
-export function reportHandlerBody(handler: ts.Node): Problem {
+export function reportHandlerParameters(handler: ts.Node): Problem {
   return problemAt(
     handler,
     "unsupported-route-handler",
-    "The handler does more than send one JSON response with res.json() or res.status().json().",
+    "The handler is not a plain function with a request, a response and nothing but next after them.",
+  );
+}
+
+export function reportHandlerWithoutAnswer(handler: ts.Node): Problem {
+  return problemAt(
+    handler,
+    "unsupported-route-handler",
+    "The handler can end without a response, so the request would wait forever.",
+  );
+}
+
+export function reportStatement(statement: ts.Node): Problem {
+  return problemAt(
+    statement,
+    "unsupported-route-handler",
+    "The handler does something here that is not supported. It can read req.params and req.query, use if, and end with res.json() or res.status().json().",
+  );
+}
+
+export function reportMixedEndings(statement: ts.Node): Problem {
+  return problemAt(
+    statement,
+    "unsupported-route-handler",
+    "One branch sends a response without a return, so the code after it may run as well.",
+  );
+}
+
+export function reportCondition(condition: ts.Node): Problem {
+  return problemAt(
+    condition,
+    "unsupported-route-handler",
+    "The condition is not supported. It can check a value of req.params or req.query, or compare one with a text, undefined or another one through === and !==.",
   );
 }
 
@@ -98,6 +130,14 @@ export function reportResponseStatus(status: ts.Node, lowest: number, highest: n
     status,
     "unsupported-response-status",
     `The response status is not a literal from ${String(lowest)} to ${String(highest)} that allows a body.`,
+  );
+}
+
+export function reportMissingBody(value: ts.Node): Problem {
+  return problemAt(
+    value,
+    "unsupported-response-body",
+    "The whole response is a value of the query. Without that value, Express sends no JSON.",
   );
 }
 

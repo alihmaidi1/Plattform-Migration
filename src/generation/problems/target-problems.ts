@@ -21,6 +21,24 @@ export function reportDeepNesting(route: RouteModel, deepest: number): Diagnosti
   );
 }
 
+export function reportRouteOrder(route: RouteModel, earlier: RouteModel): Diagnostic {
+  return diagnosticFor(
+    route,
+    `${describe(earlier)} answers some of the same requests first, but ASP.NET Core would choose this route for them.`,
+  );
+}
+
+export function reportRouteBehindLostRoute(route: RouteModel, earlier: RouteModel): Diagnostic {
+  return diagnosticFor(
+    route,
+    `${describe(earlier)} answers some of the same requests first and is not converted, so this route would answer them.`,
+  );
+}
+
+function describe({ method, path, source }: RouteModel): string {
+  return `The earlier route ${method} ${path} at line ${String(source.line)}`;
+}
+
 function diagnosticFor({ source }: RouteModel, message: string): Diagnostic {
   return { code: "unsupported-by-target", message, source };
 }

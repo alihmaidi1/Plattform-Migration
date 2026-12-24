@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 // The relative path is the same from src/generation/templates/ and from dist/generation/templates/.
 const FOLDER = new URL("../../../templates/aspnet/", import.meta.url);
 
-type TemplateName = "Action.cs" | "Controller.cs" | "Program.cs" | "Project.csproj";
+type TemplateName =
+  | "Action.cs"
+  | "Controller.cs"
+  | "KeepBlankText.cs"
+  | "Program.cs"
+  | "Project.csproj"
+  | "QueryValues.cs";
 
 export function readTemplate(name: TemplateName): string {
   return readFileSync(new URL(name, FOLDER), "utf8");

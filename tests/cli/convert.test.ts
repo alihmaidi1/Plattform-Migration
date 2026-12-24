@@ -50,6 +50,8 @@ describe("migration convert", () => {
       join("Controllers", "MaintenanceController.cs"),
       "HelloApi.csproj",
       "Program.cs",
+      "Support",
+      join("Support", "KeepBlankText.cs"),
     ]);
     expect(stdout).toContain("GET /hello  (src/app.ts:6)");
     expect(stdout).toContain("POST /hello  (src/app.ts:23)");

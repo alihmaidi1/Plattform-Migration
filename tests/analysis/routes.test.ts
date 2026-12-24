@@ -17,7 +17,7 @@ describe("supported routes", () => {
         {
           method: "GET",
           path: "/hello",
-          response: { status, body: { a: 1 } },
+          steps: [{ kind: "respond", status, body: { kind: "literal", value: { a: 1 } } }],
           source: { file: "app.ts", line: 3 },
           comments: [],
           lostComments: [],
@@ -35,7 +35,7 @@ describe("supported routes", () => {
     ["delete", "DELETE"],
   ])("reads a route of app.%s", (name, method) => {
     const result = analyzeApp(`app.${name}("/a", (req, res) => res.status(201).json(1));`);
-    expect(result.routes).toMatchObject([{ method, path: "/a", response: { status: 201 } }]);
+    expect(result.routes).toMatchObject([{ method, path: "/a", steps: [{ status: 201 }] }]);
     expect(result.diagnostics).toEqual([]);
   });
 
@@ -55,7 +55,11 @@ describe("supported routes", () => {
 
 describe("unsupported routes", () => {
   it.each([
-    ["unsupported-route-path", `app.get("/a/:id", (req, res) => res.json(1));`],
+    ["unsupported-route-path", `app.get("/a/:id?", (req, res) => res.json(1));`],
+    ["unsupported-route-path", `app.get("/a/:id.json", (req, res) => res.json(1));`],
+    ["unsupported-route-path", `app.get("/:a-:b", (req, res) => res.json(1));`],
+    ["unsupported-route-path", `app.get("/:id/:id", (req, res) => res.json(1));`],
+    ["unsupported-route-path", 'app.get("/:id(\\\\d+)", (req, res) => res.json(1));'],
     ["unsupported-route-path", `app.get("/a*", (req, res) => res.json(1));`],
     ["unsupported-route-path", `app.get("/a//b", (req, res) => res.json(1));`],
     ["unsupported-route-path", `app.get("hello", (req, res) => res.json(1));`],
@@ -121,6 +125,21 @@ describe("unsupported routes", () => {
     expect(summarize(result)).toContain("duplicate-route app.ts:4");
   });
 
+  it.each([
+    ["/a/:id", "/a/top", ["/a/{id}"]],
+    ["/a/:id", "/A/:name/", ["/a/{id}"]],
+    ["/:a/:b", "/a/:b", ["/{a}/{b}"]],
+    ["/a/top", "/a/:id", ["/a/top", "/a/{id}"]],
+    ["/a/:id", "/a", ["/a/{id}", "/a"]],
+    ["/a/:id", "/b/top", ["/a/{id}", "/b/top"]],
+  ])("after %s, reads %s only when it can answer", (first, second, paths) => {
+    const result = analyzeApp(
+      `app.get("${first}", (req, res) => res.json(1));\napp.get("${second}", (req, res) => res.json(2));`,
+    );
+    expect(result.routes.map(({ path }) => path)).toEqual(paths);
+    expect(summarize(result)).toEqual(paths.length === 1 ? ["duplicate-route app.ts:4"] : []);
+  });
+
   it("names the method of a repeated route", () => {
     const route = `app.post("/a", (req, res) => res.json(1));`;
     const result = analyzeApp(`${route}\n${route}`);
@@ -133,7 +152,7 @@ describe("other calls on the app", () => {
   it.each([
     ["unsupported-route-handler", `app.post("/a", handler);`],
     ["unsupported-route-handler", `app.post("/a");`],
-    ["unsupported-route-path", `app.delete("/a/:id", (req, res) => res.json(1));`],
+    ["unsupported-route-path", `app.delete("/a/:id?", (req, res) => res.json(1));`],
     ["unsupported-app-call", `app.options("/a", (req, res) => res.json(1));`],
     ["unsupported-app-call", `app.POST("/a", (req, res) => res.json(1));`],
     ["unsupported-middleware", `app.use(express.json());`],

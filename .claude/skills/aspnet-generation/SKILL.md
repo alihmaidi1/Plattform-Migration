@@ -11,7 +11,7 @@ must answer like the Express source. When the two conflict, the same answer wins
 This skill covers the C# side only. `engine-architecture` says where the engine's own
 code goes, and `migration-testing` says how to build and compare the result.
 
-## Files (V0.1)
+## Files
 
 ```
 output/
@@ -20,6 +20,9 @@ output/
   Controllers/
     HelloController.cs
     MaintenanceController.cs
+  Support/                 only what the routes need
+    KeepBlankText.cs       with parameters in a path
+    QueryValues.cs         with values of the query
 ```
 
 Use controllers, not Minimal APIs (V0.1 and V0.3). Do not add services, DTOs, a
@@ -29,7 +32,7 @@ V0.3.
 
 ### The project file and `Program.cs`
 
-Both are in `templates/aspnet/` and are copied without a change. `Program.cs` removes two
+Both are in `templates/aspnet/`. The project file is copied without a change. `Program.cs` removes two
 output formatters and sets `PropertyNamingPolicy` to `null`.
 
 Each of the three settings removes a real difference. Without them `Message` becomes
@@ -81,7 +84,8 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | --- | --- | --- |
 | Project and namespace | The name of the source folder | `hello-api` gives `HelloApi` |
 | Controller | The first path segment. Skip a leading `api` and `v1` while another segment follows | `/api/v1/students` gives `StudentsController` |
-| Action | The HTTP method and the segments after that one | POST `/students/top` gives `PostTop` |
+| Action | The HTTP method and the segments after that one, with `By` before a parameter | POST `/students/top` gives `PostTop`, GET `/students/{id}` gives `GetById` |
+| Path or query value | Small first letter | `student-id` gives `studentId` |
 
 - The path `/` gives `HomeController`.
 - If nothing is left of a name or it starts with a digit, put `App` in front of a
@@ -97,6 +101,35 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
   and `GetHashCode` as taken, because every C# object has them, and the name of the
   controller itself: `/get/controller` gives `GetController2`.
 - Keep the actions in the order of the routes, and sort the files by path.
+
+- ASP.NET Core gives `action`, `area`, `controller`, `handler` and `page` in a path a meaning of its
+  own, so `{action}` becomes `{action2}`. Route values ignore case, so `ID` and `id` are the same name.
+
+## Values of the request
+
+| Model | C# |
+| --- | --- |
+| Path value | A `string` parameter of the action |
+| Query value | `var q = Request.ReadQuery("q");` at the top of the action. An `object?` that is `null`, a `string` or a `string[]` |
+| Query value as a field of an object | `.AddIfPresent("q", q)` behind a dictionary, because JavaScript leaves a missing field out |
+| Text with values | `$"Hello, {name}!"`, and `{q.ToText()}` for a query value |
+
+- Do not use `Request.Query` or `[FromQuery]`. Both ignore the case of the name, and Express does not.
+- `KeepBlankText` belongs to every project with path values. Without it `/students/%20` answers 400.
+
+## Conditions
+
+| Model | C# | Opposite |
+| --- | --- | --- |
+| `equals` a text | `id is "1"` | `id is not "1"` |
+| `equals` another value | `Equals(id, q)` | `!Equals(id, q)` |
+| `missing` | `q is null` | `q is not null` |
+| `filled` | `q is not (null or "")` | `q is null or ""` |
+| `single` | `q is string` | `q is not string` |
+
+These patterns work for a `string` and for an `object?`, and compare text exactly. Write `not` by
+writing the opposite, never as `!(...)`. A condition that is always true would not build, because the
+compiler warns about code that cannot be reached, so the analysis does not accept one.
 
 ## JSON values in C#
 
@@ -153,6 +186,7 @@ start at all. Report the route with its file and line, and do not generate it:
 
 | Case | What ASP.NET Core does |
 | --- | --- |
+| A route that matches some requests of an earlier one and is more specific, such as `/m/{id}` after `/{a}/top` | Chooses the later route |
 | A path that starts with `/~`, such as `/~user` | The whole application stops at startup |
 | A string or key with half of a surrogate pair, such as `"\ud800"` | Sends `\ufffd` instead |
 | Objects and arrays nested more than 31 levels deep | Can answer 500 |
@@ -166,8 +200,8 @@ Do not add code for them to the output without a decision.
 
 - `templates/aspnet/` holds text with placeholders. Decisions, such as names and
   escaping, stay in TypeScript, where they can be tested.
-- Only the controller needs placeholders. `Program.cs` and the project file are the same
-  for every project.
+- `Program.cs` changes only when a path has parameters. The project file is the same for every
+  project.
 - Replace with a function. In a replacement string, `$&` and `$'` have a special
   meaning, so a JSON text that contains them would be damaged.
 

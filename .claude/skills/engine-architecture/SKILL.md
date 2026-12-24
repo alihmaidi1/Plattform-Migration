@@ -34,13 +34,14 @@ src/analysis/
   build-report.ts      last step: plain routes and diagnostics with file and line
   project/             opens the source project and lists its files
   express/             finds where Express and the app are used
-  routes/              reads each route, one file per step
+  routes/              reads each route: its method and path
+  handlers/            reads what the function of a route does
   comments/            finds the comments of a route
   problems/            Problem, Result and every message
 ```
 
 `problems/`, `project/` and `comments/` import no other folder of the analysis. `express/` may
-use `problems/`, and `routes/` may use both. `imports/` uses `express/` and
+use `problems/`, `handlers/` may use both, and `routes/` may use all three. `imports/` uses `express/` and
 `project/`, and `scan/` and `interference/` may use all of these, but not each other. Add a folder when a part has several
 files of its own, not for a single file.
 
@@ -50,6 +51,8 @@ files of its own, not for a single file.
 src/generation/
   index.ts             the door: generateProject
   generate-project.ts  the main function
+  behavior/            looks through the steps of a route
+  setup/               writes Program.cs and the files of Support/
   controllers/         groups routes, and writes each controller and its actions
   names/               project, controller and action names
   csharp/              C# strings, comments and values
@@ -107,14 +110,14 @@ Check these rules on every change:
 return { path: "/hello", controllerName: "HelloController" };
 
 // Right: the model says what the route does. Generation derives the name.
-return { method: "GET", path: "/hello", response: { status: 200, body: { ok: true } } };
+return { method: "GET", path: "/hello", steps: [respondWith({ ok: true })] };
 ```
 
 ## The model is framework independent (5.2, 26)
 
 A model describes what an endpoint does, not how Express or ASP.NET says it.
 
-The types are in `src/models/`: `RouteModel`, `HttpMethod`, `JsonValue`, `Diagnostic`, `SourceLocation` and
+The types are in `src/models/`: `RouteModel`, `Step`, `Condition`, `Value`, `HttpMethod`, `Diagnostic`, `SourceLocation` and
 `GeneratedFile`.
 
 Before adding a field, ask whether a different source framework could fill it
@@ -136,7 +139,8 @@ same bug comes back. Before you write a check, look for the function that alread
 | Is this path plain text that can be converted? | `readPath` in `analysis/routes/` |
 | Does a call such as `app.post` belong to a converted HTTP method? | `findHttpMethod` in `analysis/routes/`, from the table `HTTP_METHODS` in `models/` |
 | Which call ends a chain? | `findEndOfChain` in `analysis/express/` |
-| Do two paths match the same requests? | `normalizePath` in `analysis/routes/` |
+| Do two paths match the same requests, or some of them? | `normalizePath`, `isCoveredBy`, `sharesRequests` and `mayBeInFolder` in `models/` |
+| Which value of the request does this code read? | `findInput` in `analysis/handlers/` |
 | Which file does this import load? | `resolveSpecifier` in `analysis/project/` |
 | Which controller does this path belong to? | `nameController` in `generation/names/` |
 | In which order are routes and problems shown? | `sortBySource` in `models/` |

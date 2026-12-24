@@ -6,6 +6,7 @@ import { analyzeProject } from "../../src/analysis/index.js";
 import { run } from "../cli/run.js";
 import { HTTP_METHODS } from "../../src/models/index.js";
 import { hardValuesApp } from "./hard-values.js";
+import { requestValues, requestValuesApp } from "./request-values.js";
 import {
   type Observed,
   observe,
@@ -34,6 +35,17 @@ async function buildTarget(source: string, name: string): Promise<string> {
   await runCommand("dotnet", "build", output, "-warnaserror", "-o", bin);
   await runCommand("dotnet", "format", output, "--verify-no-changes", "--no-restore");
   return join(bin, `${name}.dll`);
+}
+
+/** Writes an Express project that uses the packages of the fixture. */
+function writeProject(name: string, app: string): string {
+  const project = join(folder, name);
+  mkdirSync(project);
+  writeFileSync(join(project, "app.ts"), app);
+  writeFileSync(join(project, "package.json"), `{ "type": "module" }`);
+  // "junction" lets Windows create the link without administrator rights.
+  symlinkSync(resolve(fixture, "node_modules"), join(project, "node_modules"), "junction");
+  return project;
 }
 
 /** Sends each request to both servers. */
@@ -69,7 +81,7 @@ it("answers like hello-api", async () => {
     dll,
     expected.map(({ method, path }) => ({ method, path })),
   );
-  expect(answers).toHaveLength(3);
+  expect(answers).toHaveLength(4);
   for (const [index, { source, target }] of answers.entries()) {
     expect(expected[index]).toMatchObject(source);
     expect(target).toEqual(source);
@@ -87,13 +99,21 @@ it("answers 404 to HEAD and OPTIONS, a documented difference", async () => {
   ]);
 });
 
+it("answers like an app that uses values of the path and the query", async () => {
+  const project = writeProject("query-values", requestValuesApp);
+  expect(analyzeProject(project).diagnostics).toEqual([]);
+  const dll = await buildTarget(project, "AppQueryValues");
+  const answers = await compare(join(project, "app.ts"), dll, requestValues);
+  for (const { request, source, target } of answers) {
+    // Without a route, Express sends an HTML page.
+    const isAnswer = source.contentType?.startsWith("application/json");
+    const expected = isAnswer ? source : { ...target, status: source.status };
+    expect({ request, ...target }).toEqual({ request, ...expected });
+  }
+});
+
 it("answers like an app with unusual names and values", async () => {
-  const project = join(folder, "http-get");
-  mkdirSync(project);
-  writeFileSync(join(project, "app.ts"), hardValuesApp);
-  writeFileSync(join(project, "package.json"), `{ "type": "module" }`);
-  // "junction" lets Windows create the link without administrator rights.
-  symlinkSync(resolve(fixture, "node_modules"), join(project, "node_modules"), "junction");
+  const project = writeProject("http-get", hardValuesApp);
   const { routes, diagnostics } = analyzeProject(project);
   expect(diagnostics).toEqual([]);
 

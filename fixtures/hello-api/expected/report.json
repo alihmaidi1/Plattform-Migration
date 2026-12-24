@@ -3,10 +3,5 @@
     "code": "unsupported-response-body",
     "message": "The response body is not a static JSON literal.",
     "source": { "file": "src/app.ts", "line": 16 }
-  },
-  {
-    "code": "unsupported-route-path",
-    "message": "The route path has parameters, pattern characters or characters that are not plain URL text.",
-    "source": { "file": "src/app.ts", "line": 19 }
   }
 ]

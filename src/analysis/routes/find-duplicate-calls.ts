@@ -1,6 +1,6 @@
+import { normalizePath } from "../../models/index.js";
 import type { AppCall } from "../express/index.js";
 import { findHttpMethod } from "./find-http-method.js";
-import { normalizePath } from "./normalize-path.js";
 import { readPath } from "./read-path.js";
 
 /** The routes whose method and path an earlier route already has, even one that is not supported. */

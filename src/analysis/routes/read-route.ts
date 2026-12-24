@@ -1,5 +1,5 @@
 import ts from "typescript";
-import type { RouteModel } from "../../models/index.js";
+import { findParameterNames, type RouteModel } from "../../models/index.js";
 import { type AppCall, findEndOfChain } from "../express/index.js";
 import {
   failure,
@@ -12,12 +12,12 @@ import {
   type Result,
   success,
 } from "../problems/index.js";
+import { readHandler } from "../handlers/index.js";
 import { findHttpMethod } from "./find-http-method.js";
-import { readHandler } from "./read-handler.js";
 import { readPath } from "./read-path.js";
 
 export interface FoundRoute {
-  route: Pick<RouteModel, "method" | "path" | "response">;
+  route: Pick<RouteModel, "method" | "path" | "steps">;
   call: ts.CallExpression;
   statement: ts.Statement;
 }
@@ -40,10 +40,10 @@ export function readRoute(
   if (!path.ok) return path;
   if (duplicateCalls.has(appCall)) return failure(reportDuplicateRoute(call, method));
 
-  const response = readHandler(handlerNode, checker);
-  if (!response.ok) return response;
+  const steps = readHandler(handlerNode, findParameterNames(path.value), checker);
+  if (!steps.ok) return steps;
   return success({
-    route: { method, path: path.value, response: response.value },
+    route: { method, path: path.value, steps: steps.value },
     call,
     statement,
   });

@@ -1,6 +1,6 @@
     // Source: {{source}}
 {{comments}}    [Http{{method}}({{path}})]
-    public IActionResult {{action}}()
+    public IActionResult {{action}}({{parameters}})
     {
-        return {{result}};
+        {{body}}
     }

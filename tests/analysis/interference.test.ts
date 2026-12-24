@@ -120,6 +120,46 @@ describe("unsupported code before a route", () => {
     expect(summarize(result)).toEqual(["unsupported-app-call app.ts:3", "affected-route app.ts:4"]);
   });
 
+  it.each([
+    [`app.use("/users/7", checkLogin);`, "folder"],
+    [`app.get("/users/top", handler);`, "route"],
+    [`app.all("/:any/top", handler);`, "pattern"],
+  ])("rejects a route with a parameter after %s", (statement) => {
+    const result = analyzeApp(
+      `${statement}\napp.get("/users/:id", (req, res) => res.json(1));\n${about}`,
+    );
+    expect(readPaths(result)).toEqual(["/about"]);
+    expect(summarize(result)).toContain("affected-route app.ts:4");
+  });
+
+  it.each([
+    [`app.param("id", check);`, ["/a/{name}"]],
+    [`app.param(["id"], check);`, []],
+  ])("rejects the routes whose parameter %s checks, also before it", (statement, paths) => {
+    const routes = ["id", "name"].map(
+      (name) => `app.get("/${name === "id" ? "u" : "a"}/:${name}", (req, res) => res.json(1));`,
+    );
+    for (const lines of [
+      [statement, ...routes],
+      [...routes, statement],
+    ]) {
+      expect(readPaths(analyzeApp([...lines, about].join("\n")))).toEqual([...paths, "/about"]);
+    }
+  });
+
+  it("rejects a route that an affected route would have answered", () => {
+    const ok = "(req, res) => res.json(1)";
+    const result = analyzeApp(
+      `app.use("/a/b", checkLogin);\napp.get("/:x/b", ${ok});\napp.get("/c/:y", ${ok});\napp.post("/c/:y", ${ok});`,
+    );
+    expect(result.routes.map(({ method, path }) => `${method} ${path}`)).toEqual(["POST /c/{y}"]);
+    expect(summarize(result)).toEqual([
+      "unsupported-middleware app.ts:3",
+      "affected-route app.ts:4",
+      "affected-route app.ts:5",
+    ]);
+  });
+
   it("names the line of the cause", () => {
     const { diagnostics } = analyzeApp(`app.use(checkLogin);\n${about}`);
     expect(diagnostics[1]?.message).toContain("app.ts:3");

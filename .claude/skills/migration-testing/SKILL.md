@@ -21,7 +21,8 @@ section 13.1). Section numbers refer to the v1.4 specification.
 
 Write most cases at the first two levels. Use the last two once per fixture.
 Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
-value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
+value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`, and a request or
+condition to `tests/e2e/request-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
 as not run. They must never pass silently.
 
 ## The built command
@@ -122,7 +123,7 @@ because only `npm run test:e2e` starts it.
 ## Random values
 
 Written cases hold only what somebody thought of. When you change how values are read
-(`read-json.ts`) or written (`src/generation/csharp/`), also try a few thousand random ones
+(`read-value.ts`) or written (`src/generation/csharp/`), also try a few thousand random ones
 in a scratch test that you do not commit:
 
 - Build each literal from a list of difficult parts: escapes, number formats, `-0`,
@@ -199,6 +200,10 @@ limitations.
 | `HEAD` on a GET route | 200 | 405 with `[HttpGet]` only, 404 with `MapFallback` |
 | `OPTIONS` on a known path | 200 with an `Allow` header | 405, 404 with `MapFallback` |
 | `POST` on a GET-only route | 404 | 405 |
+| Path value of only spaces, `/a/%20` | The spaces | 400, unless `KeepBlankText` is set |
+| Name of a query value in another case | Another name | The same name in `Request.Query` |
+| `/m/top` with the routes `/:a/top`, then `/m/:id` | The first route | The more specific one, `/m/{id}` |
+| Encoded slash in a path value, `a%2Fb` | `a/b` | `a%2Fb` |
 | Unknown route | 404 with an HTML body | 404 with an empty body |
 | `If-None-Match` with the current `ETag` | 304 | 200, and no `ETag` is sent |
 | Path that starts with `/~` | Served | The application does not start |

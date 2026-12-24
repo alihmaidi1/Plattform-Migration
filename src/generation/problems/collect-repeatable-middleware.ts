@@ -1,0 +1,36 @@
+import {
+  buildAskSteps,
+  type Diagnostic,
+  mayBeInFolder,
+  type MiddlewareModel,
+  type RouteModel,
+} from "../../models/index.js";
+import { findAnswerProblem } from "./find-target-problem.js";
+import { reportRouteBehindLostMiddleware } from "./target-problems.js";
+
+/**
+ * Keeps the middleware whose answers ASP.NET Core sends in the same way, and the routes that need
+ * no other. Middleware below a route is a part of the later routes, which are checked themselves.
+ */
+export function collectRepeatableMiddleware(
+  allMiddleware: readonly MiddlewareModel[],
+  allRoutes: readonly RouteModel[],
+): { middleware: MiddlewareModel[]; routes: RouteModel[]; diagnostics: Diagnostic[] } {
+  const middleware: MiddlewareModel[] = [];
+  const lost: MiddlewareModel[] = [];
+  const routes: RouteModel[] = [];
+  const diagnostics: Diagnostic[] = [];
+  for (const one of allMiddleware) {
+    const problem = findAnswerProblem({ steps: buildAskSteps(one.calls), source: one.source });
+    if (problem) {
+      diagnostics.push(problem);
+      if (one.runs !== "without-route") lost.push(one);
+    } else middleware.push(one);
+  }
+  for (const route of allRoutes) {
+    const cause = lost.find(({ path }) => mayBeInFolder(route.path, path));
+    if (cause) diagnostics.push(reportRouteBehindLostMiddleware(route, cause));
+    else routes.push(route);
+  }
+  return { middleware, routes, diagnostics };
+}

@@ -1,17 +1,23 @@
 import {
+  buildAskSteps,
   type Diagnostic,
   findFunctions,
   findLists,
+  type MiddlewareModel,
   type RouteModel,
   type SourceLocation,
 } from "../models/index.js";
 import type { Conversion } from "./convert.js";
 
 /** The text that the user sees after a conversion. */
-export function formatReport({ routes, diagnostics }: Conversion, output: string): string {
-  const lost = findLostComments(routes);
+export function formatReport(
+  { routes, middleware, diagnostics }: Conversion,
+  output: string,
+): string {
+  const lost = findLostComments(routes, middleware);
   return [
     ...(routes.length > 0 ? [formatRoutes(routes, output)] : []),
+    ...(routes.length > 0 && middleware.length > 0 ? [formatMiddleware(middleware)] : []),
     ...(diagnostics.length > 0 ? [formatProblems(diagnostics)] : []),
     ...(lost.length > 0 ? [formatLostComments(lost)] : []),
     ...(routes.length > 0 ? [`Run it with:\n  dotnet run --project "${output}"\n`] : []),
@@ -25,10 +31,21 @@ function formatRoutes(routes: readonly RouteModel[], output: string): string {
   return `Converted ${count(routes, "route")} to ${output}:\n${lines.join("")}`;
 }
 
-/** The comments of the routes, and of the functions and lists that they use. */
-function findLostComments(routes: readonly RouteModel[]): SourceLocation[] {
-  const steps = routes.flatMap((route) => route.steps);
-  return [...routes, ...findFunctions(steps), ...findLists(steps)].flatMap(
+function formatMiddleware(middleware: readonly MiddlewareModel[]): string {
+  const lines = middleware.map(({ path, source }) => `  ${path}  (${formatPlace(source)})\n`);
+  return `Converted ${count(middleware, "call")} of app.use, for these paths and all below them:\n${lines.join("")}`;
+}
+
+/** The comments of the routes and middleware, and of the functions and lists that they use. */
+function findLostComments(
+  routes: readonly RouteModel[],
+  middleware: readonly MiddlewareModel[],
+): SourceLocation[] {
+  const steps = [
+    ...middleware.flatMap(({ calls }) => buildAskSteps(calls)),
+    ...routes.flatMap((route) => route.steps),
+  ];
+  return [...middleware, ...routes, ...findFunctions(steps), ...findLists(steps)].flatMap(
     ({ lostComments }) => lostComments,
   );
 }

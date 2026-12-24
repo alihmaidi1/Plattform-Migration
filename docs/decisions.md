@@ -473,3 +473,27 @@
   `ConcurrentDictionary` was rejected, because it keeps no order. Types from the TypeScript code were rejected in D-030.
 - Consequence: Answers of such a project are written one after another, too, which costs speed under load. A database
   (V0.6) removes the need for it.
+
+## D-032: Own middleware becomes a function that answers or gives null
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: In Express, a function between the path and the handler, or in `app.use(...)`, answers a request
+  or calls `next()`. Most projects check a login or a body in this way. D-021 left it to V1.6, and D-025 moved it to V0.2.
+- Decision:
+  - Such a function becomes a static method of the class for its source file (D-028), such as
+    `public static IActionResult? CheckLogin(HttpRequest request)`. It returns the answer, or `null` for `next()`. A value of the
+    path is a parameter of its own.
+  - An action asks the functions of its route first: `if (AuthFunctions.CheckLogin(Request) is { } answer)`, and
+    returns that answer.
+  - `app.use(...)` above all routes becomes `app.UseFunction(AuthFunctions.CheckLogin, "/admin")` in `Program.cs`, in the
+    order of the source and around `UseJsonBody`.
+  - `app.use(...)` below a route becomes a part of each later route that it covers. It also runs in the fallback,
+    for requests that no route answers. When it covers only some requests of a later route, it is reported.
+  - `UseOneAtATime` (D-031) moves in front of the first function that uses a list or counter.
+- Reason: Filters and attributes of ASP.NET Core were rejected, because the order in the source would be
+  spread over several places, and a filter does not run for an unknown path. A middleware class for each function was rejected,
+  because the same function often stands on a route too. A single pipeline for everything was rejected,
+  because routes above an `app.use(...)` must not run it.
+- Consequence: A middleware between routes shows up in several actions. What a middleware passes on, such as
+  `req.user`, has no place in this form and is reported.

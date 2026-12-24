@@ -20,9 +20,16 @@ import { expandLiteral } from "./expand-literal.js";
  * first use. Those of the path are parameters of the method.
  */
 export function findReadInputs(steps: readonly Step[]): Input[] {
-  const inputs = findValues(steps)
-    .filter((value) => value.kind === "input")
-    .filter(({ from }) => from !== "path");
+  return findInputs(steps).filter(({ from }) => from !== "path");
+}
+
+/** The values of the path that a function with the whole request uses, each one once. */
+export function findPathReads(steps: readonly Step[]): Input[] {
+  return findInputs(steps).filter(({ from }) => from === "path");
+}
+
+function findInputs(steps: readonly Step[]): Input[] {
+  const inputs = findValues(steps).filter((value) => value.kind === "input");
   return [...new Map(inputs.map((input) => [`${input.from} ${input.name}`, input])).values()];
 }
 
@@ -33,6 +40,19 @@ export function findKeptValues(steps: readonly Step[]): NamedValue[] {
     name,
     can: findKinds(value),
   }));
+}
+
+/** The names for the answers of the functions that the steps ask. */
+export function findAskedAnswers(steps: readonly Step[]): NamedValue[] {
+  return findAllSteps(steps).flatMap((step) =>
+    step.kind === "ask" ? [{ kind: "named", name: step.name, can: [] }] : [],
+  );
+}
+
+/** True when the function needs `Support/Answers.cs`. A controller has methods of its own. */
+export function buildsAnswers({ mayAnswer, steps }: FunctionModel): boolean {
+  const answers = findAllSteps(steps).filter((step) => step.kind === "respond");
+  return mayAnswer === true && answers.some(({ status }) => status !== 204);
 }
 
 /** The names that the searches of the steps give to one item. */
@@ -199,6 +219,9 @@ function findResults(steps: readonly Step[]): Value[] {
         return [step.item];
       case "set":
         return [step.value];
+      case "ask":
+        return [step.call];
+      case "pass":
       case "keep":
       case "replace":
       case "run":

@@ -19,6 +19,7 @@ import { changeFiles, changeRequests } from "./change-values.js";
 import { hardValuesApp } from "./hard-values.js";
 import { functionFiles, functionRequests } from "./project-functions.js";
 import { listFiles, listRequests } from "./list-values.js";
+import { middlewareFiles, middlewareRequests } from "./middleware-values.js";
 import { requestValues, requestValuesApp } from "./request-values.js";
 import {
   type Observed,
@@ -146,6 +147,7 @@ it.each([
   ["reads JSON bodies", bodyFiles, bodyRequests],
   ["keeps lists in memory", listFiles, listRequests],
   ["changes its lists", changeFiles, changeRequests],
+  ["has its own middleware", middlewareFiles, middlewareRequests],
 ])("answers like an app that %s", async (_name, files, requests) => {
   const project = writeProject("body-values", files);
   expect(analyzeProject(project).diagnostics).toEqual([]);

@@ -27,6 +27,10 @@ export function findValues(steps: readonly Step[]): Value[] {
         return [{ kind: "stored" as const, list: step.list }, step.by].flatMap(openValue);
       case "run":
         return openValue(step.value);
+      case "ask":
+        return openValue(step.call);
+      case "pass":
+        return [];
     }
   });
 }

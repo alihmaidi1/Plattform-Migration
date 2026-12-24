@@ -184,7 +184,7 @@ next to its `throw`.
 if (extra) {
   return unsupported(
     "unsupported-route-handler",
-    "The route does not have exactly one handler.",
+    "The route has no path or no handler.",
     call,
   );
 }

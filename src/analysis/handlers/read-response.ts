@@ -13,8 +13,9 @@ interface ResponseCall {
   body: ts.Expression;
 }
 
-/** Reads `res.json(body)` or `res.status(status).json(body)`. */
+/** Reads `res.json(body)`, `res.status(status).json(body)` or `next()`. */
 export function readResponse(expression: ts.Expression, scope: FunctionScope): Result<Step> {
+  if (isNextCall(expression, scope)) return success({ kind: "pass" });
   if (isEmptyResponse(expression, scope)) return success(NO_CONTENT);
   const call = findResponseCall(expression, scope);
   if (!call) return failure(reportCode(expression, scope));
@@ -28,6 +29,13 @@ export function readResponse(expression: ts.Expression, scope: FunctionScope): R
     return failure(reportMissingBody(call.body));
   }
   return success({ kind: "respond", status: status.value, body: body.value });
+}
+
+/** `next(error)` and `next("route")` do something else. */
+function isNextCall(expression: ts.Expression, { next, project }: FunctionScope): boolean {
+  const node = unwrap(expression);
+  if (!next || !ts.isCallExpression(node) || node.arguments.length > 0) return false;
+  return project.checker.getSymbolAtLocation(node.expression) === next;
 }
 
 function findResponseCall(

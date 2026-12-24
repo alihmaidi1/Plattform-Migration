@@ -31,12 +31,14 @@ export { changesData, readsData } from "./find-changes.js";
 export type { CounterModel, ListField, ListModel } from "./list.js";
 export type { GeneratedFile } from "./generated-file.js";
 export { HTTP_METHODS, type HttpMethod } from "./http-method.js";
+export { buildAskSteps, type MiddlewareModel } from "./middleware.js";
 export { mayBeNaN } from "./may-be-nan.js";
 export type { RequestBody } from "./request-body.js";
 export type { RouteModel } from "./route.js";
 export {
   findParameterNames,
   isCoveredBy,
+  isInFolder,
   isParameter,
   mayBeInFolder,
   normalizePath,

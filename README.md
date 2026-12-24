@@ -169,6 +169,38 @@ ends like this in C#:
 The new project then answers one request at a time, as Node.js does. `fixtures/student-crud` shows a whole
 CRUD API, with one route that is still reported.
 
+Own middleware is converted as well. This function in `src/auth.ts`:
+
+```ts
+export function checkKey(req: Request, res: Response, next: NextFunction) {
+  if (!req.query.key) return res.status(401).json({ error: "A key is required" });
+  next();
+}
+```
+
+becomes a method that gives the answer, or `null` to let the request go on:
+
+```csharp
+// Source: src/auth.ts:3
+public static IActionResult? CheckKey(HttpRequest request)
+{
+    var key = request.ReadQuery("key");
+
+    if (key is null or "")
+    {
+        return Answers.Json(401, new
+        {
+            error = "A key is required",
+        });
+    }
+
+    return null;
+}
+```
+
+For `app.get("/students", checkKey, listStudents)`, the action asks it first. For `app.use(checkKey)`
+above the routes, `Program.cs` asks it about every request with `app.UseFunction(AuthFunctions.CheckKey);`.
+
 The new project accepts what Express accepts, such as a number as the name, and answers 400 for broken
 JSON as Express does. The files in `Support/` see to that.
 
@@ -180,7 +212,7 @@ Projects on Express 4 and 5 are supported.
 It reports what it cannot convert, such as `Object.assign(student, req.body)` or a
 calculation, with the file and line. When the cause is in another file, it names that place as well. It also reports a file that loads the app with
 `require("./app")`, because routes added there are not read. A route that unsupported
-code before it may affect, such as `app.use(checkLogin)`, is reported and not converted.
+code before it may affect, such as `app.use(cors())`, is reported and not converted.
 [Supported patterns](docs/supported-patterns.md) has the full list and the known
 limitations.
 
@@ -192,7 +224,7 @@ tested. What V0.2 adds is not in a release yet.
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, and lists in memory are done |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, lists in memory and own middleware are done |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

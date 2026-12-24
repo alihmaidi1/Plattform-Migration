@@ -9,7 +9,11 @@ import { findInterferences, type Interference } from "./find-interferences.js";
 
 /** Keeps the routes that answer in Express as they stand in the code, and reports the others. */
 export function collectReachableRoutes(
-  { routes: found, bodyParsers }: Pick<AppRoutes, "routes" | "bodyParsers">,
+  {
+    routes: found,
+    middleware,
+    bodyParsers,
+  }: Pick<AppRoutes, "routes" | "middleware" | "bodyParsers">,
   { usages, unreadCode }: { usages: readonly ExpressUsage[]; unreadCode: readonly Problem[] },
   project: SourceProject,
 ): CollectedRoutes {
@@ -17,7 +21,7 @@ export function collectReachableRoutes(
   if (!first) return { routes: [], problems: [] };
   // Every route is in the file of the only app.
   const loadedFiles = findLoadedFiles(first.call.getSourceFile(), project);
-  const readCalls = new Set([...found.map(({ call }) => call), ...bodyParsers]);
+  const readCalls = new Set([...[...found, ...middleware].map(({ call }) => call), ...bodyParsers]);
   const interferences = findInterferences(usages, readCalls, unreadCode);
   const routes: FoundRoute[] = [];
   const affected: FoundRoute[] = [];

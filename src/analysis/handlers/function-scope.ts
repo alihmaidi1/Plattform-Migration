@@ -19,10 +19,12 @@ export interface FunctionScope {
   /** Missing in a function that is not the handler of a route. */
   request: ts.Symbol | undefined;
   response: ts.Symbol | undefined;
+  /** The function that lets the request go on. Missing where nothing comes next. */
+  next: ts.Symbol | undefined;
   /** True when the project reads JSON bodies before this function runs. */
   hasBody: boolean;
-  /** The names of the parameters in the path of the route. */
-  pathParameters: readonly string[];
+  /** The names of the parameters in the path of the route. `any` when several routes can call it. */
+  pathParameters: readonly string[] | "any";
   /** The parameters of a function that is not a handler. */
   parameters: ReadonlyMap<ts.Symbol, NamedValue>;
   /** The constants whose values a step has stored. Filled while the function is read. */

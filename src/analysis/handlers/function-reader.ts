@@ -19,4 +19,6 @@ export interface FunctionReader {
   hasBody: boolean;
   /** Filled while functions are read, so that each one is read once. */
   known: Map<FunctionNode, Result<FunctionModel>>;
+  /** The same for functions that answer a request or let it go on. */
+  asked: Map<FunctionNode, Result<FunctionModel>>;
 }

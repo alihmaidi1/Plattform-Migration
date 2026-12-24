@@ -1,8 +1,11 @@
 export { expandLiteral } from "./expand-literal.js";
 export {
+  buildsAnswers,
   findAllSteps,
+  findAskedAnswers,
   findFilledLists,
   findKeptValues,
+  findPathReads,
   findReadInputs,
   findSearchItems,
   findTexts,

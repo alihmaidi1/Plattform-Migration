@@ -1,4 +1,7 @@
-import type { Diagnostic, RouteModel } from "../../models/index.js";
+import type { Diagnostic, MiddlewareModel, RouteModel } from "../../models/index.js";
+
+/** A route or a middleware, where the message points to. */
+type Place = Pick<RouteModel, "source">;
 
 export function reportTildePath(route: RouteModel): Diagnostic {
   return diagnosticFor(
@@ -7,14 +10,14 @@ export function reportTildePath(route: RouteModel): Diagnostic {
   );
 }
 
-export function reportBrokenText(route: RouteModel): Diagnostic {
+export function reportBrokenText(route: Place): Diagnostic {
   return diagnosticFor(
     route,
     "The response has text with half of a surrogate pair, which ASP.NET Core cannot send unchanged.",
   );
 }
 
-export function reportDeepNesting(route: RouteModel, deepest: number): Diagnostic {
+export function reportDeepNesting(route: Place, deepest: number): Diagnostic {
   return diagnosticFor(
     route,
     `The response has more than ${String(deepest)} nested levels, which ASP.NET Core may not send.`,
@@ -35,10 +38,20 @@ export function reportRouteBehindLostRoute(route: RouteModel, earlier: RouteMode
   );
 }
 
+export function reportRouteBehindLostMiddleware(
+  route: RouteModel,
+  { source }: MiddlewareModel,
+): Diagnostic {
+  return diagnosticFor(
+    route,
+    `The middleware at line ${String(source.line)} runs before this route and is not converted.`,
+  );
+}
+
 function describe({ method, path, source }: RouteModel): string {
   return `The earlier route ${method} ${path} at line ${String(source.line)}`;
 }
 
-function diagnosticFor({ source }: RouteModel, message: string): Diagnostic {
+function diagnosticFor({ source }: Place, message: string): Diagnostic {
   return { code: "unsupported-by-target", message, source };
 }

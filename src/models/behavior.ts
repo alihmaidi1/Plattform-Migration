@@ -183,12 +183,17 @@ export type Condition =
 
 /**
  * Steps run in order. Every way through the steps of a route ends with `respond`, and every way
- * through those of a function with `return`.
+ * through those of a function with `return`. A function with `mayAnswer` ends with `respond` or
+ * `pass`.
  */
 export type Step =
   /** The body is `nothing` for a response without one. */
   | { kind: "respond"; status: number; body: Value }
   | { kind: "return"; value: Value }
+  /** Lets the request go on to whatever comes next. */
+  | { kind: "pass" }
+  /** Calls a function with `mayAnswer`. When it answers, that ends the route. The name is unique. */
+  | { kind: "ask"; name: string; call: FunctionCall }
   /**
    * Works out a value once, at this place, and stores it. The name is unique in the route or
    * function: the second `error` is `error#2`.
@@ -206,7 +211,10 @@ export type Step =
   /** Works out a value only for what it changes. */
   | { kind: "run"; value: Operand };
 
-/** A function that computes a value, and may change the lists of the project. File and name together are unique. */
+/**
+ * A function that computes a value or answers requests, and may change the lists of the project.
+ * File and name together are unique.
+ */
 export interface FunctionModel {
   name: string;
   parameters: NamedValue[];
@@ -215,6 +223,11 @@ export interface FunctionModel {
   result: readonly ValueKind[];
   /** The list whose items the result can be. */
   resultList?: ListModel | undefined;
+  /**
+   * The function gets the whole request instead of parameters, so its steps can hold an `Input`. It
+   * answers the request or lets it go on, and has no result.
+   */
+  mayAnswer?: true;
   source: SourceLocation;
   /** The lines of the comments directly above the function. */
   comments: string[];

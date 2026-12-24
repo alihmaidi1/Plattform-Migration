@@ -16,8 +16,10 @@ export interface ProjectNames extends DataNames {
 export function createNames(
   variables: readonly Variable[],
   { methods, lists, counters }: ProjectNames,
+  isAction = false,
 ): Names {
   const names: Names = {
+    isAction,
     findVariable: (wanted) => {
       const found = variables.find(({ value }) => isSame(value, wanted));
       if (!found) throw new Error(`The C# method has no variable for ${wanted.name}`);

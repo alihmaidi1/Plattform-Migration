@@ -16,6 +16,8 @@ Everything that is not converted is reported with its file and line.
 | [Changing these lists](#changing-lists), and a number for new IDs | V0.2 | Converted | `student-crud`, `tests/e2e/change-values.ts` |
 | `res.status(204).send()`, `res.status(204).end()` and `res.sendStatus(204)` | V0.2 | Converted | `student-crud` |
 | `Number(text)`, `+text`, `parseInt(text, 10)` and `isNaN(number)` | V0.2 | Converted | `tests/e2e/list-values.ts` |
+| [Own middleware](#middleware) on a route, such as `app.post("/students", validate, create)` | V0.2 | Converted | `tests/e2e/middleware-values.ts` |
+| `app.use(check)` and `app.use("/admin", check)` with functions of the project | V0.2 | Converted | `tests/e2e/middleware-values.ts` |
 | All of these with `app.post`, `app.put`, `app.patch` and `app.delete` | V0.2 | Converted | `hello-api` for POST, `tests/e2e/hard-values.ts` for all |
 
 The app must be `const app = express()` with `import express from "express"`, and
@@ -90,6 +92,18 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
   another function gives back.
 - `if (result)` works for a text, an object, `null`, a missing value, and for true or false alone.
 
+### Middleware
+
+- A middleware is an inline function or a [function](#functions) of the project with `req`, `res` and usually `next`.
+  Every way through it ends with a response or with `next()`. It may use everything that a handler may.
+- One route or one `app.use(...)` may name several, which run in their order.
+- `app.use(...)` stands at the top level of the file of the app. Its path is plain text such as `/admin`, and covers
+  everything below it as well.
+- Above all routes it runs for every request. Between routes it runs for the routes below it, and
+  for requests that no route answers. Below all routes it is the usual answer for an unknown path.
+- `req.params.id` works on a route whose path has `:id`. In `app.use(...)` it is empty in Express, so it is reported.
+- Above `app.use(express.json())` there is no `req.body`, so reading it there is reported.
+
 `app.listen(...)` and `app.get("setting")` are expected and are not reported.
 Neither is a `require("./app");` or `import("./app");` whose result is not used.
 
@@ -115,13 +129,16 @@ that no release there names it.
 | A function that is `async`, calls itself, or has a default or another number of values than parameters | `unsupported-function` | V0.6 for `async` |
 | A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.4 for calculations |
 | A function in a JavaScript file | `unsupported-function` | Not planned |
-| Several handlers | `unsupported-route-handler` | V0.2 for functions of the project |
+| Middleware that does more than answer or call `next()`, such as `next(error)`, `next("route")`, `req.user = user`, `res.set(...)`, reading a header, or `console.log(...)` | `unsupported-route-handler` on a route, `unsupported-middleware` in `app.use` | V0.7 for `next(error)`, V1.6 for a changed response |
+| Middleware that a call makes, such as `requireRole("admin")`, or a list of functions | The same | Not planned |
+| `next()` in the last function of a route | `unsupported-route-handler` | Not planned |
+| `app.use("/students/top", check)` below another route and above `/students/:id`, of which it covers only a part | `unsupported-middleware` | Not planned |
 | Another value in a response, such as `Date.now()`, a spread such as `{ ...req.body }`, and a value of the query or the body as the whole response | `unsupported-response-body` | Not planned |
 | Other conditions, such as `==`, `<`, `Array.isArray(value)` and `typeof value === "object"`, and defaults through `\|\|` or `??` | `unsupported-route-handler` or `unsupported-response-body` | Not planned yet |
 | A computed status, 205 and 304, `res.status(204).json(...)`, and other answers without a body, such as `res.status(404).send()` | `unsupported-response-status` | Not planned |
 | `express.json()` with options, a path or a name of its own, and other parsers | `unsupported-middleware` | V0.8 |
 | `req.body` without a supported `app.use(express.json())`, and a route above that call | `unsupported-request-body` | Not planned |
-| Any other `app.use(...)` | `unsupported-middleware` | V0.2 for functions of the project, V0.3 for routers, V0.7 for error handlers, V0.8 for libraries |
+| Any other `app.use(...)` | `unsupported-middleware` | V0.3 for routers, V0.7 for error handlers, V0.8 for libraries |
 | Other calls, such as `app.all`, `app.route`, `app.options` and `app.set` | `unsupported-app-call` | Not planned |
 | A route in a function, condition, chain or another file | `unsupported-route-registration` | Not planned |
 | A supported route that earlier unsupported code may affect | `affected-route` | Not planned |
@@ -145,8 +162,8 @@ first or change its response (D-011). Each cause is reported too, at its own lin
 
 | Earlier code | Affects |
 | --- | --- |
-| `app.use(fn)` | Every later route |
-| `app.use("/admin", fn)` | Later routes at `/admin` and below it |
+| `app.use(fn)` that is not converted | Every later route |
+| `app.use("/admin", fn)` that is not converted | Later routes at `/admin` and below it |
 | An unsupported `app.get("/users/:id", ...)` and other patterns | Later routes of the same method that match some of the same requests |
 | `app.param("id", ...)`, also below the routes | Every route with `:id` |
 | `app.all("/a", ...)` and `app.route("/a")` | A later route `/a` |
@@ -176,7 +193,11 @@ that file, directly or through others, or loads a file with a computed name.
   NaN equals nothing in JavaScript.
 - `parseInt(text)` without the 10 is reported, because it reads `0x10` in another way.
 - Harmless middleware stops the conversion of later routes like any other middleware. Only
-  `app.use(express.json())` does not (D-021). Functions of the project follow in V0.2.
+  `app.use(express.json())` (D-021) and functions of the project that are converted (D-032) do not.
+- In a project whose middleware above `app.use(express.json())` uses a list or a counter, a client that sends its
+  body slowly holds up the other requests until it is done. Express answers them in the meantime.
+- Code that no route reaches, such as `startJob()` in the file of the app or a file that nothing imports, is
+  neither converted nor reported. The inventory of V0.2 will name it.
 - After `students[-1] = student`, which `findIndex` allows when it finds nothing, JavaScript reads that item again with
   `students[-1]`. The generated project finds none there. No list or search shows it in either.
 - `students[index] = student` answers 500 when the list lost several items after `findIndex`, so that `index` lies far

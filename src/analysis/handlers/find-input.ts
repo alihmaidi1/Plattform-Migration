@@ -61,8 +61,10 @@ function findNamedInput(
 ): Input | undefined {
   const from = findInputSource(target, scope);
   if (!from) return;
+  const { pathParameters } = scope;
   // In Express 4, req.query.toString is a function that every object has.
-  const isKnown = from === "path" ? scope.pathParameters.includes(name) : !(name in {});
+  const isKnown =
+    from === "path" && pathParameters !== "any" ? pathParameters.includes(name) : !(name in {});
   return isKnown ? { kind: "input", from, name } : undefined;
 }
 

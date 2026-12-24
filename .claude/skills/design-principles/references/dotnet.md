@@ -304,8 +304,8 @@ public sealed class TimingMiddleware(RequestDelegate next, ILogger<TimingMiddlew
 }
 ```
 
-- This is what `app.use(fn)` is in Express. The order matters in both. The engine reports it
-  until a release supports it (D-011, `docs/roadmap.md`).
+- This is what `app.use(fn)` is in Express. The order matters in both. The engine writes one
+  helper, `Support/Middleware.cs`, that asks a function for each `app.use(fn)` (D-032).
 - **Not when:** only some actions need it. Use a filter or an attribute.
 
 ## CQRS and Mediator

@@ -23,7 +23,25 @@ export function reportMiddleware(call: ts.Node): Problem {
   return problemAt(
     call,
     "unsupported-middleware",
-    "app.use() is not supported here. It can change the response of every route. Only app.use(express.json()), without options and at the top level, is converted.",
+    "app.use() is not supported here. It can change the response of every route. At the top level, app.use(express.json()) without options is converted, and so are functions of the project, also behind a plain path.",
+  );
+}
+
+/** The new project would have to ask the function about some requests of a route only. */
+export function reportPartialMiddleware(call: ts.Node, path: string): Problem {
+  return problemAt(
+    call,
+    "unsupported-middleware",
+    `The path of app.use() covers only some requests of the later route ${path}, and it stands below another route.`,
+  );
+}
+
+/** Express then gives `undefined`. */
+export function reportMissingPathValue(middleware: ts.Node, name: string): Problem {
+  return problemAt(
+    middleware,
+    "unsupported-middleware",
+    `The function reads req.params.${name}, but the path here has no such parameter.`,
   );
 }
 
@@ -83,11 +101,7 @@ export function reportPathPattern(path: ts.Node): Problem {
 }
 
 export function reportHandlerCount(call: ts.Node): Problem {
-  return problemAt(
-    call,
-    "unsupported-route-handler",
-    "The route does not have exactly one handler.",
-  );
+  return problemAt(call, "unsupported-route-handler", "The route has no path or no handler.");
 }
 
 export function reportHandlerNotFound(handler: ts.Node): Problem {
@@ -119,6 +133,14 @@ export function reportStatement(statement: ts.Node): Problem {
     statement,
     "unsupported-route-handler",
     "The handler does something here that is not supported. It can read req.params, req.query and req.body, call functions that compute a value, use if, and end with res.json() or res.status().json().",
+  );
+}
+
+export function reportMiddlewareStatement(statement: ts.Node): Problem {
+  return problemAt(
+    statement,
+    "unsupported-route-handler",
+    "The function does something here that is not supported. It can read req.params, req.query and req.body, call functions that compute a value, use if, and end with res.json(), res.status().json() or next() without a value.",
   );
 }
 

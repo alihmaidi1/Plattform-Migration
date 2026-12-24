@@ -2,12 +2,12 @@ import { isDeepStrictEqual } from "node:util";
 import ts from "typescript";
 import {
   findKinds,
-  findList,
+  findRecord,
+  findResults,
   type FunctionModel,
   type NamedValue,
   type SourceLocation,
   type Step,
-  type Value,
   type ValueKind,
 } from "../../models/index.js";
 import {
@@ -71,13 +71,12 @@ function readNewFunction(
   const parameters = findParameters(found, roles, reader);
   const response = symbols[roles.indexOf("response")];
   const steps = readBody({
-    owner: node,
     request: symbols[roles.indexOf("request")],
     response,
     next: undefined,
     pathParameters: "any",
     parameters: findParameterSymbols(symbols, parameters),
-    ...createProjectScope(reader),
+    ...createProjectScope(node, reader),
     readFunction: (called, given) => readCalledFunction(called, given, reader, [...callers, node]),
   });
   if (!steps.ok) return steps;
@@ -113,13 +112,13 @@ function findParameters(
 function readResult(
   steps: readonly Step[],
   node: FunctionNode,
-): Result<Pick<FunctionModel, "result" | "resultList">> {
+): Result<Pick<FunctionModel, "result" | "resultRecord">> {
   const values = findResults(steps);
   const result = [...new Set(values.flatMap(findKinds))];
-  const [resultList, second] = new Set(values.flatMap((value) => findList(value) ?? []));
+  const [resultRecord, second] = new Set(values.flatMap((value) => findRecord(value) ?? []));
   const isItem = result.includes("item") || result.includes("items");
   const isMixed = second !== undefined || result.filter((kind) => !isEmpty(kind)).length > 1;
-  return isItem && isMixed ? failure(reportMixedResult(node)) : success({ result, resultList });
+  return isItem && isMixed ? failure(reportMixedResult(node)) : success({ result, resultRecord });
 }
 
 function findSource({ node }: FoundFunction, { root }: SourceProject): SourceLocation {
@@ -148,14 +147,6 @@ function findParameterSymbols(
     if (symbol && parameter) values.set(symbol, parameter);
   }
   return values;
-}
-
-/** What the function can give back, over every way through it. */
-function findResults(steps: readonly Step[]): Value[] {
-  return steps.flatMap((step) => {
-    if (step.kind === "return") return [step.value];
-    return step.kind === "decide" ? findResults([...step.then, ...step.otherwise]) : [];
-  });
 }
 
 function isEmpty(kind: ValueKind): boolean {

@@ -64,6 +64,16 @@ app.post("/students", (req, res) => {
   if (typeof age === "number") return res.status(201).json(addStudent(name, age));
   res.status(201).json(addStudent(name, req.query.age));
 });
+app.post("/any/students", (req, res) => {
+  const { name, age } = req.body;
+  // Nobody can tell the type of this field, so the body can be anything.
+  if (req.body.isTest) return res.json("test");
+  if (typeof name !== "string" || name === "") {
+    return res.status(400).json({ message: "Name is required" });
+  }
+  if (typeof age === "number") return res.status(201).json(addStudent(name, age));
+  res.status(201).json(addStudent(name, req.query.age));
+});
 app.put("/students/:id", (req, res) => {
   const student = students.find((one) => one.id === Number(req.params.id));
   if (!student) return res.status(404).json({ message: "Student not found" });
@@ -165,17 +175,19 @@ app.listen(process.env.PORT);
 export const changeFiles = { "app.ts": app, "data.ts": data, "orders.ts": orders };
 
 /** The order counts, because each request finds what the ones before it left. */
+const newStudents = [
+  { name: "Ali", age: 30 },
+  { name: "Zoe" },
+  { name: "Max", age: "5" },
+  { name: "" },
+  { name: 5 },
+  { name: null },
+  {},
+];
+
 export const changeRequests: Request[] = [
   get("/students"),
-  ...[
-    { name: "Ali", age: 30 },
-    { name: "Zoe" },
-    { name: "Max", age: "5" },
-    { name: "" },
-    { name: 5 },
-    { name: null },
-    {},
-  ].map((body) => send("POST", "/students", body)),
+  ...newStudents.map((body) => send("POST", "/any/students", body)),
   get("/students"),
   ...[{ name: "New", tags: ["a", 1] }, { name: 5, tags: null }, { name: null }, {}].flatMap(
     (body) => [send("PUT", "/students/2", body), get("/students")],
@@ -217,6 +229,8 @@ export const changeRequests: Request[] = [
   send("POST", "/orders", { item: "again" }),
   get("/orders"),
   ...["1", "x", "2.5", "x", "7"].flatMap((rank) => [send("POST", `/tasks/${rank}`), get("/tasks")]),
+  // Some of these do not fit their class, so the lists differ from here on.
+  ...newStudents.map((body) => send("POST", "/students", body)),
 ];
 
 function get(path: string): Request {

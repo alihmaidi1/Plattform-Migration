@@ -11,8 +11,9 @@ Latest release: [V0.2](../CHANGELOG.md). Next: [V0.3](spec/releases/v0.3.md), in
   reported, because routes added there are not read. The cases that are still missed
   are in the [known limitations](supported-patterns.md#known-limitations-of-the-analysis).
 - A route can use `req.params`, `req.query` and `req.body` in its response and in conditions of an `if` (D-027).
-- `app.use(express.json())` is converted. The generated project reads JSON bodies as Express does,
-  also broken JSON, a missing body and values of any type (D-029).
+- `app.use(express.json())` is converted. When the code shows the type of every field that it reads, the body becomes a
+  DTO class and a parameter of the action, and ASP.NET Core reads it (D-036, D-039). The report lists these routes and
+  types. All other bodies are read as Express does, also with values of any type (D-029).
 - The function of a route can stand in any TypeScript file of the project, and it can call other
   functions that compute a value. Each source file with such functions becomes one static class in
   `Functions/` (D-028). A problem inside a function is reported at the route, with the place of its cause.
@@ -51,7 +52,7 @@ Latest release: [V0.2](../CHANGELOG.md). Next: [V0.3](spec/releases/v0.3.md), in
   content type and JSON with Express, for `hello-api` and `student-crud`, for an app of unusual names and
   values, for one that uses the path and the query, for one with functions in other files, for one that
   reads JSON bodies, for one with lists in memory, for one that changes them, for one with its own middleware,
-  and for one that gives `req` and `res` to its functions.
+  for one whose bodies become classes, and for one that gives `req` and `res` to its functions.
 - A request may get another answer than from Express only when `tests/e2e/accepted-differences.ts` holds both
   answers (D-037). Any other difference fails.
 - A project whose `package.json` names another version of Express than 4 or 5 is reported and not
@@ -72,12 +73,12 @@ Latest release: [V0.2](../CHANGELOG.md). Next: [V0.3](spec/releases/v0.3.md), in
 
 ## In progress
 
-- V0.3, an output written by the rules of ASP.NET Core (D-036). Slice 1 of the [plan](roadmap.md#slices-of-v03), with the
-  decisions, skills and tests, changes no generated code. The output still has the form of V0.2.
+- V0.3, an output written by the rules of ASP.NET Core (D-036). Slices 1 and 2 of the [plan](roadmap.md#slices-of-v03) are done: the
+  decisions, skills and tests, and DTO classes for request bodies. The rest of the output still has the form of V0.2.
 
 ## Next
 
-1. Slice 2 of V0.3: DTOs instead of reading the body by hand.
+1. Slice 3 of V0.3: values of the path and the query as ASP.NET Core reads them, and a simpler `Program.cs`.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
@@ -86,7 +87,7 @@ A stage of its own brings the tool to npm, as a trial after V0.6 and officially 
 
 ## To decide
 
-Nothing.
+- D-039: the differences that DTO classes bring and that the table of D-036 does not name.
 
 ## Skills still due
 
@@ -99,5 +100,10 @@ Add each one at its time, without asking (D-007, D-013):
 
 ## Open questions
 
+- A body whose field is only tested with `if (!name)` gets no class, because nothing shows a type. The types that the source
+  writes for the body, such as `req.body as CreateStudent`, could show them. They prove nothing about a request, but ASP.NET Core
+  would check them.
+- A check such as `price !== undefined && typeof price !== "number"` becomes `price is not null && price is null`. It is
+  never true: ASP.NET Core refuses a wrong type before, and `null` counts as missing (D-039). A reader may wonder about it.
 - The public repository has no licence, so others may not use or change the code. Ali chooses one
   before the trial version on npm at the latest (D-022).

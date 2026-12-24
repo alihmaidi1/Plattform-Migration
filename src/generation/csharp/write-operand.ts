@@ -1,8 +1,7 @@
 import {
   type Condition,
   type CounterModel,
-  findKinds,
-  findList,
+  findRecord,
   type FunctionCall,
   type FunctionModel,
   type Input,
@@ -13,24 +12,29 @@ import {
   type NamedValue,
   type Operand,
   type Property,
+  type RecordModel,
   type Search,
   type Value,
 } from "../../models/index.js";
-import { findPathReads } from "../behavior/index.js";
+import { findPassedInputs } from "../behavior/index.js";
 import { writeDouble, writeNumber } from "./write-number.js";
 import { writeType } from "./write-type.js";
 import { writeString } from "./write-string.js";
 
 const ON_ONE_LINE: Place = { indent: "", before: "" };
 
-/** What the C# code calls a list and its items. */
-export interface ListNames {
-  /** The class of one item, such as `Student`. */
+/** What the C# code calls a record and its fields. */
+export interface RecordNames {
+  /** The class, such as `Student`. */
   model: string;
-  /** Where the list is, such as `StudentsData.Students`. */
-  place: string;
   /** The property for each field, such as `Name` for `name`. */
   properties: ReadonlyMap<string, string>;
+}
+
+/** What the C# code calls a list and its items. */
+export interface ListNames extends RecordNames {
+  /** Where the list is, such as `StudentsData.Students`. */
+  place: string;
 }
 
 /** Where the lists and counters of the project are. Both are found by `identifyDeclaration`. */
@@ -56,6 +60,8 @@ export interface Names {
   /** The method with its class, such as `StudentFunctions.IsKnown`. */
   findFunction: (called: FunctionModel) => string;
   findList: (list: ListModel) => ListNames;
+  /** The class of an item of a list or of a request body. */
+  findRecord: (record: RecordModel) => RecordNames;
   findCounter: (counter: CounterModel) => string;
   /** Writes the condition of a search, whose code holds operands as well. */
   writeCondition: (condition: Condition) => string;
@@ -72,9 +78,10 @@ export function writeOperand(operand: Operand, names: Names): string {
     case "input":
       return names.findVariable(operand);
     case "named": {
+      const variable = names.findVariable(operand);
+      if (isNarrowed(operand)) return `${variable}.Value`;
       // The check of the type came before, but the variable still is an object.
-      const type = operand.declared ? `(${writeType(findKinds(operand))})` : "";
-      return `${type}${names.findVariable(operand)}`;
+      return operand.declared ? `(${writeType(operand.can)})${variable}` : variable;
     }
     case "field": {
       const method = operand.withoutValue === "fails" ? "GetField" : "FindField";
@@ -141,13 +148,20 @@ export function writeWithDouble(operand: Operand, names: Names): string {
   return operand.kind === "sum" ? `(double)(${code})` : `(double)${code}`;
 }
 
-function writeProperty({ of, name, withoutValue }: Property, names: Names): string {
-  const list = findList(of);
-  const property = list && names.findList(list).properties.get(name);
+/** True for a number or an answer after a check that it is there, where C# still says `double?`. */
+function isNarrowed({ declared = [] }: NamedValue | Property): boolean {
+  return ["double?", "bool?"].includes(writeType(declared));
+}
+
+function writeProperty(read: Property, names: Names): string {
+  const { of, name, withoutValue } = read;
+  const record = findRecord(of);
+  const property = record && names.findRecord(record).properties.get(name);
   if (!property) throw new Error(`There is no C# property for ${name}`);
   // Reading a property of nothing fails in both languages, and `!` says that this is meant.
   const access = withoutValue === "missing" ? "?." : "!.";
-  return `${writeOperand(of, names)}${mayBeMissing(of) ? access : "."}${property}`;
+  const end = isNarrowed(read) ? ".Value" : "";
+  return `${writeOperand(of, names)}${mayBeMissing(of) ? access : "."}${property}${end}`;
 }
 
 function writeSearch({ wanted, in: list, item, condition }: Search, names: Names): string {
@@ -155,7 +169,7 @@ function writeSearch({ wanted, in: list, item, condition }: Search, names: Names
   return `${writeOperand(list, names)}.${SEARCH_METHODS[wanted]}(${test})`;
 }
 
-/** Calls a function with the request, the values of the path that it reads, and its arguments. */
+/** Calls a function with the request, the values that it reads from it, and its arguments. */
 export function writeCall(
   { function: called, arguments: given }: FunctionCall,
   names: Names,
@@ -164,7 +178,7 @@ export function writeCall(
   const request = called.getsRequest
     ? [
         names.isAction ? "Request" : "request",
-        ...findPathReads(called.steps).map((input) => names.findVariable(input)),
+        ...findPassedInputs(called.steps).map((input) => names.findVariable(input)),
       ]
     : [];
   const start = `${names.findFunction(called)}(`;

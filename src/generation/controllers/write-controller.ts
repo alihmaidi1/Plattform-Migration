@@ -3,6 +3,7 @@ import {
   identifyDeclaration,
   type GeneratedFile,
   type RouteModel,
+  findBody,
 } from "../../models/index.js";
 import { findFilledLists, usesStoredData, usesSupport } from "../behavior/index.js";
 import type { ProjectNames } from "../csharp/index.js";
@@ -42,6 +43,7 @@ function writeUsings(
 ): string {
   const folders = [
     ...(routes.some(({ steps }) => usesStoredData(steps)) ? ["Data"] : []),
+    ...(routes.some(({ steps }) => findBody(steps)) ? ["DTOs"] : []),
     ...(routes.some(({ steps }) => findFunctions(steps).length > 0) ? ["Functions"] : []),
     ...(routes.some(({ steps }) => usesSupport(steps)) ? ["Support"] : []),
   ];

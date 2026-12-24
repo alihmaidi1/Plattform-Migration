@@ -96,4 +96,9 @@ function writeItem(
 }
 
 /** A literal has no variables. */
-const NO_NAMES = createNames([], { methods: new Map(), lists: new Map(), counters: new Map() });
+const NO_NAMES = createNames([], {
+  methods: new Map(),
+  lists: new Map(),
+  counters: new Map(),
+  bodies: new Map(),
+});

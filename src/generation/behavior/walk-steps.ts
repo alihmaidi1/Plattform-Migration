@@ -1,4 +1,5 @@
 import {
+  findAllSteps,
   findFunctions,
   findInputs,
   findKinds,
@@ -17,19 +18,33 @@ import {
 import { expandLiteral } from "./expand-literal.js";
 
 /**
- * The values of the query and the body that the steps use, each one once, in the order of their
- * first use. Those of the path are parameters of the method.
+ * The values of the request that the steps read themselves, each one once, in the order of their
+ * first use. The others are parameters of the method.
  */
 export function findReadInputs(steps: readonly Step[]): Input[] {
-  return findOwnInputs(steps).filter(({ from }) => from !== "path");
+  return findOwnInputs(steps).filter((input) => !isPassed(input));
 }
 
 /**
- * The values of the path that a function with the whole request uses, each one once. It also gets
- * those of the functions that it calls, to pass them on.
+ * The values of the path, and the body with known fields, that a function with the whole request
+ * uses, each one once. It also gets those of the functions that it calls, to pass them on.
  */
-export function findPathReads(steps: readonly Step[]): Input[] {
-  return findInputs(steps).filter(({ from }) => from === "path");
+export function findPassedInputs(steps: readonly Step[]): Input[] {
+  const passed = findInputs(steps).filter(isPassed);
+  return [
+    ...passed.filter(({ from }) => from === "path"),
+    ...passed.filter(({ from }) => from === "body"),
+  ];
+}
+
+/** ASP.NET Core reads these before the method of the controller starts. */
+function isPassed({ from, record }: Input): boolean {
+  return from === "path" || record !== undefined;
+}
+
+/** True when the steps read a body that can be anything, also in the called functions. */
+export function readsAnyBody(steps: readonly Step[]): boolean {
+  return findInputs(steps).some(({ from, record }) => from === "body" && !record);
 }
 
 function findOwnInputs(steps: readonly Step[]): Input[] {
@@ -207,13 +222,6 @@ function measureItem({ items }: ListModel): number {
 
 function findKeepSteps(steps: readonly Step[]): Extract<Step, { kind: "keep" }>[] {
   return findAllSteps(steps).filter((step) => step.kind === "keep");
-}
-
-/** The steps with those inside every `decide`. */
-export function findAllSteps(steps: readonly Step[]): Step[] {
-  return steps.flatMap((step) =>
-    step.kind === "decide" ? [step, ...findAllSteps([...step.then, ...step.otherwise])] : [step],
-  );
 }
 
 /** What the steps send, give back or store in a list. */

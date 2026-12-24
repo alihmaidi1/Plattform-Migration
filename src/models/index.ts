@@ -19,17 +19,22 @@ export type {
 export type { JsonValue, ValueKind } from "./data-types.js";
 export type { Diagnostic, DiagnosticCode } from "./diagnostic.js";
 export {
+  findAllSteps,
+  findBody,
   findCalls,
+  findConditions,
   findCounters,
   findFunctions,
   findInputs,
   findLists,
+  findResults,
   findValues,
   identifyDeclaration,
   mayFail,
+  readsBody,
 } from "./find-values.js";
 export { changesData, readsData } from "./find-changes.js";
-export type { CounterModel, ListField, ListModel } from "./list.js";
+export type { CounterModel, ListModel, RecordField, RecordModel } from "./list.js";
 export type { GeneratedFile } from "./generated-file.js";
 export { HTTP_METHODS, type HttpMethod } from "./http-method.js";
 export { buildAskSteps, collectSteps, type MiddlewareModel } from "./middleware.js";
@@ -52,6 +57,7 @@ export {
   findKinds,
   findList,
   findLiteralKind,
+  findRecord,
   isOnly,
   isOperand,
   isRequestLike,

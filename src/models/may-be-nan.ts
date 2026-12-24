@@ -1,5 +1,5 @@
 import type { Step, Value } from "./behavior.js";
-import { findList } from "./value-kinds.js";
+import { findRecord } from "./value-kinds.js";
 
 /**
  * True when the value can be NaN, which does not equal itself in JavaScript. It comes only from a
@@ -11,7 +11,7 @@ export function mayBeNaN(value: Value): boolean {
   if (value.kind === "named") return value.mayBeNaN ?? false;
   if (value.kind === "call") return givesNaN(value.function.steps);
   if (value.kind !== "property") return false;
-  const field = findList(value.of)?.fields.find(({ name }) => name === value.name);
+  const field = findRecord(value.of)?.fields.find(({ name }) => name === value.name);
   return field?.mayBeNaN ?? false;
 }
 

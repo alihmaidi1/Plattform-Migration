@@ -76,7 +76,13 @@ function readField(node: ts.Expression, scope: FunctionScope): Result<Operand> |
   // In a?.b.c, a missing `a` also skips `.c`.
   if (ts.isOptionalChain(node) && !isOptional) return;
   const field = findMember(target.value, access.text, isOptional ? "missing" : "fails");
-  return field && success(field);
+  return field && success(applyChecks(field, scope));
+}
+
+/** A check of `req.body.name` counts for each later use of it, as for a constant. */
+export function applyChecks(field: Operand, { checked }: FunctionScope): Operand {
+  if (field.kind !== "property" || field.of.kind !== "input") return field;
+  return { ...field, ...checked.get(field.name) };
 }
 
 function findParameter(

@@ -2,7 +2,7 @@ import { type FunctionModel, identifyDeclaration } from "../../models/index.js";
 import type { Variable } from "../names/index.js";
 import { writePropertyName } from "./property-names.js";
 import { writeCondition } from "./write-condition.js";
-import type { DataNames, Names } from "./write-operand.js";
+import type { DataNames, Names, RecordNames } from "./write-operand.js";
 import { writeValue } from "./write-value.js";
 
 /** The C# method for each function, such as `StudentFunctions.IsKnown`, by `identifyDeclaration`. */
@@ -11,12 +11,14 @@ export type MethodNames = ReadonlyMap<string, string>;
 /** The names that the whole project shares. */
 export interface ProjectNames extends DataNames {
   methods: MethodNames;
+  /** The class for each request body whose fields are known, by `identifyDeclaration`. */
+  bodies: ReadonlyMap<string, RecordNames>;
 }
 
 /** Looks up the names for one method. A name that is not there is a fault of the engine. */
 export function createNames(
   variables: readonly Variable[],
-  { methods, lists, counters }: ProjectNames,
+  { methods, lists, counters, bodies }: ProjectNames,
   isAction = false,
 ): Names {
   const names: Names = {
@@ -30,6 +32,12 @@ export function createNames(
     findList: (list) => {
       const found = lists.get(identifyDeclaration(list));
       if (!found) throw new Error(`There is no C# list for ${list.name}`);
+      return found;
+    },
+    findRecord: (record) => {
+      const id = identifyDeclaration(record);
+      const found = lists.get(id) ?? bodies.get(id);
+      if (!found) throw new Error(`There is no C# class for ${record.name}`);
       return found;
     },
     findCounter: (counter) => {

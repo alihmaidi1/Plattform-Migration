@@ -62,6 +62,10 @@ function writeCheck(check: Check, names: Names, form: Form): string {
     case "filled":
       return writeFilled(value, input, isOpposite);
     case "typed":
+      // The type of the variable already says the rest.
+      if (isOnly(input, check.as, "missing", "null") && !isOnly(input, check.as)) {
+        return `${value} ${isOpposite ? "is null" : "is not null"}`;
+      }
       return `${writeAsObject(writeWithDouble(input, names), input, check.as)} ${isOpposite ? "is not" : "is"} ${TYPES[check.as]}`;
   }
 }
@@ -73,7 +77,11 @@ function writeFilled(value: string, input: Operand, isOpposite: boolean): string
   if (isOnly(input, "item", "items", "missing", "null")) {
     return `${value} ${isOpposite ? "is null" : "is not null"}`;
   }
-  return `${value} ${isOpposite ? 'is null or ""' : 'is not (null or "")'}`;
+  if (isOnly(input, "boolean", "missing", "null")) {
+    return `${value} ${isOpposite ? "is not true" : "is true"}`;
+  }
+  const empty = isOnly(input, "number", "missing", "null") ? "0" : '""';
+  return `${value} ${isOpposite ? `is null or ${empty}` : `is not (null or ${empty})`}`;
 }
 
 function writeEquals(
@@ -88,7 +96,9 @@ function writeEquals(
     return `${writeOperand(input, names)} ${operator} ${writeNumber(to)}`;
   }
   if (typeof to !== "object") {
-    const value = writeAsObject(writeOperand(input, names), input, findScalarKind(to));
+    const isAnswer = typeof to === "boolean" && isOnly(input, "boolean", "missing", "null");
+    const code = writeOperand(input, names);
+    const value = isAnswer ? code : writeAsObject(code, input, findScalarKind(to));
     return `${value} ${isOpposite ? "is not" : "is"} ${writeScalar(to)}`;
   }
   if (haveOneType(input, to)) {

@@ -1,5 +1,11 @@
 import type ts from "typescript";
-import { type FunctionCall, isOnly, isRequestLike, type Value } from "../../models/index.js";
+import {
+  type FunctionCall,
+  isOnly,
+  isRequestLike,
+  mayBeMissing,
+  type Value,
+} from "../../models/index.js";
 import {
   failure,
   reportAnswerUse,
@@ -105,7 +111,9 @@ function readSimpleArgument(
 function canBeGiven(value: Value): boolean {
   return (
     isRequestLike(value) ||
-    isOnly(value, "number") ||
+    isOnly(value, "number", "missing") ||
+    // A field of the body, which a function can check.
+    (isOnly(value, "boolean", "missing") && mayBeMissing(value)) ||
     isOnly(value, "object") ||
     isOnly(value, "item", "missing") ||
     isOnly(value, "items")

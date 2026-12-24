@@ -178,10 +178,18 @@ describe("a field", () => {
   s.phone = "1";
   res.json(s);
 });`;
-    expect(readFields(`list.push({ id: 3, name: req.body.name });`, { more })).toEqual([
+    const body = `if (!req.body) return res.json(1); list.push({ id: 3, name: req.body.name });`;
+    expect(readFields(body, { more })).toEqual([
       { name: "id", can: ["number"] },
       { name: "name", can: ["json"] },
       { name: "phone", can: ["missing", "text"] },
+    ]);
+  });
+
+  it("keeps its type when a body with known fields is written into it", () => {
+    expect(readFields(`list.push({ id: 3, name: req.body.name });`)).toEqual([
+      { name: "id", can: ["number"] },
+      { name: "name", can: ["text", "missing"] },
     ]);
   });
 

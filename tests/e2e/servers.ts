@@ -48,8 +48,17 @@ export async function observe({ url }: Server, request: Request): Promise<Observ
   });
   const contentType = response.headers.get("content-type");
   const text = await response.text();
-  const isJson = contentType?.startsWith("application/json") && text !== "";
-  return { status: response.status, contentType, body: isJson ? JSON.parse(text) : text };
+  const isJson = /^application\/(problem\+)?json/.test(contentType ?? "") && text !== "";
+  return {
+    status: response.status,
+    contentType,
+    body: isJson ? JSON.parse(hideTrace(text)) : text,
+  };
+}
+
+/** ASP.NET Core puts a new number into each of its own error messages. */
+function hideTrace(text: string): string {
+  return text.replace(/"traceId":"00-[\da-f]{32}-[\da-f]{16}-0[01]"/, '"traceId":"new"');
 }
 
 async function startServer(

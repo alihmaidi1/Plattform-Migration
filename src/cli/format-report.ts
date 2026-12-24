@@ -2,6 +2,7 @@ import {
   collectSteps,
   type Diagnostic,
   findFunctions,
+  findBody,
   findLists,
   type MiddlewareModel,
   type ProjectPart,
@@ -19,6 +20,7 @@ export function formatReport(
   const lost = findLostComments(routes, middleware);
   return [
     ...(routes.length > 0 ? [formatRoutes(routes, output)] : []),
+    ...formatBodies(routes),
     ...(middleware.length > 0 ? [formatMiddleware(middleware)] : []),
     ...(diagnostics.length > 0 ? [formatProblems(diagnostics)] : []),
     ...(lost.length > 0 ? [formatLostComments(lost)] : []),
@@ -32,6 +34,20 @@ function formatRoutes(routes: readonly RouteModel[], output: string): string {
     ({ method, path, source }) => `  ${method} ${path}  (${formatPlace(source)})\n`,
   );
   return `Converted ${count(routes, "route")} to ${output}:\n${lines.join("")}`;
+}
+
+/** The routes whose body gets a class. This is where the answers can differ from those of Express. */
+function formatBodies(routes: readonly RouteModel[]): string[] {
+  const lines = routes.flatMap(({ method, path, source, steps }) => {
+    const record = findBody(steps)?.record;
+    if (!record) return [];
+    const fields = record.fields.map(({ name, can }) => `${name} (${can[0] ?? ""})`);
+    return [`  ${method} ${path}  (${formatPlace(source)})\n    ${fields.join(", ")}\n`];
+  });
+  if (lines.length === 0) return [];
+  return [
+    `Read the body into a class with these types, ${count(lines, "route")}. ASP.NET Core itself refuses a body that does not fit, with 400 or 415, and a field that is null counts as missing:\n${lines.join("")}`,
+  ];
 }
 
 function formatMiddleware(middleware: readonly MiddlewareModel[]): string {

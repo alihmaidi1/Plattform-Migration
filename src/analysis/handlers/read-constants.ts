@@ -1,7 +1,7 @@
 import ts from "typescript";
 import {
   findKinds,
-  findList,
+  findRecord,
   mayBeNaN,
   mayFail,
   type NamedValue,
@@ -20,7 +20,7 @@ import { reportCode } from "./report-code.js";
 import { readCondition } from "./read-condition.js";
 import { readAddedItem } from "./read-new-item.js";
 import { readSum, readTake } from "./read-list-value.js";
-import { readOperand } from "./read-operand.js";
+import { applyChecks, readOperand } from "./read-operand.js";
 import { readValue } from "./read-value.js";
 
 /**
@@ -91,7 +91,7 @@ function readFields(
     const taken = findTakenName(element);
     const field = taken === undefined ? undefined : findMember(target.value, taken);
     if (!field) return unsupported;
-    steps.push(keep(element, field, scope));
+    steps.push(keep(element, applyChecks(field, scope), scope));
   }
   return success(steps);
 }
@@ -146,7 +146,7 @@ function keep(
     kind: "named",
     name,
     can: findKinds(value),
-    list: findList(value),
+    record: findRecord(value),
     ...(mayBeNaN(value) ? { mayBeNaN: true } : {}),
   };
   scope.kept.set(constant, stored);

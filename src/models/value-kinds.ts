@@ -1,4 +1,4 @@
-import type { ListModel } from "./list.js";
+import type { ListModel, RecordModel } from "./list.js";
 import type { Input, Operand, Property, Search, Value } from "./behavior.js";
 import type { JsonValue, ValueKind } from "./data-types.js";
 
@@ -61,7 +61,7 @@ export function isOperand(value: { kind: string }): value is Operand {
 function findOperandKinds(value: Operand): readonly ValueKind[] {
   switch (value.kind) {
     case "input":
-      return INPUT_KINDS[value.from];
+      return findInputKinds(value);
     case "field":
       return ["json"];
     case "property":
@@ -86,6 +86,11 @@ function findOperandKinds(value: Operand): readonly ValueKind[] {
   }
 }
 
+/** A body is a record as soon as its fields are known. */
+function findInputKinds({ from, record }: Input): readonly ValueKind[] {
+  return record ? ["item"] : INPUT_KINDS[from];
+}
+
 /** True when the value can be nothing else than these kinds. */
 export function isOnly(value: Value, ...kinds: readonly ValueKind[]): boolean {
   return findKinds(value).every((kind) => kinds.includes(kind));
@@ -107,15 +112,24 @@ function findPropertyKinds({ of, can, withoutValue }: Property): readonly ValueK
   return isMissing ? [...new Set<ValueKind>([...can, "missing"])] : can;
 }
 
-/** The list whose items the value is or holds. */
+/** The list whose items the value is or holds. Nothing for the body of a request. */
 export function findList(value: Value): ListModel | undefined {
-  if (value.kind === "named" || value.kind === "stored" || value.kind === "new-item") {
-    return value.list;
-  }
-  if (value.kind === "at" || value.kind === "take") return findList(value.in);
-  if (value.kind === "call") return value.function.resultList;
+  const record = findRecord(value);
+  return record && isList(record) ? record : undefined;
+}
+
+function isList(record: RecordModel): record is ListModel {
+  return "items" in record;
+}
+
+/** The fields of the item that the value is, or of each of its items. */
+export function findRecord(value: Value): RecordModel | undefined {
+  if (value.kind === "stored" || value.kind === "new-item") return value.list;
+  if (value.kind === "named" || value.kind === "input") return value.record;
+  if (value.kind === "at" || value.kind === "take") return findRecord(value.in);
+  if (value.kind === "call") return value.function.resultRecord;
   const givesItems = value.kind === "search" && ["first", "all"].includes(value.wanted);
-  return givesItems ? findList(value.in) : undefined;
+  return givesItems ? findRecord(value.in) : undefined;
 }
 
 export function findLiteralKind(value: JsonValue): ValueKind {

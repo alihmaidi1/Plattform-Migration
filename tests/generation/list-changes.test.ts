@@ -37,7 +37,12 @@ const next: Operand = { kind: "next", counter, gives: "before" };
 const text: Operand = { kind: "input", from: "path", name: "id" };
 const number: Operand = { kind: "conversion", of: text, reads: "whole" };
 const count: Operand = { kind: "count", of: students };
-const student: NamedValue = { kind: "named", name: "student", can: ["item", "missing"], list };
+const student: NamedValue = {
+  kind: "named",
+  name: "student",
+  can: ["item", "missing"],
+  record: list,
+};
 const find: Step = {
   kind: "keep",
   name: "student",
@@ -156,7 +161,7 @@ return NoContent();`);
   });
 
   it("does not take NaN for equal to itself", () => {
-    const item: NamedValue = { kind: "named", name: "s", can: ["item"], list };
+    const item: NamedValue = { kind: "named", name: "s", can: ["item"], record: list };
     const code = {
       kind: "property",
       of: item,

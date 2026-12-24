@@ -57,8 +57,11 @@ when it is none". It does not say how JavaScript reads that number, or how C# do
   looking at where a value comes from.
 - The kind `json` is any value of a request body, also a missing one or `null`. Only on such a value can the
   source read a `field`, which fails or is missing when there is no value to look in.
+- An `input` of the body with a `record` is a body whose fields have known types. Its fields are read with `property`, like
+  those of an item. `analysis/bodies/` finds them (D-039). Without a `record`, the body and all in it is `json`.
+- A `RecordModel` holds the fields of such a body or of the items of a list. Ask `findRecord` where a `property` comes from.
 - A `ListModel` is a list of records that the project holds, and `stored` is a use of it. `item` and `items` are the kinds
-  of what a `search` finds. Ask `findList` which list an item comes from: its `fields` say what a `property` can be. They cover the items
+  of what a `search` finds. Its `fields` say what a `property` can be. They cover the items
   at the start and all that the routes write.
 - A `CounterModel` is a number that the project counts up, for new IDs. `counter` reads it, and `next` counts.
 - A `new-item` stands only where it goes into a list: in `add`, `put` or a `keep`.
@@ -87,7 +90,7 @@ The test for a new name: could another source framework fill it, and another tar
 
 These habits of JavaScript and Express are still in the model. The slices of V0.3 take them out, so do not build on them:
 
-- What a missing body means in Express 4 and in Express 5.
+- What a missing body means in Express 4 and in Express 5. It is left only for a body without a `record`.
 - A negative place in a list, as in `splice(-1)`.
 - Texts such as `0x3` that JavaScript reads as numbers.
 
@@ -98,7 +101,7 @@ These habits of JavaScript and Express are still in the model. The slices of V0.
 2. See whether the existing kinds can say it. `!==` is `not` around `equals`, not a new kind.
 3. Add it to the union. `npm run typecheck` and `npm run lint` then show each `switch` that has to
    handle it. `find-values.ts` must also open the values inside it.
-4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts`, `list-values.ts`, `change-values.ts`, `middleware-values.ts` or `helper-values.ts`.
+4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts`, `list-values.ts`, `change-values.ts`, `middleware-values.ts`, `helper-values.ts` or `dto-values.ts`.
 5. If the target would answer differently, look in D-036. When the difference is accepted there, use the way of the target and
    record it (`migration-testing`). Otherwise report the route. Never store a guess in the model.
 

@@ -165,7 +165,7 @@ export const helperRequests: Request[] = [
 ]
   .map((path): Request => ({ method: "GET", path }))
   .concat(
-    [{ name: "Lina" }, { name: 5 }, { name: null }, {}, []].map((body) =>
+    [{ name: "Lina" }, { name: 5 }, { name: null }, { NAME: 5 }, {}, []].map((body) =>
       send("POST", "/students", body),
     ),
     [
@@ -183,7 +183,7 @@ export const helperRequests: Request[] = [
       { method: "DELETE", path: "/students/1" },
       { method: "DELETE", path: "/students/1?short=yes" },
       { method: "PATCH", path: "/students/2" },
-      { method: "GET", path: "/students" },
+      { method: "GET", path: "/students?at=end" },
     ],
   );
 

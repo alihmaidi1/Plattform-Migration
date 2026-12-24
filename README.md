@@ -98,7 +98,7 @@ A project with `app.use(express.json())` can read JSON bodies. This route:
 ```ts
 app.post("/students", (req, res) => {
   const { name } = req.body;
-  if (!name) return res.status(400).json({ error: "name is required" });
+  if (typeof name !== "string") return res.status(400).json({ error: "name is required" });
   res.status(201).json({ name });
 });
 ```
@@ -108,12 +108,11 @@ becomes:
 ```csharp
 // Source: src/app.ts:5
 [HttpPost("/students")]
-public IActionResult Post()
+public IActionResult Post(CreateStudentDto body)
 {
-    var body = Request.ReadBody();
-    var name = body.GetField("name");
+    var name = body.Name;
 
-    if (!name.IsFilled())
+    if (name is null)
     {
         return StatusCode(400, new
         {
@@ -121,9 +120,26 @@ public IActionResult Post()
         });
     }
 
-    return StatusCode(201, new Dictionary<string, object?>().AddIfPresent("name", name));
+    return StatusCode(201, new
+    {
+        name = name,
+    });
 }
 ```
+
+The class for the body is `DTOs/CreateStudentDto.cs`:
+
+```csharp
+// Source: src/app.ts:5
+public class CreateStudentDto
+{
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+}
+```
+
+The tool takes the types of the fields from what the code does with them, such as the check above. When it cannot
+tell the type of a field, as with `if (!name)` alone, the action reads the body by hand with `Request.ReadBody()`.
 
 A list of records in memory, such as this one in `src/data/students.ts`:
 
@@ -158,7 +174,7 @@ ends like this in C#:
     var student = new Student
     {
         Id = AppData.NextId++,
-        Name = (string)name,
+        Name = name,
     };
 
     StudentsData.Students.Add(student);
@@ -224,9 +240,10 @@ public static IActionResult SendError(double status, string message)
 }
 ```
 
-Today the new project accepts what Express accepts, such as a number as the name, and answers 400 for broken
-JSON as Express does. The files in `Support/` see to that. V0.3 replaces them with the usual ways of ASP.NET Core, such as
-DTO classes, and [accepts a few differences](docs/decisions.md) for it (D-036).
+Where a body has a class, ASP.NET Core itself refuses one that does not fit, such as a number as the name. The report lists
+these routes and the types. All other requests are read as Express reads them, with the help of files in `Support/`. V0.3
+replaces them step by step with the usual ways of ASP.NET Core, and
+[accepts a few differences](docs/supported-patterns.md#differences-in-the-generated-project) for it (D-036).
 
 Comments directly above a route or function are copied too. The report lists the comments inside them,
 which are not copied.
@@ -263,7 +280,7 @@ tested.
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
 | [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | Released |
-| [V0.3](docs/roadmap.md#slices-of-v03) | Output in the style of ASP.NET Core, `express.Router()` files and `console.log` | In progress. The rules and tests are ready, and the output has not changed yet |
+| [V0.3](docs/roadmap.md#slices-of-v03) | Output in the style of ASP.NET Core, `express.Router()` files and `console.log` | In progress. Request bodies become DTO classes. Slices 3 to 6 follow |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

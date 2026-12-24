@@ -1,4 +1,4 @@
-import type { CounterModel, ListModel } from "./list.js";
+import type { CounterModel, ListModel, RecordModel } from "./list.js";
 import { mayBeMissing } from "./value-kinds.js";
 import type {
   Condition,
@@ -9,6 +9,13 @@ import type {
   Step,
   Value,
 } from "./behavior.js";
+
+/** The steps with those inside every `decide`. */
+export function findAllSteps(steps: readonly Step[]): Step[] {
+  return steps.flatMap((step) =>
+    step.kind === "decide" ? [step, ...findAllSteps([...step.then, ...step.otherwise])] : [step],
+  );
+}
 
 /** Every value of the steps, with those inside others. The bodies of called functions are left out. */
 export function findValues(steps: readonly Step[]): Value[] {
@@ -45,6 +52,22 @@ export function findValues(steps: readonly Step[]): Value[] {
         return [];
     }
   });
+}
+
+/** Every condition of the steps, with the parts of each. The bodies of called functions are left out. */
+export function findConditions(steps: readonly Step[]): Condition[] {
+  const asked = findValues(steps).flatMap((value) =>
+    value.kind === "truth" || value.kind === "search" ? openCondition(value.condition) : [],
+  );
+  const decided = findAllSteps(steps).flatMap((step) =>
+    step.kind === "decide" ? openCondition(step.condition) : [],
+  );
+  return [...asked, ...decided];
+}
+
+function openCondition(condition: Condition): Condition[] {
+  if ("conditions" in condition) return condition.conditions.flatMap(openCondition);
+  return "condition" in condition ? openCondition(condition.condition) : [condition];
 }
 
 /** Every call of the steps, and those inside the called functions, each of which is opened once. */
@@ -110,7 +133,26 @@ export function findFunctions(steps: readonly Step[]): FunctionModel[] {
 export function findInputs(steps: readonly Step[]): Input[] {
   const allSteps = [steps, ...findFunctions(steps).map((called) => called.steps)];
   const inputs = allSteps.flatMap(findValues).filter((value) => value.kind === "input");
-  return [...new Map(inputs.map((input) => [`${input.from} ${input.name}`, input])).values()];
+  const identify = ({ from, name, record }: Input) => `${from} ${name} ${record?.name ?? ""}`;
+  return [...new Map(inputs.map((input) => [identify(input), input])).values()];
+}
+
+/** The body with known fields that the steps read, also in the called functions. */
+export function findBody(steps: readonly Step[]): (Input & { record: RecordModel }) | undefined {
+  const [found] = findInputs(steps).flatMap((input) =>
+    input.record ? [{ ...input, record: input.record }] : [],
+  );
+  return found;
+}
+
+/** True when the steps read a body, also in the called functions. */
+export function readsBody(steps: readonly Step[]): boolean {
+  return findInputs(steps).some(({ from }) => from === "body");
+}
+
+/** What a function with these steps can give back, over every way through it. */
+export function findResults(steps: readonly Step[]): Value[] {
+  return findAllSteps(steps).flatMap((step) => (step.kind === "return" ? [step.value] : []));
 }
 
 /** The same for two functions, lists or counters only when they are one. */

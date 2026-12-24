@@ -39,12 +39,13 @@ src/analysis/
   syntax/              small questions about one expression or name
   lists/               reads the lists that the project holds in memory
   handlers/            reads what the function of a route does, and the functions it calls
+  bodies/              finds the fields of request bodies and their types
   comments/            finds the comments of a route
   problems/            Problem, Result and every message
 ```
 
 `problems/`, `project/`, `comments/` and `syntax/` import no other folder of the analysis. `express/` may
-use `problems/`, `lists/` may use all of these, `handlers/` may use these and `lists/`, and `routes/` may use all of them. `imports/` uses `express/` and
+use `problems/`, `lists/` may use all of these, `handlers/` may use these and `lists/`, `bodies/` may use what `handlers/` found, and `routes/` may use all of them. `imports/` uses `express/` and
 `project/`, and `scan/`, `interference/` and `inventory/` may use all of these, but not each other. Add a folder when a part has several
 files of its own, not for a single file.
 
@@ -58,6 +59,7 @@ src/generation/
   setup/               writes Program.cs and the files of Support/
   controllers/         groups routes, and writes each controller and its actions
   functions/           groups functions by source file, and writes a class for each
+  bodies/              writes a class for each body with known fields
   lists/               writes a class for the items of each list, and one for the lists of each file
   names/               project, controller and action names
   csharp/              C# strings, comments, values, types and statements
@@ -154,6 +156,7 @@ same bug comes back. Before you write a check, look for the function that alread
 | When does a function in `app.use` run in the new project? | `placeMiddleware` in `analysis/routes/` |
 | Does this statement change a list or a counter? | `readChange` in `analysis/handlers/` |
 | Does this value or step change data, or depend on it? | `changesData` and `readsData` in `models/` |
+| Which fields does a body have, and of which types? | `findBodyRecords` in `analysis/bodies/` |
 | Which declaration at the top level does a name lead to, through imports? | `findTopLevelSymbol` in `analysis/syntax/` |
 | What can this value be when the project runs? | `findKinds` in `models/` |
 | May this source file be read? | `canReadFile` in `analysis/project/` |

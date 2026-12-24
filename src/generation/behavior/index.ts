@@ -1,5 +1,7 @@
 export { expandLiteral } from "./expand-literal.js";
 export {
+  findAllSteps,
+  findFilledLists,
   findKeptValues,
   findReadInputs,
   findSearchItems,
@@ -9,8 +11,9 @@ export {
   needsToText,
   usesConversions,
   usesOptionalValues,
+  usesPlaces,
   usesQuery,
-  usesStoredLists,
+  usesStoredData,
   usesSupport,
   writesNumbers,
 } from "./walk-steps.js";

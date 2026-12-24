@@ -4,6 +4,7 @@ import {
   findKinds,
   isOnly,
   mayBeMissing,
+  mayBeNaN,
   type Operand,
   type Scalar,
   type ValueKind,
@@ -106,18 +107,14 @@ function isPlain(operand: Operand): boolean {
 }
 
 /**
- * NaN does not equal itself, but a target may say so when it compares values of any type. An item
- * of a list, JSON and a count never hold it.
+ * NaN does not equal itself, but a target may say so when it compares values of any type. For an
+ * item of a list, the target asks first.
  */
 function mayBothBeNaN(one: Operand, other: Operand): boolean {
   const operands = [one, other];
   const areNumbers = operands.every((operand) => isOnly(operand, "number", "missing", "null"));
-  return !areNumbers && operands.every(mayBeNaN);
-}
-
-function mayBeNaN(operand: Operand): boolean {
-  const isWorkedOut = ["named", "call", "conversion"].includes(operand.kind);
-  return isWorkedOut && findKinds(operand).includes("number");
+  const isInItem = operands.some(({ kind }) => kind === "property");
+  return !areNumbers && !isInItem && operands.every(mayBeNaN);
 }
 
 /** False for a text and a number, which `===` never finds equal, so the source has a mistake. */

@@ -1,4 +1,4 @@
-import type { ListModel } from "./list.js";
+import type { CounterModel, ListModel } from "./list.js";
 import { mayBeMissing } from "./value-kinds.js";
 import type { Condition, FunctionCall, FunctionModel, Scalar, Step, Value } from "./behavior.js";
 
@@ -17,6 +17,16 @@ export function findValues(steps: readonly Step[]): Value[] {
           ...findValues(step.then),
           ...findValues(step.otherwise),
         ];
+      case "add":
+        return [step.to, step.item].flatMap(openValue);
+      case "set":
+        return [step.of, step.value].flatMap(openValue);
+      case "put":
+        return [step.in, step.index, step.item].flatMap(openValue);
+      case "replace":
+        return [{ kind: "stored" as const, list: step.list }, step.by].flatMap(openValue);
+      case "run":
+        return openValue(step.value);
     }
   });
 }
@@ -53,11 +63,25 @@ export function mayFail(value: Value): boolean {
 
 /** Every list that the steps use, each one once, also in the called functions. */
 export function findLists(steps: readonly Step[]): ListModel[] {
+  return findOnce(steps, (value) =>
+    value.kind === "stored" || value.kind === "new-item" ? value.list : undefined,
+  );
+}
+
+/** Every counter that the steps use, each one once, also in the called functions. */
+export function findCounters(steps: readonly Step[]): CounterModel[] {
+  return findOnce(steps, (value) =>
+    value.kind === "counter" || value.kind === "next" ? value.counter : undefined,
+  );
+}
+
+function findOnce<T extends Pick<FunctionModel, "name" | "source">>(
+  steps: readonly Step[],
+  find: (value: Value) => T | undefined,
+): T[] {
   const allSteps = [steps, ...findFunctions(steps).map((called) => called.steps)];
-  const lists = allSteps
-    .flatMap(findValues)
-    .flatMap((value) => (value.kind === "stored" ? [value.list] : []));
-  return [...new Map(lists.map((list) => [identifyDeclaration(list), list])).values()];
+  const found = allSteps.flatMap(findValues).flatMap((value) => find(value) ?? []);
+  return [...new Map(found.map((one) => [identifyDeclaration(one), one])).values()];
 }
 
 /** Every function that the steps need, each one once. */
@@ -66,7 +90,7 @@ export function findFunctions(steps: readonly Step[]): FunctionModel[] {
   return [...new Map(functions.map((found) => [identifyDeclaration(found), found])).values()];
 }
 
-/** The same for two functions, or two lists, only when they are one. */
+/** The same for two functions, lists or counters only when they are one. */
 export function identifyDeclaration({
   name,
   source,
@@ -81,6 +105,9 @@ function openValue(value: Value): Value[] {
 
 function findInnerValues(value: Value): Value[] {
   if ("of" in value) return [value.of];
+  if ("index" in value) return [value.in, value.index];
+  if ("fields" in value) return Object.values(value.fields);
+  if ("counter" in value) return [];
   switch (value.kind) {
     case "text":
       return value.parts.map(toValue);
@@ -90,8 +117,6 @@ function findInnerValues(value: Value): Value[] {
       return [value.in, ...findOperands(value.condition)];
     case "list":
       return value.items;
-    case "record":
-      return Object.values(value.fields);
     case "truth":
       return findOperands(value.condition);
     case "input":

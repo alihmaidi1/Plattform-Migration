@@ -6,9 +6,10 @@ import {
   type ValueKind,
 } from "../../models/index.js";
 import {
+  findFilledLists,
   findKeptValues,
   findSearchItems,
-  usesStoredLists,
+  usesStoredData,
   usesSupport,
 } from "../behavior/index.js";
 import {
@@ -29,11 +30,11 @@ import type { FunctionClass } from "./collect-function-classes.js";
 export function writeFunctionClass(
   project: string,
   { name, functions }: FunctionClass,
-  { methods, lists }: ProjectNames,
+  { methods, ...data }: ProjectNames,
 ): GeneratedFile {
-  const names = { methods: shortenNames(methods, name), lists };
+  const names = { methods: shortenNames(methods, name), ...data };
   const content = fillTemplate(readTemplate("Functions.cs"), {
-    usings: writeUsings(project, functions, lists),
+    usings: writeUsings(project, functions, data.lists),
     project,
     name,
     functions: functions
@@ -54,7 +55,7 @@ function shortenNames(methods: MethodNames, className: string): MethodNames {
   );
 }
 
-/** The folders whose code the functions call, and the classes of items in their signatures. */
+/** The folders whose code the functions call, and the classes of the items that they use. */
 function writeUsings(
   project: string,
   functions: FunctionClass["functions"],
@@ -62,11 +63,15 @@ function writeUsings(
 ): string {
   const steps = functions.flatMap(({ called }) => called.steps);
   const folders = [
-    ...(usesStoredLists(steps) ? ["Data"] : []),
+    ...(usesStoredData(steps) ? ["Data"] : []),
     ...(usesSupport(steps) ? ["Support"] : []),
   ];
   const lists = functions
-    .flatMap(({ called }) => [called.resultList, ...called.parameters.map(({ list }) => list)])
+    .flatMap(({ called }) => [
+      called.resultList,
+      ...called.parameters.map(({ list }) => list),
+      ...findFilledLists(called.steps),
+    ])
     .flatMap((list) => (list ? [names.get(identifyDeclaration(list))?.model ?? ""] : []));
   const usings = [
     ...folders.map((folder) => `using ${project}.${folder};\n`),

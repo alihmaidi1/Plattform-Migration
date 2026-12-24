@@ -31,7 +31,7 @@ public static class JsonValues
 
     /// <summary>Tells whether a value counts as true in JavaScript.</summary>
     public static bool IsFilled(this object? value) =>
-        !value.IsNothing() && value is not ("" or 0.0 or false);
+        !value.IsNothing() && value is not ("" or 0.0 or double.NaN or false);
 
     /// <summary>Writes a value of JSON inside a text, as JavaScript does.</summary>
     public static string ToJsonText(this object? value) => value switch

@@ -10,12 +10,12 @@ import {
   success,
 } from "../problems/index.js";
 import { canReadFile } from "../project/index.js";
+import { createProjectScope } from "./create-project-scope.js";
 import { findFunction, type FoundFunction, type FunctionNode } from "./find-function.js";
 import { isPlainParameter } from "./is-plain-parameter.js";
 import { readBody } from "./read-body.js";
-import { readCondition } from "./read-condition.js";
-import { readKnownList } from "./read-known-list.js";
-import { type FunctionReader, readCalledFunction } from "./read-function.js";
+import type { FunctionReader } from "./function-reader.js";
+import { readCalledFunction } from "./read-function.js";
 
 export interface Handler {
   steps: Step[];
@@ -64,13 +64,9 @@ function readSteps(
   return readBody({
     owner,
     ...names,
-    hasBody: reader.hasBody,
     pathParameters,
     parameters: new Map(),
-    kept: new Map(),
-    project,
-    readList: (name) => readKnownList(name, reader),
-    readCondition,
+    ...createProjectScope(reader),
     readFunction: (called, values) => readCalledFunction(called, values, reader),
   });
 }

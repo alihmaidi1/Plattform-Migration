@@ -30,6 +30,8 @@ output/
     KeepBlankText.cs       with parameters in a path
     QueryValues.cs         with values of the query
     OptionalValues.cs      with values that can be missing, in an object or a text
+    ListValues.cs          with splice and places in a list
+    OneAtATime.cs          with routes that change a list
     NumberValues.cs        with Number(text) and parseInt(text, 10)
     JsonNumbers.cs         with numbers that are known only when the project runs
     RequestBody.cs         with app.use(express.json()), and the one below
@@ -163,11 +165,18 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | `property` | `student.Id`, `student!.Name` when the item may be missing and reading fails, `student?.Name` for `?.` |
 | `count` | `.Count`. A variable for it is a `double`, because an `int` inside an `object` equals no `double` |
 | `conversion` | `id.ToNumber()` and `id.ToInteger()` |
+| `add`, `set` | `.Add(new Student { ... })`, `student.Name = name` |
+| `take`, `at`, `put` | `.Splice(index)`, `.At(index)`, `.SetAt(index, student)` of `Support/ListValues.cs` |
+| `replace` | `StudentsData.Students = ...`. The list is then not `readonly` |
+| `counter`, `next` | `StudentsData.NextId`, `StudentsData.NextId++` |
 | A number in a text | `{JsonNumbers.WriteNumber(number)}` |
 
 - Name a model class with `using Student = Shop.Models.Student;`. With `using Shop.Models;`, a class such as `Task` is
   ambiguous.
-- Every number is a `double`. A number in a property of the type `object` gets its `d`: `Code = 5d`.
+- Every number is a `double`. A number in a property of the type `object` gets its `d`: `Code = 5d`. `writeFieldValue` decides this for every
+  value that goes into a property.
+- After a check of its type, a value of the body needs a cast: `Name = (string)name`.
+- `Equals` says that NaN equals itself. Where both sides may hold it, write `x is not double.NaN && Equals(x, y)`.
 
 ## Conditions
 

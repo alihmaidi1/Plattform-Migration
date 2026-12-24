@@ -1,5 +1,7 @@
 import {
   type Condition,
+  type CounterModel,
+  findKinds,
   findList,
   type FunctionCall,
   type FunctionModel,
@@ -13,6 +15,8 @@ import {
   type Search,
   type Value,
 } from "../../models/index.js";
+import { writeNumber } from "./write-number.js";
+import { writeType } from "./write-type.js";
 import { writeString } from "./write-string.js";
 
 /** What the C# code calls a list and its items. */
@@ -25,12 +29,20 @@ export interface ListNames {
   properties: ReadonlyMap<string, string>;
 }
 
+/** Where the lists and counters of the project are. Both are found by `identifyDeclaration`. */
+export interface DataNames {
+  lists: ReadonlyMap<string, ListNames>;
+  /** Such as `StudentsData.NextId`. */
+  counters: ReadonlyMap<string, string>;
+}
+
 /** The C# names in the method that is being written. */
 export interface Names {
   findVariable: (value: Input | NamedValue) => string;
   /** The method with its class, such as `StudentFunctions.IsKnown`. */
   findFunction: (called: FunctionModel) => string;
   findList: (list: ListModel) => ListNames;
+  findCounter: (counter: CounterModel) => string;
   /** Writes the condition of a search, whose code holds operands as well. */
   writeCondition: (condition: Condition) => string;
 }
@@ -39,10 +51,15 @@ export interface Names {
 const SEARCH_METHODS = { first: "Find", all: "FindAll", position: "FindIndex", any: "Exists" };
 
 export function writeOperand(operand: Operand, names: Names): string {
+  if (isListOperand(operand)) return writeListOperand(operand, names);
   switch (operand.kind) {
     case "input":
-    case "named":
       return names.findVariable(operand);
+    case "named": {
+      // The check of the type came before, but the variable still is an object.
+      const type = operand.declared ? `(${writeType(findKinds(operand))})` : "";
+      return `${type}${names.findVariable(operand)}`;
+    }
     case "field": {
       const method = operand.withoutValue === "fails" ? "GetField" : "FindField";
       return `${writeOperand(operand.of, names)}.${method}(${writeString(operand.name)})`;
@@ -57,21 +74,55 @@ export function writeOperand(operand: Operand, names: Names): string {
       return `${writeOperand(operand.of, names)}.Count`;
     case "conversion": {
       const method = operand.reads === "whole" ? "ToNumber" : "ToInteger";
-      return `${writeOperand(operand.of, names)}.${method}()`;
+      return `${writeTarget(operand.of, names)}.${method}()`;
     }
     case "call":
       return writeCall(operand, names);
   }
 }
 
+type ListOperand = Extract<Operand, { kind: "at" | "take" | "counter" | "next" | "sum" }>;
+
+function isListOperand(operand: Operand): operand is ListOperand {
+  return ["at", "take", "counter", "next", "sum"].includes(operand.kind);
+}
+
+/** Writes the places of a list and the numbers that make new IDs. */
+function writeListOperand(operand: ListOperand, names: Names): string {
+  switch (operand.kind) {
+    case "at":
+      return `${writeOperand(operand.in, names)}.At(${writeOperand(operand.index, names)})`;
+    case "take":
+      return `${writeOperand(operand.in, names)}.Splice(${writeOperand(operand.index, names)})`;
+    case "counter":
+      return names.findCounter(operand.counter);
+    case "next": {
+      const counter = names.findCounter(operand.counter);
+      return operand.gives === "before" ? `${counter}++` : `++${counter}`;
+    }
+    case "sum": {
+      const sign = operand.add < 0 ? "-" : "+";
+      return `${writeOperand(operand.of, names)} ${sign} ${writeNumber(Math.abs(operand.add))}`;
+    }
+  }
+}
+
+/** Every method for texts takes an object, too, so it needs no other type in front. */
+function writeTarget(operand: Operand, names: Names): string {
+  return operand.kind === "named" ? names.findVariable(operand) : writeOperand(operand, names);
+}
+
 /** Counts and places are of the type `int`, but all other numbers of the project are doubles. */
 export function isInt(value: Value): boolean {
+  if (value.kind === "sum") return isInt(value.of) && Number.isInteger(value.add);
   return value.kind === "count" || (value.kind === "search" && value.wanted === "position");
 }
 
 /** Writes an operand whose number is a double, also inside an `object`. */
 export function writeWithDouble(operand: Operand, names: Names): string {
-  return `${isInt(operand) ? "(double)" : ""}${writeOperand(operand, names)}`;
+  const code = writeOperand(operand, names);
+  if (!isInt(operand)) return code;
+  return operand.kind === "sum" ? `(double)(${code})` : `(double)${code}`;
 }
 
 function writeProperty({ of, name, withoutValue }: Property, names: Names): string {

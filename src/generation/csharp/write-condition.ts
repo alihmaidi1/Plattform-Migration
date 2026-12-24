@@ -2,6 +2,7 @@ import {
   type Condition,
   findKinds,
   isOnly,
+  mayBeNaN,
   type Operand,
   type Scalar,
   type ValueKind,
@@ -76,10 +77,11 @@ function writeFilled(value: string, input: Operand, isOpposite: boolean): string
 }
 
 function writeEquals(
-  { input, to }: Extract<Condition, { kind: "equals" }>,
+  condition: Extract<Condition, { kind: "equals" }>,
   names: Names,
   form: Form,
 ): string {
+  const { input, to } = condition;
   const isOpposite = form === "opposite";
   const operator = isOpposite ? "!=" : "==";
   if (typeof to === "number" && isOnly(input, "number", "missing", "null")) {
@@ -93,7 +95,16 @@ function writeEquals(
     return `${writeOperand(input, names)} ${operator} ${writeOperand(to, names)}`;
   }
   const values = [input, to].map((operand) => writeWithDouble(operand, names));
-  return `${isOpposite ? "!" : ""}Equals(${values.join(", ")})`;
+  const code = `${isOpposite ? "!" : ""}Equals(${values.join(", ")})`;
+  if (!needsNaNCheck(condition)) return code;
+  const value = values[input.kind === "property" ? 0 : 1] ?? "";
+  return isOpposite ? `${value} is double.NaN || ${code}` : `${value} is not double.NaN && ${code}`;
+}
+
+/** `Equals` says that NaN equals itself. */
+function needsNaNCheck({ input, to }: Extract<Condition, { kind: "equals" }>): boolean {
+  if (typeof to !== "object" || haveOneType(input, to)) return false;
+  return mayBeNaN(input) && mayBeNaN(to);
 }
 
 /** True when `==` compares two texts, two numbers or two answers, and not two objects. */
@@ -141,5 +152,6 @@ function writeGroup(
 
 function isGroup(condition: Condition): boolean {
   if (condition.kind === "not") return isGroup(condition.condition);
+  if (condition.kind === "equals") return needsNaNCheck(condition);
   return condition.kind === "all" || condition.kind === "any";
 }

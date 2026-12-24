@@ -4,7 +4,7 @@ The goal is a command line tool that reads an Express.js + TypeScript project an
 generates an ASP.NET Core + C# project with the same observable behavior.
 
 **Today it converts GET, POST, PUT, PATCH and DELETE routes that send JSON.** The routes can use values
-of the path, the query and a JSON body, search lists in memory, decide with `if`, and call functions in any
+of the path, the query and a JSON body, search and change lists in memory, decide with `if`, and call functions in any
 file of the project.
 It reports everything else with its file and line, and leaves it out of the new project.
 
@@ -137,8 +137,37 @@ search such as `students.find((student) => student.id === id)` becomes:
 StudentsData.Students.Find(student => student.Id == id)
 ```
 
-Routes that change a list, such as with `push`, are reported for now. They come next.
-`fixtures/student-crud` shows both.
+Routes can also change such a list. This one:
+
+```ts
+let nextId = students.length + 1;
+
+app.post("/students", (req, res) => {
+  const { name } = req.body;
+  if (typeof name !== "string") return res.status(400).json({ error: "name is required" });
+  const student = { id: nextId++, name };
+  students.push(student);
+  res.status(201).json(student);
+});
+```
+
+ends like this in C#:
+
+```csharp
+    var student = new Student
+    {
+        Id = AppData.NextId++,
+        Name = (string)name,
+    };
+
+    StudentsData.Students.Add(student);
+
+    return StatusCode(201, student);
+```
+
+`splice(index, 1)`, `student.name = name`, `students[index] = student` and `students = students.filter(...)` work too.
+The new project then answers one request at a time, as Node.js does. `fixtures/student-crud` shows a whole
+CRUD API, with one route that is still reported.
 
 The new project accepts what Express accepts, such as a number as the name, and answers 400 for broken
 JSON as Express does. The files in `Support/` see to that.
@@ -148,7 +177,7 @@ which are not copied.
 
 Projects on Express 4 and 5 are supported.
 
-It reports what it cannot convert, such as a change of a list or a
+It reports what it cannot convert, such as `Object.assign(student, req.body)` or a
 calculation, with the file and line. When the cause is in another file, it names that place as well. It also reports a file that loads the app with
 `require("./app")`, because routes added there are not read. A route that unsupported
 code before it may affect, such as `app.use(checkLogin)`, is reported and not converted.
@@ -163,7 +192,7 @@ tested. What V0.2 adds is not in a release yet.
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, and reading lists in memory are done |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, and lists in memory are done |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

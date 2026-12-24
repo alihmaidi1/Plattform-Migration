@@ -26,6 +26,11 @@ const OPERANDS: ReadonlySet<string> = new Set<Operand["kind"]>([
   "search",
   "count",
   "conversion",
+  "at",
+  "take",
+  "counter",
+  "next",
+  "sum",
 ]);
 
 /** What a value can be when the project runs. */
@@ -43,6 +48,8 @@ export function findKinds(value: Value): readonly ValueKind[] {
       return ["boolean"];
     case "nothing":
       return ["missing"];
+    case "new-item":
+      return ["item"];
   }
 }
 
@@ -65,7 +72,13 @@ function findOperandKinds(value: Operand): readonly ValueKind[] {
       return SEARCH_KINDS[value.wanted];
     case "count":
     case "conversion":
+    case "counter":
+    case "next":
+    case "sum":
       return ["number"];
+    case "at":
+    case "take":
+      return ["item", "missing"];
     case "named":
       return value.can;
     case "call":
@@ -96,7 +109,10 @@ function findPropertyKinds({ of, can, withoutValue }: Property): readonly ValueK
 
 /** The list whose items the value is or holds. */
 export function findList(value: Value): ListModel | undefined {
-  if (value.kind === "named" || value.kind === "stored") return value.list;
+  if (value.kind === "named" || value.kind === "stored" || value.kind === "new-item") {
+    return value.list;
+  }
+  if (value.kind === "at" || value.kind === "take") return findList(value.in);
   if (value.kind === "call") return value.function.resultList;
   const givesItems = value.kind === "search" && ["first", "all"].includes(value.wanted);
   return givesItems ? findList(value.in) : undefined;

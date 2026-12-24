@@ -1,4 +1,5 @@
 import {
+  changesData,
   findFunctions,
   findLists,
   findParameterNames,
@@ -11,8 +12,9 @@ import {
 import {
   usesConversions,
   usesOptionalValues,
+  usesPlaces,
   usesQuery,
-  usesStoredLists,
+  usesStoredData,
   writesNumbers,
 } from "../behavior/index.js";
 import { fillTemplate, readTemplate } from "../templates/index.js";
@@ -21,7 +23,9 @@ type SupportFile =
   | "JsonNumbers.cs"
   | "JsonValues.cs"
   | "KeepBlankText.cs"
+  | "ListValues.cs"
   | "NumberValues.cs"
+  | "OneAtATime.cs"
   | "OptionalValues.cs"
   | "QueryValues.cs"
   | "RequestBody.cs";
@@ -38,8 +42,11 @@ export function writeSetup(
   const needs = (uses: (steps: readonly Step[]) => boolean) => bodies.some(uses);
   const hasNumbers =
     requestBody !== undefined ||
-    [usesConversions, usesStoredLists, writesNumbers].some((uses) => needs(uses));
+    [usesConversions, usesStoredData, writesNumbers].some((uses) => needs(uses));
+  const hasChanges = changesData(steps);
   const names: SupportFile[] = [
+    ...(needs(usesPlaces) ? ["ListValues.cs" as const] : []),
+    ...(hasChanges ? ["OneAtATime.cs" as const] : []),
     ...(hasPathValues ? ["KeepBlankText.cs" as const] : []),
     ...(needs(usesQuery) ? ["QueryValues.cs" as const] : []),
     // JsonValues.cs calls the methods of OptionalValues.cs.
@@ -54,6 +61,7 @@ export function writeSetup(
       hasNumbers,
       hasTwinFields: findLists(steps).some(hasTwins),
       hasBody: requestBody !== undefined,
+      hasChanges,
     }),
     ...names.map((name) => writeSupport(project, name, requestBody)),
   ];
@@ -66,6 +74,8 @@ interface ProgramNeeds {
   /** Whether the items of a list have fields such as `name` and `Name`. */
   hasTwinFields: boolean;
   hasBody: boolean;
+  /** Whether a route changes a list. */
+  hasChanges: boolean;
 }
 
 function hasTwins({ fields }: ListModel): boolean {
@@ -74,7 +84,7 @@ function hasTwins({ fields }: ListModel): boolean {
 
 function writeProgram(
   project: string,
-  { hasPathValues, hasNumbers, hasTwinFields, hasBody }: ProgramNeeds,
+  { hasPathValues, hasNumbers, hasTwinFields, hasBody, hasChanges }: ProgramNeeds,
 ): GeneratedFile {
   const content = fillTemplate(readTemplate("Program.cs"), {
     usings: hasPathValues || hasNumbers ? `using ${project}.Support;\n` : "",
@@ -82,7 +92,7 @@ function writeProgram(
       ? "        options.ModelMetadataDetailsProviders.Add(new KeepBlankText());\n"
       : "",
     jsonOptions: `${hasNumbers ? NUMBER_OPTIONS : ""}${hasTwinFields ? TWIN_OPTIONS : ""}${hasBody ? BODY_OPTIONS : ""}`,
-    middleware: hasBody ? BODY_MIDDLEWARE : "",
+    middleware: `${hasBody ? BODY_MIDDLEWARE : ""}${hasChanges ? CHANGE_MIDDLEWARE : ""}`,
   });
   return { path: "Program.cs", content };
 }
@@ -100,6 +110,11 @@ const BODY_OPTIONS = `        // A response can hold a whole body inside its own
 
 const BODY_MIDDLEWARE = `// Read JSON bodies, and answer 400 when the JSON is broken, before any route does.
 app.UseJsonBody();
+
+`;
+
+const CHANGE_MIDDLEWARE = `// Answer one request at a time, as Node.js does, because requests change the data.
+app.UseOneAtATime();
 
 `;
 

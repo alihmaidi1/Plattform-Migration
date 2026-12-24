@@ -147,6 +147,8 @@ same bug comes back. Before you write a check, look for the function that alread
 | Which value of the request, parameter or result does this code read? | `readOperand` in `analysis/handlers/` |
 | Which function does this name stand for? | `findFunction` in `analysis/handlers/` |
 | Which list does this name stand for? | `findListDeclaration` in `analysis/lists/` |
+| Does this statement change a list or a counter? | `readChange` in `analysis/handlers/` |
+| Does this value or step change data, or depend on it? | `changesData` and `readsData` in `models/` |
 | Which declaration at the top level does a name lead to, through imports? | `findTopLevelSymbol` in `analysis/syntax/` |
 | What can this value be when the project runs? | `findKinds` in `models/` |
 | May this source file be read? | `canReadFile` in `analysis/project/` |

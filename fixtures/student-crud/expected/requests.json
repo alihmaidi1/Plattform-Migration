@@ -142,5 +142,167 @@
       "total": 3,
       "active": 2
     }
+  },
+  {
+    "method": "POST",
+    "path": "/students",
+    "sent": "{\"name\":\"Nour\",\"age\":19,\"email\":\"nour@example.com\"}",
+    "status": 201,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "id": 4,
+      "name": "Nour",
+      "age": 19,
+      "active": true,
+      "email": "nour@example.com"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/students",
+    "sent": "{\"name\":\"Adam\",\"age\":22}",
+    "status": 201,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "id": 5,
+      "name": "Adam",
+      "age": 22,
+      "active": true
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/students",
+    "sent": "{\"name\":\"Adam\",\"age\":\"22\"}",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "message": "A name and an age are required."
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/students/4",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "id": 4,
+      "name": "Nour",
+      "age": 19,
+      "active": true,
+      "email": "nour@example.com"
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/students/2",
+    "sent": "{\"name\":\"Omar\",\"age\":18}",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "id": 2,
+      "name": "Omar",
+      "age": 18,
+      "active": true
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/students/2",
+    "sent": "{\"name\":\"Omar\"}",
+    "status": 400,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "message": "A name and an age are required."
+    }
+  },
+  {
+    "method": "PUT",
+    "path": "/students/9",
+    "sent": "{\"name\":\"Omar\",\"age\":18}",
+    "status": 404,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "message": "Student not found."
+    }
+  },
+  {
+    "method": "DELETE",
+    "path": "/students/1",
+    "status": 204,
+    "contentType": null,
+    "body": ""
+  },
+  {
+    "method": "DELETE",
+    "path": "/students/1",
+    "status": 404,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "message": "Student not found."
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/students",
+    "sent": "{\"name\":\"Huda\",\"age\":30}",
+    "status": 201,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "id": 6,
+      "name": "Huda",
+      "age": 30,
+      "active": true
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/students",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": [
+      {
+        "id": 2,
+        "name": "Omar",
+        "age": 18,
+        "active": true
+      },
+      {
+        "id": 3,
+        "name": "Lina",
+        "age": 25,
+        "active": false,
+        "email": "lina@example.com"
+      },
+      {
+        "id": 4,
+        "name": "Nour",
+        "age": 19,
+        "active": true,
+        "email": "nour@example.com"
+      },
+      {
+        "id": 5,
+        "name": "Adam",
+        "age": 22,
+        "active": true
+      },
+      {
+        "id": 6,
+        "name": "Huda",
+        "age": 30,
+        "active": true
+      }
+    ]
+  },
+  {
+    "method": "GET",
+    "path": "/statistics",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": {
+      "total": 5,
+      "active": 4
+    }
   }
 ]

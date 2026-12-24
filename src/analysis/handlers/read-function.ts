@@ -22,26 +22,13 @@ import {
   success,
 } from "../problems/index.js";
 import { canReadFile, locate, type SourceProject } from "../project/index.js";
+import { createProjectScope } from "./create-project-scope.js";
 import type { FoundFunction, FunctionNode } from "./find-function.js";
+import type { FunctionReader } from "./function-reader.js";
 import type { FunctionScope } from "./function-scope.js";
 import { isPlainParameter } from "./is-plain-parameter.js";
 import { readBody } from "./read-body.js";
-import { addGivenValues, findGiven, type GivenValues } from "./given-values.js";
-import { type KnownLists, readKnownList } from "./read-known-list.js";
-import { readCondition } from "./read-condition.js";
-
-/** What reading a function needs besides the function itself. */
-export interface FunctionReader {
-  project: SourceProject;
-  /** Filled while calls are read, also those of routes that are not converted. */
-  given: GivenValues;
-  /** Filled while lists are read, so that each one is read once. */
-  lists: KnownLists;
-  /** True when the project reads JSON bodies. */
-  hasBody: boolean;
-  /** Filled while functions are read, so that each one is read once. */
-  known: Map<FunctionNode, Result<FunctionModel>>;
-}
+import { addGivenValues, findGiven } from "./given-values.js";
 
 /** Reads a function that computes a value. `callers` are the functions that are being read. */
 export function readCalledFunction(
@@ -74,13 +61,9 @@ function readNewFunction(
     owner: node,
     request: undefined,
     response: undefined,
-    hasBody: reader.hasBody,
     pathParameters: [],
     parameters: findParameterSymbols(node, parameters, project.checker),
-    kept: new Map(),
-    project,
-    readList: (list) => readKnownList(list, reader),
-    readCondition,
+    ...createProjectScope(reader),
     readFunction: (called, values) =>
       readCalledFunction(called, values, reader, [...callers, node]),
   });

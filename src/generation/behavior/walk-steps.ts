@@ -40,9 +40,22 @@ export function findSearchItems(steps: readonly Step[]): NamedValue[] {
   return findValues(steps).flatMap((value) => (value.kind === "search" ? [value.item] : []));
 }
 
-/** True when the steps read a list by its own name. */
-export function usesStoredLists(steps: readonly Step[]): boolean {
-  return findValues(steps).some((value) => value.kind === "stored");
+/** True when the steps use a list or a counter by its own name. */
+export function usesStoredData(steps: readonly Step[]): boolean {
+  return findValues(steps).some(({ kind }) => ["stored", "counter", "next"].includes(kind));
+}
+
+/** True when the C# code of the steps needs the methods of `Support/ListValues.cs`. */
+export function usesPlaces(steps: readonly Step[]): boolean {
+  return (
+    findValues(steps).some(({ kind }) => kind === "at" || kind === "take") ||
+    findAllSteps(steps).some(({ kind }) => kind === "put")
+  );
+}
+
+/** The lists for which the steps make new items. */
+export function findFilledLists(steps: readonly Step[]): ListModel[] {
+  return findValues(steps).flatMap((value) => (value.kind === "new-item" ? [value.list] : []));
 }
 
 /** True when the C# code of the steps needs the methods of `Support/NumberValues.cs`. */
@@ -68,11 +81,33 @@ export function usesJson(steps: readonly Step[]): boolean {
   return findValues(steps).some(mayBeJson);
 }
 
+/** True when a null goes into a field that tells null from a missing value. */
+function writesJsonNull(steps: readonly Step[]): boolean {
+  const items = findValues(steps).filter((value) => value.kind === "new-item");
+  const isInItem = items.some(({ list, fields }) =>
+    list.fields.some(({ name, can }) => can.includes("json") && isNull(fields[name])),
+  );
+  const isSet = findAllSteps(steps).some(
+    (step) => step.kind === "set" && step.can.includes("json") && isNull(step.value),
+  );
+  return isInItem || isSet;
+}
+
+function isNull(value: Value | undefined): boolean {
+  return value?.kind === "literal" && value.value === null;
+}
+
 /** True when the C# code of the steps calls methods of the folder `Support/`. */
 export function usesSupport(steps: readonly Step[]): boolean {
-  return [usesQuery, usesJson, usesOptionalValues, usesConversions, writesNumbers].some((uses) =>
-    uses(steps),
-  );
+  return [
+    usesQuery,
+    usesJson,
+    usesOptionalValues,
+    usesConversions,
+    usesPlaces,
+    writesJsonNull,
+    writesNumbers,
+  ].some((uses) => uses(steps));
 }
 
 /** True when the C# code of the steps needs the methods of `Support/OptionalValues.cs`. */
@@ -131,6 +166,7 @@ function measureValue(value: Value, known: KnownDepths): number {
   const kinds = findKinds(value);
   if (kinds.includes("texts")) return 1;
   // The nested fields of a property are measured with its whole item, which is deep enough.
+  if (value.kind === "new-item") return 1 + measureDeepest(Object.values(value.fields), known);
   const list = findList(value.kind === "property" ? value.of : value);
   return (list ? measureItem(list) : 0) + (kinds.includes("items") ? 1 : 0);
 }
@@ -140,13 +176,17 @@ function measureItem({ items }: ListModel): number {
 }
 
 function findKeepSteps(steps: readonly Step[]): Extract<Step, { kind: "keep" }>[] {
-  return steps.flatMap((step) => {
-    if (step.kind === "decide") return findKeepSteps([...step.then, ...step.otherwise]);
-    return step.kind === "keep" ? [step] : [];
-  });
+  return findAllSteps(steps).filter((step) => step.kind === "keep");
 }
 
-/** What the steps send or give back. */
+/** The steps with those inside every `decide`. */
+export function findAllSteps(steps: readonly Step[]): Step[] {
+  return steps.flatMap((step) =>
+    step.kind === "decide" ? [step, ...findAllSteps([...step.then, ...step.otherwise])] : [step],
+  );
+}
+
+/** What the steps send, give back or store in a list. */
 function findResults(steps: readonly Step[]): Value[] {
   return steps.flatMap((step) => {
     switch (step.kind) {
@@ -154,7 +194,14 @@ function findResults(steps: readonly Step[]): Value[] {
         return [step.body];
       case "return":
         return [step.value];
+      case "add":
+      case "put":
+        return [step.item];
+      case "set":
+        return [step.value];
       case "keep":
+      case "replace":
+      case "run":
         return [];
       case "decide":
         return findResults([...step.then, ...step.otherwise]);
@@ -168,7 +215,7 @@ function findOwnTexts(value: Value): string[] {
   if (value.kind === "stored") {
     return value.list.items.flatMap((item) => findOwnTexts({ kind: "literal", value: item }));
   }
-  if (value.kind === "record") return Object.keys(value.fields);
+  if ("fields" in value) return Object.keys(value.fields);
   if (value.kind !== "literal") return [];
   const expanded = expandLiteral(value);
   if (expanded.kind === "scalar") {

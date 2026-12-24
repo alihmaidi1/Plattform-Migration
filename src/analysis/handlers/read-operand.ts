@@ -23,6 +23,7 @@ import { findConstant, findConstantValue } from "./find-constant.js";
 import { findFunction } from "./find-function.js";
 import { findAccessedName, findInput, findTakenInput } from "./find-input.js";
 import type { FunctionScope } from "./function-scope.js";
+import { readItemAt, readNextNumber, readStored } from "./read-list-value.js";
 import { readSearch } from "./read-search.js";
 
 /**
@@ -38,17 +39,13 @@ export function readOperand(
   if (constant) return readConstant(constant, scope);
   const conversion = findConversion(node, scope.project.checker);
   if (conversion) return readConversion(conversion, scope);
+  const next = readNextNumber(node, scope);
+  if (next) return next;
   if (ts.isCallExpression(node)) return readCall(node, scope) ?? readMethod(node, scope);
   const operand = findParameter(node, scope) ?? findInput(node, scope);
-  if (!operand) return readStored(node, scope) ?? readField(node, scope);
+  if (!operand) return readStored(node, scope) ?? readField(node, scope) ?? readItemAt(node, scope);
   const isUnreadBody = operand.kind === "input" && operand.from === "body" && !scope.hasBody;
   return isUnreadBody ? failure(reportBodyWithoutParser(node)) : success(operand);
-}
-
-/** Reads the name of a list, such as `students`. */
-function readStored(node: ts.Expression, scope: FunctionScope): Result<Operand> | undefined {
-  const list = scope.readList(node);
-  return list?.ok ? success({ kind: "stored", list: list.value }) : list;
 }
 
 /** Reads a method of a list, such as `students.find(...)`. */

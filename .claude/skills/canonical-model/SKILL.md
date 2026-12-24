@@ -34,9 +34,10 @@ becomes the path `/students/{id}` and these steps:
 
 - Every way through the steps of a route ends with one `respond`, and nothing follows it. The
   analysis checks this. The generation relies on it.
-- A value or condition has no side effect. So a `const` is no step: whoever reads its name gets
-  the value behind it. The exceptions are the result of a function or a search, a field, a count, a number from a text, and every value that can
-  fail (`mayFail`), such as one with `req.body.name` inside.
+- Only four things change data: the steps `add`, `set`, `put` and `replace`, and the values `next` and `take`. Ask `changesData`.
+  Every other value has no side effect. So a `const` is no step: whoever reads its name gets
+  the value behind it. The exceptions are the result of a function or a search, a field, a count, a number from a text, every value that can
+  fail (`mayFail`), such as one with `req.body.name` inside, and every value that a later change of a list could alter (`readsData`).
 - A static list or object is one `literal`. `list` and `record` stand only for those with a value
   of the request inside. `expandLiteral` in the generation opens a literal, so both are written by
   the same code.
@@ -49,8 +50,12 @@ becomes the path `/students/{id}` and these steps:
 - The kind `json` is any value of a request body, also a missing one or `null`. Only on such a value can the
   source read a `field`, which fails or is missing when there is no value to look in.
 - A `ListModel` is a list of records that the project holds, and `stored` is a use of it. `item` and `items` are the kinds
-  of what a `search` finds. Ask `findList` which list an item comes from: its `fields` say what a `property` can be.
-- A check narrows what comes after it: behind `if (!student) return ...`, `student` cannot be missing. `narrowScope`
+  of what a `search` finds. Ask `findList` which list an item comes from: its `fields` say what a `property` can be. They cover the items
+  at the start and all that the routes write.
+- A `CounterModel` is a number that the project counts up, for new IDs. `counter` reads it, and `next` counts.
+- A `new-item` stands only where it goes into a list: in `add`, `put` or a `keep`.
+- A check narrows what comes after it: behind `if (!student) return ...`, `student` cannot be missing, and behind
+  `if (typeof name !== "string") return ...`, `name` is a text. `declared` then holds what it was before, because C# needs a cast. `narrowScope`
   in the analysis does this, so the model holds a `named` value with fewer kinds there.
 - `RequestBody` belongs to the project, not to a route: it answers a request with broken JSON on every path.
 - A path parameter stands in braces, as in OpenAPI. Ask `src/models/route-path.ts` how two paths
@@ -66,7 +71,7 @@ empty text and a list. Both sides depend on it.
 | `if (req.query.q)` | `filled` | "Truthy" is an idea of JavaScript |
 | `=== undefined` | `missing` | C# has no `undefined` |
 | `=== null` | `null` | C# writes both as `null`, so a value that can be missing and `null` is refused. For `json` the two are kept apart |
-| `isNaN(x)` | `no-number` | NaN is a value of a floating point type, and other languages may have none |
+| `isNaN(x)` | `no-number` | NaN is a value of a floating point type, and other languages may have none. `mayBeNaN` tells where it can come from |
 | `typeof x === "string"` | `typed` as `text` | It tells one value from a repeated one, and a text from a number |
 
 The test for a new name: could another source framework fill it, and another target read it?
@@ -78,7 +83,7 @@ The test for a new name: could another source framework fill it, and another tar
 2. See whether the existing kinds can say it. `!==` is `not` around `equals`, not a new kind.
 3. Add it to the union. `npm run typecheck` and `npm run lint` then show each `switch` that has to
    handle it. `find-values.ts` must also open the values inside it.
-4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts` or `list-values.ts`.
+4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts` `body-values.ts`, `list-values.ts` or `change-values.ts`.
 5. If one side cannot do it exactly, report the route. Never store a guess in the model.
 
 ## Not yet

@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { mayBeMissing, type Step } from "../../models/index.js";
 import { failure, reportMissingBody, type Result, success } from "../problems/index.js";
+import { findPlainLiteral, unwrap } from "../syntax/index.js";
 import type { FunctionScope } from "./function-scope.js";
 import { reportCode } from "./report-code.js";
 import { readStatus } from "./read-status.js";
@@ -14,6 +15,7 @@ interface ResponseCall {
 
 /** Reads `res.json(body)` or `res.status(status).json(body)`. */
 export function readResponse(expression: ts.Expression, scope: FunctionScope): Result<Step> {
+  if (isEmptyResponse(expression, scope)) return success(NO_CONTENT);
   const call = findResponseCall(expression, scope);
   if (!call) return failure(reportCode(expression, scope));
 
@@ -30,17 +32,40 @@ export function readResponse(expression: ts.Expression, scope: FunctionScope): R
 
 function findResponseCall(
   expression: ts.Expression,
-  { response, project }: FunctionScope,
+  scope: FunctionScope,
 ): ResponseCall | undefined {
   const json = findMethodCall(expression, "json");
-  if (!json || !response) return;
-  const isResponse = (node: ts.Expression) =>
-    ts.isIdentifier(node) && project.checker.getSymbolAtLocation(node) === response;
-  if (isResponse(json.target)) return { status: undefined, body: json.argument };
+  if (!json) return;
+  if (isResponse(json.target, scope)) return { status: undefined, body: json.argument };
   const status = findMethodCall(json.target, "status");
-  return status && isResponse(status.target)
+  return status && isResponse(status.target, scope)
     ? { status: status.argument, body: json.argument }
     : undefined;
+}
+
+const NO_CONTENT: Step = { kind: "respond", status: 204, body: { kind: "nothing" } };
+
+/** Reads `res.status(204).send()`, `res.status(204).end()` and `res.sendStatus(204)`. */
+function isEmptyResponse(expression: ts.Expression, scope: FunctionScope): boolean {
+  const node = unwrap(expression);
+  const whole = findMethodCall(node, "sendStatus");
+  if (whole) return isResponse(whole.target, scope) && is204(whole.argument);
+  if (!ts.isCallExpression(node) || node.arguments.length > 0) return false;
+  const { expression: callee } = node;
+  if (!ts.isPropertyAccessExpression(callee) || !["send", "end"].includes(callee.name.text)) {
+    return false;
+  }
+  const status = findMethodCall(callee.expression, "status");
+  return status !== undefined && isResponse(status.target, scope) && is204(status.argument);
+}
+
+function is204(status: ts.Expression): boolean {
+  return findPlainLiteral(unwrap(status)) === 204;
+}
+
+function isResponse(node: ts.Expression, { response, project }: FunctionScope): boolean {
+  if (!response || !ts.isIdentifier(node)) return false;
+  return project.checker.getSymbolAtLocation(node) === response;
 }
 
 /** Splits a call with one argument, such as `res.json(body)`, into its parts. */

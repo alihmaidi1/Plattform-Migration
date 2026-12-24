@@ -36,6 +36,8 @@ export function writeValue(value: Value, place: Place, names: Names): string {
       return writeCondition(expanded.condition, names);
     case "nothing":
       return "null";
+    case "new-item":
+      throw new Error("A new item was found outside a list");
   }
 }
 

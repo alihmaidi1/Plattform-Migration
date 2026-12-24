@@ -450,3 +450,26 @@
   `List<Student>`. A field that is `null` in one item and missing in another is reported, because C# has one empty
   value. The slice that changes lists has to say which values a changed field may take, and
   how requests at the same time stay in order.
+
+## D-031: Changing a list keeps the order and the types of the source
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Routes of a CRUD API add, change and remove items of a list in memory (D-030). Node.js runs one piece of
+  code at a time, and ASP.NET Core runs requests side by side. JavaScript lets a field hold anything.
+- Decision:
+  - The type of a field covers the items at the start and everything that a converted or reported route writes into
+    it. A value of the body makes it an `object`, unless a check such as `typeof name === "string"` came before.
+  - `let nextId = 4` becomes `public static double NextId = 4` in the class for its file. New IDs are made as in the
+    source.
+  - A project whose routes change data answers one request at a time, through `Support/OneAtATime.cs`. The body is
+    read before that, so a slow sender does not hold up the others.
+  - What a constant reads from a list is worked out at its place, before a later step changes the list.
+  - A new item needs its fields written one by one. `{ id, ...req.body }` is reported, because the body may bring any
+    field, and a class has only those that it names.
+  - `splice`, `students[index]` and `students[index] = student` call `Support/ListValues.cs`, because `RemoveAt` fails for
+    a place that is not there, and `splice(-1, 1)` removes the last item.
+- Reason: Locks around each list were rejected, because a route may read, decide and then change. A
+  `ConcurrentDictionary` was rejected, because it keeps no order. Types from the TypeScript code were rejected in D-030.
+- Consequence: Answers of such a project are written one after another, too, which costs speed under load. A database
+  (V0.6) removes the need for it.

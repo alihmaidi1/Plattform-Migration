@@ -1,5 +1,5 @@
 import type { JsonValue, ValueKind } from "./data-types.js";
-import type { ListModel } from "./list.js";
+import type { CounterModel, ListModel } from "./list.js";
 import type { SourceLocation } from "./source-location.js";
 
 /**
@@ -18,6 +18,13 @@ export interface NamedValue {
   kind: "named";
   name: string;
   can: readonly ValueKind[];
+  /**
+   * What it can be without the check that came before, when that check says more than `can` did. A
+   * target with types has to change the type where the value is used.
+   */
+  declared?: readonly ValueKind[];
+  /** Whether it can hold a number that is NaN. */
+  mayBeNaN?: true;
   /** The list whose items the value can be. */
   list?: ListModel | undefined;
 }
@@ -80,12 +87,70 @@ export interface Conversion {
   reads: "whole" | "start";
 }
 
+/** The item at a place, or missing when there is none. */
+export interface ItemAt {
+  kind: "at";
+  in: Operand;
+  index: Operand;
+}
+
+/**
+ * Takes one item out of a list, and gives it, or missing when there was none. A negative place counts
+ * from the end, so -1 takes the last item.
+ */
+export interface Take {
+  kind: "take";
+  in: Operand;
+  index: Operand;
+}
+
+/** The number that a counter holds. */
+export interface CounterValue {
+  kind: "counter";
+  counter: CounterModel;
+}
+
+/** Counts one up, and gives the number before or after that. */
+export interface NextNumber {
+  kind: "next";
+  counter: CounterModel;
+  gives: "before" | "after";
+}
+
+/** A number with a fixed one added, such as a new ID behind the last one. */
+export interface Sum {
+  kind: "sum";
+  of: Operand;
+  add: number;
+}
+
 /** A value that is known only when the project runs. */
 export type Operand =
-  Input | NamedValue | FunctionCall | Field | Property | StoredList | Search | Count | Conversion;
+  | Input
+  | NamedValue
+  | FunctionCall
+  | Field
+  | Property
+  | StoredList
+  | Search
+  | Count
+  | Conversion
+  | ItemAt
+  | Take
+  | CounterValue
+  | NextNumber
+  | Sum;
+
+/** A new record for a list. A field whose value is missing is left out of the answer. */
+export interface NewItem {
+  kind: "new-item";
+  list: ListModel;
+  fields: Record<string, Value>;
+}
 
 export type Value =
   | Operand
+  | NewItem
   | { kind: "literal"; value: JsonValue }
   /** The parts joined into one text. */
   | { kind: "text"; parts: (string | Operand)[] }
@@ -121,6 +186,7 @@ export type Condition =
  * through those of a function with `return`.
  */
 export type Step =
+  /** The body is `nothing` for a response without one. */
   | { kind: "respond"; status: number; body: Value }
   | { kind: "return"; value: Value }
   /**
@@ -128,9 +194,19 @@ export type Step =
    * function: the second `error` is `error#2`.
    */
   | { kind: "keep"; name: string; value: Value }
-  | { kind: "decide"; condition: Condition; then: Step[]; otherwise: Step[] };
+  | { kind: "decide"; condition: Condition; then: Step[]; otherwise: Step[] }
+  /** Puts an item at the end of a list. */
+  | { kind: "add"; to: Operand; item: Operand | NewItem }
+  /** Gives a property of an item another value. Fails when there is no item. */
+  | { kind: "set"; of: Operand; name: string; value: Value; can: readonly ValueKind[] }
+  /** Puts an item at a place where the list has one. A place of -1 changes nothing. */
+  | { kind: "put"; in: Operand; index: Operand; item: Operand | NewItem }
+  /** Gives the name of a list to another list. Whoever holds the old one keeps it. */
+  | { kind: "replace"; list: ListModel; by: Operand }
+  /** Works out a value only for what it changes. */
+  | { kind: "run"; value: Operand };
 
-/** A function that computes a value and changes nothing. File and name together are unique. */
+/** A function that computes a value, and may change the lists of the project. File and name together are unique. */
 export interface FunctionModel {
   name: string;
   parameters: NamedValue[];

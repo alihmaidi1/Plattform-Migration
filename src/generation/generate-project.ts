@@ -1,7 +1,7 @@
 import type { Diagnostic, GeneratedFile, RequestBody, RouteModel } from "../models/index.js";
 import { groupRoutes, writeController } from "./controllers/index.js";
 import { collectFunctionClasses, findMethodNames, writeFunctionClass } from "./functions/index.js";
-import { collectDataClasses, findListNames, writeDataClass, writeModels } from "./lists/index.js";
+import { collectDataClasses, findDataNames, writeDataClass, writeModels } from "./lists/index.js";
 import { nameProject } from "./names/index.js";
 import { collectRepeatableRoutes } from "./problems/index.js";
 import { writeSetup } from "./setup/index.js";
@@ -29,7 +29,7 @@ export function generateProject(
     routes,
     dataClasses.map(({ name }) => name),
   );
-  const names = { methods: findMethodNames(classes), lists: findListNames(dataClasses) };
+  const names = { methods: findMethodNames(classes), ...findDataNames(dataClasses) };
   const files = [
     { path: `${project}.csproj`, content: readTemplate("Project.csproj") },
     ...writeSetup(project, routes, requestBody),

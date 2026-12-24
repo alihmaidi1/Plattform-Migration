@@ -1,11 +1,6 @@
 import type ts from "typescript";
 import type { RequestBody } from "../../models/index.js";
-import {
-  type FunctionReader,
-  type GivenValues,
-  type KnownLists,
-  measureGiven,
-} from "../handlers/index.js";
+import { type FunctionReader, type GivenValues, measureGiven } from "../handlers/index.js";
 import { type AppCall, isBodyParser, isExpress4 } from "../express/index.js";
 import {
   type Problem,
@@ -13,6 +8,7 @@ import {
   reportRouteBeforeBody,
   reportRouteOnUnsupportedVersion,
 } from "../problems/index.js";
+import { type ListWrites, measureWrites } from "../lists/index.js";
 import type { SourceProject } from "../project/index.js";
 import { findDirectStatement } from "./find-direct-statement.js";
 import { findDuplicateCalls } from "./find-duplicate-calls.js";
@@ -45,7 +41,7 @@ export function collectRoutes(app: ScannedApp, project: SourceProject): AppRoute
   const all = readRoutes(otherCalls, project, {
     hasBody: firstParser !== undefined,
     given: new Map(),
-    lists: new Map(),
+    writes: new Map(),
   });
   const found = firstParser ? rejectEarlierRoutes(all, firstParser) : all;
   const report = findProjectReport(app);
@@ -72,10 +68,15 @@ function describeBody({ manifest }: SourceProject): RequestBody {
 function readRoutes(
   appCalls: readonly AppCall[],
   project: SourceProject,
-  shared: { hasBody: boolean; given: GivenValues; lists: KnownLists },
+  shared: { hasBody: boolean; given: GivenValues; writes: ListWrites },
 ): CollectedRoutes {
-  const size = measureGiven(shared.given);
-  const reader: FunctionReader = { project, ...shared, known: new Map() };
+  const size = measureShared(shared);
+  const reader: FunctionReader = {
+    project,
+    ...shared,
+    known: new Map(),
+    lists: new Map(),
+  };
   const duplicateCalls = findDuplicateCalls(appCalls);
   const routes: FoundRoute[] = [];
   const problems: Problem[] = [];
@@ -85,10 +86,15 @@ function readRoutes(
     else problems.push(route.problem);
   }
   // A function is written once for all its callers, and a later one can give it other values. So
-  // the routes are read again until every parameter allows for everything that it gets.
-  return measureGiven(shared.given) === size
+  // the routes are read again until every parameter and every field of a list allows for everything
+  // that it gets.
+  return measureShared(shared) === size
     ? { routes, problems }
     : readRoutes(appCalls, project, shared);
+}
+
+function measureShared({ given, writes }: Pick<FunctionReader, "given" | "writes">): number {
+  return measureGiven(given) + measureWrites(writes);
 }
 
 /** The new project reads the body before every route, so all of them have to stand after it. */

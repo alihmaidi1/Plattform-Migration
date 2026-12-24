@@ -31,11 +31,31 @@ app.get("/statistics", (_req, res) => {
   res.json({ total: students.length, active: active.length });
 });
 
-// Not converted yet: these routes change the list, so each of them must be reported.
+// The next free ID.
+let nextId = students.length + 1;
+
 app.post("/students", (req, res) => {
-  const student = { id: students.length + 1, ...req.body };
+  const { name, age, email } = req.body;
+  if (typeof name !== "string" || typeof age !== "number") {
+    return res.status(400).json({ message: "A name and an age are required." });
+  }
+  const student = { id: nextId++, name, age, active: true, email };
   students.push(student);
   res.status(201).json(student);
+});
+
+app.put("/students/:id", (req, res) => {
+  const student = findStudent(Number(req.params.id));
+  if (!student) {
+    return res.status(404).json({ message: "Student not found." });
+  }
+  const { name, age } = req.body;
+  if (typeof name !== "string" || typeof age !== "number") {
+    return res.status(400).json({ message: "A name and an age are required." });
+  }
+  student.name = name;
+  student.age = age;
+  res.json(student);
 });
 
 app.delete("/students/:id", (req, res) => {
@@ -45,6 +65,16 @@ app.delete("/students/:id", (req, res) => {
   }
   students.splice(index, 1);
   res.status(204).send();
+});
+
+// Not converted yet: the body decides which fields change, so this route must be reported.
+app.patch("/students/:id", (req, res) => {
+  const student = findStudent(Number(req.params.id));
+  if (!student) {
+    return res.status(404).json({ message: "Student not found." });
+  }
+  Object.assign(student, req.body);
+  res.json(student);
 });
 
 app.listen(Number(process.env.PORT ?? 3000));

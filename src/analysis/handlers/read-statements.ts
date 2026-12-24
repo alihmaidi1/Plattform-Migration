@@ -4,6 +4,7 @@ import { failure, reportMixedEndings, type Result, success } from "../problems/i
 import type { FunctionScope } from "./function-scope.js";
 import { narrowScope } from "./narrow-scope.js";
 import { reportCode } from "./report-code.js";
+import { readChange } from "./read-change.js";
 import { readCondition } from "./read-condition.js";
 import { readConstants } from "./read-constants.js";
 import { readResponse } from "./read-response.js";
@@ -77,6 +78,10 @@ function readStatement(statement: ts.Statement, scope: FunctionScope): Result<Fl
   }
   const isReturn = ts.isReturnStatement(statement);
   if (isReturn && !scope.response) return readResult(statement.expression, scope);
+  const change = ts.isExpressionStatement(statement)
+    ? readChange(statement.expression, scope)
+    : undefined;
+  if (change) return change.ok ? success({ steps: [change.value], ending: "open" }) : change;
   if ((!isReturn && !ts.isExpressionStatement(statement)) || !statement.expression) {
     return failure(reportCode(statement, scope));
   }

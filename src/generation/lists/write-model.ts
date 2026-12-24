@@ -38,7 +38,7 @@ function writeProperty({ name, can }: ListField, property: string): string {
   const lines = [
     `[JsonPropertyName(${writeString(name)})]`,
     // JavaScript leaves a field without a value out of the JSON.
-    ...(can.includes("missing")
+    ...(can.includes("missing") || can.includes("json")
       ? ["[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]"]
       : []),
     `public ${type.endsWith("?") ? "" : "required "}${type} ${writePropertyName(property)} { get; set; }`,

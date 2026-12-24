@@ -15,6 +15,7 @@ import { analyzeProject } from "../../src/analysis/index.js";
 import { run } from "../cli/run.js";
 import { HTTP_METHODS } from "../../src/models/index.js";
 import { bodyFiles, bodyRequests } from "./body-values.js";
+import { changeFiles, changeRequests } from "./change-values.js";
 import { hardValuesApp } from "./hard-values.js";
 import { functionFiles, functionRequests } from "./project-functions.js";
 import { listFiles, listRequests } from "./list-values.js";
@@ -100,17 +101,13 @@ async function compare(app: string, dll: string, requests: readonly Request[]) {
 
 it.each([
   ["hello-api", "HelloApi", 4],
-  ["student-crud", "StudentCrud", 10],
+  ["student-crud", "StudentCrud", 22],
 ])("answers like %s", async (name, target, count) => {
   const expected = JSON.parse(
     readFileSync(join("fixtures", name, "expected/requests.json"), "utf8"),
   ) as (Observed & Request)[];
   const dll = await buildTarget(join("fixtures", name), target);
-  const answers = await compare(
-    copyWithPackages(name),
-    dll,
-    expected.map(({ method, path }) => ({ method, path })),
-  );
+  const answers = await compare(copyWithPackages(name), dll, expected);
   expect(answers).toHaveLength(count);
   for (const [index, { source, target }] of answers.entries()) {
     expect(expected[index]).toMatchObject(source);
@@ -148,6 +145,7 @@ it.each([
 it.each([
   ["reads JSON bodies", bodyFiles, bodyRequests],
   ["keeps lists in memory", listFiles, listRequests],
+  ["changes its lists", changeFiles, changeRequests],
 ])("answers like an app that %s", async (_name, files, requests) => {
   const project = writeProject("body-values", files);
   expect(analyzeProject(project).diagnostics).toEqual([]);

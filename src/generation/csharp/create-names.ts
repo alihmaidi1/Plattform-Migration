@@ -2,21 +2,20 @@ import { identifyDeclaration } from "../../models/index.js";
 import type { Variable } from "../names/index.js";
 import { writePropertyName } from "./property-names.js";
 import { writeCondition } from "./write-condition.js";
-import type { ListNames, Names } from "./write-operand.js";
+import type { DataNames, Names } from "./write-operand.js";
 
 /** The C# method for each function, such as `StudentFunctions.IsKnown`, by `identifyDeclaration`. */
 export type MethodNames = ReadonlyMap<string, string>;
 
-/** The names that the whole project shares. Lists are found by `identifyDeclaration`, too. */
-export interface ProjectNames {
+/** The names that the whole project shares. */
+export interface ProjectNames extends DataNames {
   methods: MethodNames;
-  lists: ReadonlyMap<string, ListNames>;
 }
 
 /** Looks up the names for one method. A name that is not there is a fault of the engine. */
 export function createNames(
   variables: readonly Variable[],
-  { methods, lists }: ProjectNames,
+  { methods, lists, counters }: ProjectNames,
 ): Names {
   const names: Names = {
     findVariable: (wanted) => {
@@ -33,6 +32,11 @@ export function createNames(
       const found = lists.get(identifyDeclaration(list));
       if (!found) throw new Error(`There is no C# list for ${list.name}`);
       return found;
+    },
+    findCounter: (counter) => {
+      const place = counters.get(identifyDeclaration(counter));
+      if (place === undefined) throw new Error(`There is no C# counter for ${counter.name}`);
+      return place;
     },
     writeCondition: (condition) => writeCondition(condition, names),
   };

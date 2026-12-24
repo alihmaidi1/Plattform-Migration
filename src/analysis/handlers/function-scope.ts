@@ -5,9 +5,12 @@ import type {
   FunctionModel,
   ListModel,
   NamedValue,
+  Operand,
 } from "../../models/index.js";
+import type { addWrite } from "../lists/index.js";
 import type { Result } from "../problems/index.js";
 import type { SourceProject } from "../project/index.js";
+import type { ListUse } from "./read-known-list.js";
 import type { FoundFunction, FunctionNode } from "./find-function.js";
 
 /** What the names inside one function stand for. */
@@ -26,7 +29,14 @@ export interface FunctionScope {
   kept: Map<ts.Node, NamedValue>;
   project: SourceProject;
   /** Reads the list that a name stands for. Nothing for any other name. */
-  readList: (name: ts.Expression) => Result<ListModel> | undefined;
+  readList: (name: ts.Expression, use: ListUse) => Result<ListModel> | undefined;
+  readOperand: (node: ts.Expression, scope: FunctionScope) => Result<Operand> | undefined;
+  /** Remembers what this code writes into a list, which decides the types of its fields. */
+  addWrite: (
+    list: ListModel,
+    write: Omit<Parameters<typeof addWrite>[2], "place">,
+    at: ts.Node,
+  ) => void;
   /** Reads the condition of a search, whose code uses operands as well. */
   readCondition: (expression: ts.Expression, scope: FunctionScope) => Result<Condition>;
   /** Reads a function that this one calls with these values. */

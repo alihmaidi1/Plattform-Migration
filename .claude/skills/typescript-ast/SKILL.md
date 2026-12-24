@@ -96,6 +96,11 @@ Both parts are needed before a list counts:
 - `findUseOutsideRoutes` follows every use of the list up to the code that runs it. Only the function of a
   route may use it, directly or through functions with a name.
 
+Routes also decide what the fields of a list are. `addWrite` remembers what each piece of code writes, and
+`readRoutes` reads all routes again until nothing new comes in. So never keep a `ListModel` from one round to the next.
+`readChange` in `src/analysis/handlers/` reads the statements that change data. A name can get another value only where
+`isChangeable` says so: an imported name or a `const` fails in JavaScript.
+
 The project is parsed without the types of JavaScript itself, so a name such as `Number` has no
 declaration. `isGlobal` tells it from a function of the project with that name.
 

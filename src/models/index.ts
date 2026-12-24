@@ -7,6 +7,7 @@ export type {
   FunctionModel,
   Input,
   NamedValue,
+  NewItem,
   Operand,
   Property,
   Scalar,
@@ -19,15 +20,18 @@ export type { JsonValue, ValueKind } from "./data-types.js";
 export type { Diagnostic, DiagnosticCode } from "./diagnostic.js";
 export {
   findCalls,
+  findCounters,
   findFunctions,
   findLists,
   findValues,
   identifyDeclaration,
   mayFail,
 } from "./find-values.js";
-export type { ListField, ListModel } from "./list.js";
+export { changesData, readsData } from "./find-changes.js";
+export type { CounterModel, ListField, ListModel } from "./list.js";
 export type { GeneratedFile } from "./generated-file.js";
 export { HTTP_METHODS, type HttpMethod } from "./http-method.js";
+export { mayBeNaN } from "./may-be-nan.js";
 export type { RequestBody } from "./request-body.js";
 export type { RouteModel } from "./route.js";
 export {

@@ -1,5 +1,6 @@
 import ts from "typescript";
 import {
+  changesData,
   type Condition,
   findKinds,
   mayBeMissing,
@@ -8,6 +9,7 @@ import {
 } from "../../models/index.js";
 import {
   failure,
+  reportChangeInObject,
   reportResponseBody,
   reportUnclearField,
   type Result,
@@ -86,7 +88,12 @@ function readObject(node: ts.ObjectLiteralExpression, scope: FunctionScope): Res
     }
     fields.push([field.name, value.value]);
   }
-  return success(joinFields(fields));
+  const record = joinFields(fields);
+  // A target adds the fields that can be missing last, so the change would come at another time.
+  const isLater = fields.some(([, value]) => mayBeMissing(value));
+  return isLater && changesData([{ kind: "return", value: record }])
+    ? failure(reportChangeInObject(node))
+    : success(record);
 }
 
 /** The parts of `name: value`, `"name": value` and `name`. */

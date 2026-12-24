@@ -1,5 +1,6 @@
 import ts from "typescript";
 import {
+  changesData,
   type Operand,
   isOnly,
   type NamedValue,
@@ -36,6 +37,12 @@ export function readSearch(
   const item: NamedValue = { kind: "named", name, can: ["item"], list: findList(target) };
   const parameters = new Map([...scope.parameters, [symbol, item] as const]);
   const condition = scope.readCondition(asked.condition, { ...scope, parameters });
+  if (
+    condition.ok &&
+    changesData([{ kind: "decide", condition: condition.value, then: [], otherwise: [] }])
+  ) {
+    return failure(reportSearch(node));
+  }
   return condition.ok
     ? success({ kind: "search", wanted, in: target, item, condition: condition.value })
     : condition;

@@ -56,6 +56,7 @@ export function findTextParts(value: Value): readonly TextPart[] | undefined {
     case "record":
     case "truth":
     case "nothing":
+    case "new-item":
       return;
   }
 }

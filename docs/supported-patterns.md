@@ -13,6 +13,8 @@ Everything that is not converted is reported with its file and line.
 | A handler in a function of its own, in any TypeScript file of the project | V0.2 | Converted | `tests/e2e/project-functions.ts` |
 | A call of a [function that computes a value](#functions) | V0.2 | Converted | `tests/e2e/project-functions.ts` |
 | [Lists of records in memory](#lists-in-memory): sending, searching and counting them | V0.2 | Converted | `student-crud`, `tests/e2e/list-values.ts` |
+| [Changing these lists](#changing-lists), and a number for new IDs | V0.2 | Converted | `student-crud`, `tests/e2e/change-values.ts` |
+| `res.status(204).send()`, `res.status(204).end()` and `res.sendStatus(204)` | V0.2 | Converted | `student-crud` |
 | `Number(text)`, `+text`, `parseInt(text, 10)` and `isNaN(number)` | V0.2 | Converted | `tests/e2e/list-values.ts` |
 | All of these with `app.post`, `app.put`, `app.patch` and `app.delete` | V0.2 | Converted | `hello-api` for POST, `tests/e2e/hard-values.ts` for all |
 
@@ -50,14 +52,32 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
   found through imports like a function.
 - `students.find(...)`, `filter`, `findIndex` and `some` take an arrow function with one plain parameter and one
   condition, such as `(student) => student.id === id`. `students.length` works for a list and for the result of `filter`.
-- `student.name` and `student?.name` read a field that at least one item has at the start.
+- `student.name` and `student?.name` read a field that at least one item has at the start, or gets from a route.
 - An item that was found can be the whole response after a check such as `if (!student) return ...`.
 - `===` compares a number with a number. `student.id === req.params.id` compares a number with a text, which is
   never equal, so it is reported
   where both types are certain.
 - A list is reported when code outside of the routes uses it, such as `seed(students)` or a timer, because
   that code may change it.
-- A route that changes a list is reported and left out. The other routes then always answer with the items of the start.
+- A route that changes a list in another way than below is reported and left out. The other routes then never see
+  its change.
+
+### Changing lists
+
+- `students.push(student)` adds an object whose fields are written one by one, directly or through a `const`, or an
+  item of the same list. Its fields hold literals, values of the request, texts, answers, `nextId++` and
+  `students.length + 1`.
+- `students.splice(index, 1)` removes one item, and `const [removed] = ...` or `...splice(index, 1)[0]` gives it.
+- `student.name = value` changes a field, also one that no item had before.
+- `students[index] = student` replaces an item when `index` is a `const` from `findIndex` on the same list.
+- `students = students.filter(...)` works in the file of the list, when it is a `let`.
+- `let nextId = 4` or `let nextId = students.length + 1` at the top level is a number that `nextId++`, `++nextId` and
+  `nextId += 1` count up. Code outside of the routes may not use it.
+- `students[students.length - 1]` gives an item by its place, when the place is worked out and no number in the code.
+- A function of the project may do all of this, and may stand alone as a statement, such as `removeStudent(id);`.
+- A list may be empty at the start when it has a type, such as `const students: Student[] = []`, and a route adds items.
+- A field gets the type of everything that the routes write into it. Without a check such as
+  `typeof name === "string"`, a value of the body can be anything, and the field becomes an `object`.
 
 ### Functions
 
@@ -85,19 +105,20 @@ that no release there names it.
 | Source pattern | Diagnostic code | Planned release |
 | --- | --- | --- |
 | Optional parameters, parameters that are only a part of a segment, such as `/:id.json`, a repeated name, pattern characters, regular expressions and computed paths | `unsupported-route-path` | Not planned |
-| A handler that does more than send a response, such as changing a list with `students.push(...)` | `unsupported-route-handler` | V0.2 |
+| A handler that does more than send a response and change a list, such as `Object.assign(student, req.body)` or `console.log(id)` | `unsupported-route-handler` | Not planned |
+| Other changes of a list: a new item with a spread such as `{ id, ...req.body }`, a clock or a random ID, `pop`, `sort`, several items at once, or `students.length = 0` | `unsupported-list`, `unsupported-response-body` or `unsupported-route-handler` | Not planned |
 | A handler that is a member of an object or class, or the result of a call, such as `students.get` of `const students = { get }` or `wrap(get)` | `unsupported-route-handler` | V0.5 for classes |
-| A list that is empty at the start, holds anything else than objects of literals, or has a field that is `null` in one item and missing in another | `unsupported-list` | Not planned, except for empty lists in V0.2 |
+| A list that is empty and gets no items from a route, holds anything else than objects of literals, or has a field that is `null` in one item and missing in another, also through a route | `unsupported-list` | Not planned |
 | A list that code outside of the routes uses | `unsupported-list` | Not planned |
 | Other uses of a list, such as `map`, `sort`, `students[0]`, or a search with two parameters, a parameter such as `({ id })` or a function by its name | `unsupported-list`, or the code of the part | Not planned |
 | A function that gets `req`, `res`, a number in the code or an object, such as `sendNotFound(res)` | `unsupported-function` | V0.2 for `req` and `res` |
 | A function that is `async`, calls itself, or has a default or another number of values than parameters | `unsupported-function` | V0.6 for `async` |
-| A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.2 for changes of lists, V0.4 for calculations |
+| A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.4 for calculations |
 | A function in a JavaScript file | `unsupported-function` | Not planned |
 | Several handlers | `unsupported-route-handler` | V0.2 for functions of the project |
 | Another value in a response, such as `Date.now()`, a spread such as `{ ...req.body }`, and a value of the query or the body as the whole response | `unsupported-response-body` | Not planned |
 | Other conditions, such as `==`, `<`, `Array.isArray(value)` and `typeof value === "object"`, and defaults through `\|\|` or `??` | `unsupported-route-handler` or `unsupported-response-body` | Not planned yet |
-| A computed status, or one without a body (204, 205, 304) | `unsupported-response-status` | Not planned |
+| A computed status, 205 and 304, `res.status(204).json(...)`, and other answers without a body, such as `res.status(404).send()` | `unsupported-response-status` | Not planned |
 | `express.json()` with options, a path or a name of its own, and other parsers | `unsupported-middleware` | V0.8 |
 | `req.body` without a supported `app.use(express.json())`, and a route above that call | `unsupported-request-body` | Not planned |
 | Any other `app.use(...)` | `unsupported-middleware` | V0.2 for functions of the project, V0.3 for routers, V0.7 for error handlers, V0.8 for libraries |
@@ -156,6 +177,10 @@ that file, directly or through others, or loads a file with a computed name.
 - `parseInt(text)` without the 10 is reported, because it reads `0x10` in another way.
 - Harmless middleware stops the conversion of later routes like any other middleware. Only
   `app.use(express.json())` does not (D-021). Functions of the project follow in V0.2.
+- After `students[-1] = student`, which `findIndex` allows when it finds nothing, JavaScript reads that item again with
+  `students[-1]`. The generated project finds none there. No list or search shows it in either.
+- A constant that is neither true nor false and depends on a list, such as `const known = student && student.name`, is
+  reported, because a later change of the list must not change it.
 - A field with the name of a method, such as `req.body.filter`, is that method in Express when the
   request sends a list or a text. The generated project takes it for missing. Names that every object
   has, such as `toString`, are reported.

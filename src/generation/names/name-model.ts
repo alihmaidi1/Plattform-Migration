@@ -17,7 +17,9 @@ const TAKEN = [
   "system",
   "jsonnumbers",
   "jsonvalues",
+  "listvalues",
   "numbervalues",
+  "oneatatime",
   "optionalvalues",
   "queryvalues",
 ];

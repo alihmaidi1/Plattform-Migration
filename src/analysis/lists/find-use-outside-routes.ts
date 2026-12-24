@@ -7,16 +7,15 @@ import {
   isInType,
 } from "../express/index.js";
 import { findNodes, type SourceProject } from "../project/index.js";
-import { followAlias } from "../syntax/index.js";
-import type { ListDeclaration } from "./find-list-declaration.js";
+import { findSumParts, followAlias } from "../syntax/index.js";
 import { findModuleUses } from "./find-module-uses.js";
 
 /**
- * Finds code that uses the list but that no route runs, such as `seed(students)` at the top level or
+ * Finds code that uses the list or counter but that no route runs, such as `seed(students)` at the top level or
  * a timer. It may change the list before or between the requests.
  */
 export function findUseOutsideRoutes(
-  { name }: ListDeclaration,
+  name: ts.Identifier,
   project: SourceProject,
 ): ts.Node | undefined {
   const list = project.checker.getSymbolAtLocation(name);
@@ -43,7 +42,14 @@ function findUses(symbol: ts.Symbol, { files, checker }: SourceProject): ts.Iden
     .flatMap((file) => findNodes(file, ts.isIdentifier))
     .filter(ts.isIdentifier)
     .filter((node) => followAlias(findSymbol(node, checker), checker) === symbol)
-    .filter((node) => !isImportName(node) && !isInType(node) && !isDeclared(node));
+    .filter((node) => !isImportName(node) && !isInType(node) && !isDeclared(node))
+    .filter((node) => !isLengthRead(node));
+}
+
+/** True for `students.length + 1`, which only reads. Any other code may change the list. */
+function isLengthRead({ parent }: ts.Identifier): boolean {
+  if (!ts.isPropertyAccessExpression(parent) || parent.name.text !== "length") return false;
+  return findSumParts(parent.parent) !== undefined;
 }
 
 /** True for a name that only declares or exports something. */

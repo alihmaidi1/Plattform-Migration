@@ -1,6 +1,5 @@
-{{aliases}}
-namespace {{project}}.Data;
+{{usings}}namespace {{project}}.Data;
 
 public static class {{name}}
 {
-{{lists}}}
+{{members}}}

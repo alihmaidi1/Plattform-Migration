@@ -19,8 +19,9 @@ import {
   success,
 } from "../problems/index.js";
 import { findNodes } from "../project/index.js";
-import { findPlainKey, unwrap } from "../syntax/index.js";
+import { unwrap } from "../syntax/index.js";
 import { findConstant } from "./find-constant.js";
+import { findWrittenField } from "./find-written-field.js";
 import type { FunctionScope } from "./function-scope.js";
 import { readSum } from "./read-list-value.js";
 import { readOperand } from "./read-operand.js";
@@ -92,7 +93,7 @@ function readNewItem(
 ): Result<NewItem> {
   const fields: [string, Value][] = [];
   for (const property of node.properties) {
-    const field = findField(property);
+    const field = findWrittenField(property);
     if (!field) return failure(reportNewItem(property));
     const known = list.fields.find(({ name }) => name === field.name);
     const value = readFieldValue(field.value, known?.can ?? [], scope);
@@ -105,19 +106,6 @@ function readNewItem(
   const written = new Map(fields.map(([name, value]) => [name, findWritten(value)]));
   scope.addWrite(list, { what: "items", fields: written }, node);
   return success({ kind: "new-item", list, fields: Object.fromEntries(fields) });
-}
-
-/** The parts of `name: value` and `name`. Not those of `...rest`, whose fields nobody knows. */
-function findField(
-  property: ts.ObjectLiteralElementLike,
-): { name: string; value: ts.Expression } | undefined {
-  if (ts.isShorthandPropertyAssignment(property)) {
-    return { name: property.name.text, value: property.name };
-  }
-  const name = ts.isPropertyAssignment(property) ? findPlainKey(property) : undefined;
-  return name !== undefined && ts.isPropertyAssignment(property)
-    ? { name, value: property.initializer }
-    : undefined;
 }
 
 /** What the list has to allow for in a field that gets this value. */

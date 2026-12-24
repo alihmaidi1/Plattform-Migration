@@ -240,6 +240,24 @@ describe("a constant", () => {
     ]);
   });
 
+  it.each(["{ name: nameOf(s) }", "[rename(s)]", 'nameOf(s) === "x"'])(
+    "is worked out at its place when a function reads the item in %s",
+    (code) => {
+      const more = `const nameOf = (s) => s.name;
+const rename = (s) => { s.name = "x"; return 1; };`;
+      const body = `${FIND} if (!s) return res.json([2]);\nconst before = ${code}; s.name = "y";`;
+      const { routes, diagnostics } = analyzeBody(body + SEND, { more });
+      expect(diagnostics).toEqual([]);
+      expect(routes[0]?.steps[2]).toMatchObject({ kind: "keep", name: "before" });
+    },
+  );
+
+  it("can hold a place that is worked out", () => {
+    expect(
+      readSteps(`const place = Number(req.params.id) - 1; list.splice(place, 1);`),
+    ).toMatchObject([{ kind: "keep", value: { kind: "sum" } }, { kind: "run" }]);
+  });
+
   it("is reported when it is no answer and depends on a list", () => {
     const code = `${FIND}\nconst isKnown = s && s.name;\nif (isKnown) return res.json([2]);`;
     expect(analyzeBody(code + SEND).routes).toEqual([]);

@@ -81,11 +81,33 @@ export function usesJson(steps: readonly Step[]): boolean {
   return findValues(steps).some(mayBeJson);
 }
 
+/** True when a null goes into a field that tells null from a missing value. */
+function writesJsonNull(steps: readonly Step[]): boolean {
+  const items = findValues(steps).filter((value) => value.kind === "new-item");
+  const isInItem = items.some(({ list, fields }) =>
+    list.fields.some(({ name, can }) => can.includes("json") && isNull(fields[name])),
+  );
+  const isSet = findAllSteps(steps).some(
+    (step) => step.kind === "set" && step.can.includes("json") && isNull(step.value),
+  );
+  return isInItem || isSet;
+}
+
+function isNull(value: Value | undefined): boolean {
+  return value?.kind === "literal" && value.value === null;
+}
+
 /** True when the C# code of the steps calls methods of the folder `Support/`. */
 export function usesSupport(steps: readonly Step[]): boolean {
-  return [usesQuery, usesJson, usesOptionalValues, usesConversions, usesPlaces, writesNumbers].some(
-    (uses) => uses(steps),
-  );
+  return [
+    usesQuery,
+    usesJson,
+    usesOptionalValues,
+    usesConversions,
+    usesPlaces,
+    writesJsonNull,
+    writesNumbers,
+  ].some((uses) => uses(steps));
 }
 
 /** True when the C# code of the steps needs the methods of `Support/OptionalValues.cs`. */

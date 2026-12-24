@@ -15,8 +15,9 @@ import {
   type Result,
   success,
 } from "../problems/index.js";
-import { findPlainKey, findPlainLiteral, unwrap } from "../syntax/index.js";
+import { findPlainLiteral, unwrap } from "../syntax/index.js";
 import { findConstantValue } from "./find-constant.js";
+import { findWrittenField } from "./find-written-field.js";
 import type { FunctionScope } from "./function-scope.js";
 import { readCondition } from "./read-condition.js";
 import { readOperand } from "./read-operand.js";
@@ -78,7 +79,7 @@ function readArray(node: ts.ArrayLiteralExpression, scope: FunctionScope): Resul
 function readObject(node: ts.ObjectLiteralExpression, scope: FunctionScope): Result<Value> {
   const fields: [string, Value][] = [];
   for (const property of node.properties) {
-    const field = findField(property);
+    const field = findWrittenField(property);
     if (!field) return failure(reportResponseBody(property));
     const value = readValue(field.value, scope);
     if (!value.ok) return value;
@@ -94,18 +95,4 @@ function readObject(node: ts.ObjectLiteralExpression, scope: FunctionScope): Res
   return isLater && changesData([{ kind: "return", value: record }])
     ? failure(reportChangeInObject(node))
     : success(record);
-}
-
-/** The parts of `name: value`, `"name": value` and `name`. */
-function findField(
-  property: ts.ObjectLiteralElementLike,
-): { name: string; value: ts.Expression } | undefined {
-  if (ts.isShorthandPropertyAssignment(property)) {
-    return property.objectAssignmentInitializer
-      ? undefined
-      : { name: property.name.text, value: property.name };
-  }
-  if (!ts.isPropertyAssignment(property)) return;
-  const name = findPlainKey(property);
-  return name === undefined ? undefined : { name, value: property.initializer };
 }

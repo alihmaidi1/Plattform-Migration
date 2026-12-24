@@ -133,7 +133,7 @@ function readKnownValue(
 
 /** False for a value that has a name of its own already, or that is written into the code. */
 function isWorkedOut({ kind }: Value): boolean {
-  return ["call", "field", "property", "search", "count", "conversion"].includes(kind);
+  return ["call", "field", "property", "search", "count", "conversion", "sum"].includes(kind);
 }
 
 function keep(

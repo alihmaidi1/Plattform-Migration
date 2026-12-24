@@ -179,6 +179,8 @@ that file, directly or through others, or loads a file with a computed name.
   `app.use(express.json())` does not (D-021). Functions of the project follow in V0.2.
 - After `students[-1] = student`, which `findIndex` allows when it finds nothing, JavaScript reads that item again with
   `students[-1]`. The generated project finds none there. No list or search shows it in either.
+- `students[index] = student` answers 500 when the list lost several items after `findIndex`, so that `index` lies far
+  behind its end. JavaScript leaves a gap there.
 - A constant that is neither true nor false and depends on a list, such as `const known = student && student.name`, is
   reported, because a later change of the list must not change it.
 - A field with the name of a method, such as `req.body.filter`, is that method in Express when the

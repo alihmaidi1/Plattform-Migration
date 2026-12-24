@@ -133,6 +133,13 @@ return NoContent();`);
     expect(body).toContain(`\n${expected}\n`);
   });
 
+  it("of a field to the null of JSON brings the class that holds it", () => {
+    const item = create({ id: next, code: literal(null), note: literal(null) });
+    const code = write({ kind: "add", to: students, item }).get("Controllers/AController.cs");
+    expect(code).toContain("using Shop.Support;");
+    expect(code).toContain("Code = JsonValues.JsonNull,");
+  });
+
   it("can give the name another list", () => {
     const files = write({ kind: "replace", list, by: students });
     expect(files.get("Controllers/AController.cs")).toContain(

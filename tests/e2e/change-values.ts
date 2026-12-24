@@ -7,6 +7,7 @@ export interface Student {
   age?: unknown;
   note?: string | null;
   tags?: unknown;
+  extra?: unknown;
 }
 
 // The first students.
@@ -20,7 +21,7 @@ export let students: Student[] = [
 let nextId = students.length + 1;
 
 export function addStudent(name: string, age: unknown) {
-  const student = { id: nextId++, name, age, note: null };
+  const student = { id: nextId++, name, age, note: null, extra: null };
   students.push(student);
   return student;
 }
@@ -46,6 +47,7 @@ export const tasks = [{ id: 1, title: "a", rank: 5, state: "open" }];
 const app = `
 import express from "express";
 import { addStudent, clearNotes, removeStudent, students } from "./data.ts";
+import type { Student } from "./data.ts";
 import { next, orders, tasks } from "./orders.ts";
 const app = express();
 app.use(express.json());
@@ -67,6 +69,7 @@ app.put("/students/:id", (req, res) => {
   if (!student) return res.status(404).json({ message: "Student not found" });
   student.name = req.body.name;
   student.tags = req.body.tags;
+  student.extra = req.body.name;
   res.json(student);
 });
 app.patch("/students/:id", (req, res) => {
@@ -90,6 +93,16 @@ app.delete("/names/:name", (req, res) => {
   const total = students.length;
   clearNotes(req.params.name);
   res.json({ total, left: students.length, before: before.length });
+});
+const nameOf = (student: Student) => student.name;
+const rename = (student: Student) => { student.name = "renamed"; return "done"; };
+app.post("/names/:id", (req, res) => {
+  const student = students.find((one) => one.id === Number(req.params.id));
+  if (!student) return res.status(404).json("none");
+  const before = { name: nameOf(student) };
+  const wasNew = !(nameOf(student) !== "New");
+  const unused = { result: rename(student) };
+  res.json({ before, wasNew, after: nameOf(student) });
 });
 app.post("/fail/:id", (req, res) => {
   const student = students.find((one) => one.id === Number(req.params.id));
@@ -179,6 +192,7 @@ export const changeRequests: Request[] = [
   get("/students"),
   ...["Zoe", "Zoe", "nobody"].map((name) => send("DELETE", `/names/${name}`)),
   send("POST", "/students", { name: "Last" }),
+  ...["3", "50"].map((id) => send("POST", `/names/${id}`)),
   ...["3", "50"].map((id) => send("POST", `/fail/${id}`)),
   get("/students"),
   get("/orders"),

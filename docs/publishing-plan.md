@@ -88,6 +88,6 @@ start, next to what the tool converts.
 
 ## Known today
 
-Tried on 2026-12-23 with V0.1: the package from `npm pack` was installed in an empty folder on
-Linux, printed its version and converted `hello-api`. It was 184 KB with 350 files, among them the
+Tried on 2026-12-24 with V0.2: the package from `npm pack` was installed in an empty folder on
+Linux, printed its version and converted `student-crud`. It was 423 KB with 670 files, among them the
 tests, documents and skills. Nothing was published.

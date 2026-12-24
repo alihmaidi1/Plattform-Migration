@@ -68,7 +68,11 @@ function writeProject(name: string, files: Record<string, string>): string {
     mkdirSync(dirname(join(project, path)), { recursive: true });
     writeFileSync(join(project, path), content);
   }
-  writeFileSync(join(project, "package.json"), `{ "type": "module" }`);
+  // The conversion depends on the version of Express, so it has to be the one that answers here.
+  const { dependencies } = JSON.parse(readFileSync(join(fixture, "package.json"), "utf8")) as {
+    dependencies: Record<string, string>;
+  };
+  writeFileSync(join(project, "package.json"), JSON.stringify({ type: "module", dependencies }));
   linkPackages(project);
   return project;
 }

@@ -5,7 +5,7 @@ import { analyzeFiles } from "./analyze-source.js";
 const DATA = `export let list = [{ id: 1, name: "Sara" }, { id: 2, name: "Omar" }];
 export const other = [{ id: 1 }];
 export const added: Item[] = [];
-let nextId = list.length + 1;
+export let nextId = list.length + 1;
 export const getNext = () => nextId++;
 export const removeAt = (index: number) => { list.splice(index, 1); };
 export const clear = (name) => { list = list.filter((s) => s.name !== name); };`;
@@ -13,7 +13,7 @@ export const clear = (name) => { list = list.filter((s) => s.name !== name); };`
 /** Analyzes a handler body that starts on line 7 and can use the names of data.ts and `req`. */
 function analyzeBody(body: string, { data = DATA, more = "" } = {}) {
   const app = `import express from "express";
-import { list, other, added, getNext, removeAt, clear } from "./data";
+import { list, other, added, nextId, getNext, removeAt, clear } from "./data";
 const app = express();
 let count = 0;
 app.use(express.json());
@@ -66,6 +66,14 @@ describe("a change", () => {
     expect(readSteps(`const s = { id: 3, name: "x" };\nlist.push(s);`)).toMatchObject([
       { kind: "keep", name: "s", value: { kind: "new-item" } },
       { kind: "add", item: { kind: "named", name: "s", can: ["item"] } },
+    ]);
+  });
+
+  it("adds to the result of a filter, which is a list of its own", () => {
+    const code = `const found = list.filter((s) => s.id === 1); found.push({ id: 3, name: "x" });`;
+    expect(readSteps(code)).toMatchObject([
+      { kind: "keep" },
+      { kind: "add", to: { kind: "named", name: "found" }, item: { kind: "new-item" } },
     ]);
   });
 
@@ -135,6 +143,16 @@ describe("a change", () => {
     ["an optional call", `list?.push({ id: 3, name: "x" });`],
     ["another step for a number", `count += 2;`],
     ["a number that counts down", `count--;`],
+    ["a step for a whole list", `list += 1;`],
+    ["another operator", `if (req.query.q) other[0] ??= { id: 3 };`],
+    ["an imported number", `nextId++;`],
+    ["an imported number in the other form", `nextId += 1;`],
+    ["an item that is used as a list", `${FIND} if (s) s.push({ id: 3 });`],
+    ["the body as a list", `req.body.splice(0, 1);`],
+    ["the second item that is taken out", `const [, b] = list.splice(list.length, 1);`],
+    ["two items that are taken out", `const [a, b] = list.splice(list.length, 1);`],
+    ["a default for the item", `const [a = 1] = list.splice(list.length, 1);`],
+    ["the rest of the items", `const [...a] = list.splice(list.length, 1);`],
     ["a change inside a search", `list.filter((s) => getNext() === s.id);`],
     ["a field that only then can be missing", `res.json({ next: getNext(), q: req.query.q });`],
   ])("such as %s is reported", (_name, code) => {
@@ -207,6 +225,12 @@ describe("a counter", () => {
         body: { items: [{ kind: "call" }, { kind: "next", gives: "after" }, { kind: "counter" }] },
       },
     ]);
+  });
+
+  it("can start with a number in front of the length", () => {
+    const data = DATA.replace("list.length + 1", "1 + list.length");
+    const { routes } = analyzeBody(`res.json([getNext()]);`, { data });
+    expect(findCounters(routes.flatMap(({ steps }) => steps))).toMatchObject([{ start: 3 }]);
   });
 
   it.each([`count++;`, `++count;`, `count += 1;`])("can be counted by %s", (code) => {

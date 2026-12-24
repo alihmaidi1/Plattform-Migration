@@ -1,7 +1,7 @@
 # Status
 
 Updated: 2026-12-24
-Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in progress
+Latest release: [V0.2](../CHANGELOG.md). Next: [V0.3](spec/releases/v0.3.md), not started
 
 ## Works now
 
@@ -64,29 +64,29 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   Cloud threads of a Claude project ignore these settings, so Claude runs the
   checks itself there.
 - The workflow has a job that publishes a version of `package.json` without a tag after a merge
-  to `main` (D-020). It has not published a version yet: Ali published V0.1 by hand.
+  to `main` (D-020).
 - `spec-reviewer` is a read-only agent that compares a change with the
   specification and with the readability rules in `clean-code` (D-008).
 
 ## In progress
 
-- Nothing. All seven [slices of V0.2](roadmap.md#slices-of-v02) are done.
+- Nothing.
 
 ## Next
 
-1. Prepare the release of V0.2, after the decisions below.
+1. V0.3, after a review of the project and its skills, and when Ali says so.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
 A stage of its own brings the tool to npm, as a trial after V0.6 and officially with V1.0. See the
 [plan](publishing-plan.md) (D-022).
 
-## To decide during V0.2
+## To decide
 
-Ali decides these before the [release](spec/releases/v0.2.md):
+Open for Ali:
 
 - Which later release converts what the inventory finds, such as a job that starts with the app.
-- What a DTO is for, when a request may hold values of any type (D-023, D-029). The release asks for DTOs, and none is generated today.
+- For V0.3 (D-035): what a DTO looks like, when a request may hold values of any type (D-023, D-029).
 
 ## Skills still due
 

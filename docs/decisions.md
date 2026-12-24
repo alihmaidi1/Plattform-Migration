@@ -324,7 +324,7 @@
 ## D-023: The generated project adds no check that the source does not have
 
 - Date: 2026-12-23
-- Status: Accepted
+- Status: Replaced by D-036
 - Context: Without a check in the source, Express accepts `{ "name": 5 }` and stores it. ASP.NET Core
   answers 400 when the DTO says that `name` is text.
 - Decision: The generated project accepts what the source accepts.
@@ -400,7 +400,7 @@
 ## D-028: Each source file with functions becomes one static class
 
 - Date: 2026-12-24
-- Status: Accepted
+- Status: Accepted, partly replaced by D-036
 - Context: Routes call functions that stand in other files. The [roadmap](roadmap.md) says that in V0.2
   each source file becomes one C# file.
 - Decision: The function of a route becomes its action in the controller. The functions that it calls
@@ -416,7 +416,7 @@
 ## D-029: The generated project reads JSON bodies itself, as Express does
 
 - Date: 2026-12-24
-- Status: Accepted
+- Status: Replaced by D-036
 - Context: `app.use(express.json())` answers some requests itself, for every path: 400 for broken JSON
   or a top-level value that is no list or object, 413 above 100 KB, 415 for an unknown encoding.
   A request without JSON has no body in Express 5 and `{}` in Express 4. Values may have any type (D-023).
@@ -434,7 +434,7 @@
 ## D-030: A list in memory becomes a static list of model objects
 
 - Date: 2026-12-24
-- Status: Accepted
+- Status: Accepted, partly replaced by D-036
 - Context: V0.2 asks for a known pattern of in-memory storage, with models. In Express projects this is an
   array of objects at the top level of a file.
 - Decision: Such a list becomes a `static readonly List<Student>` in a class for its source file, such as
@@ -454,7 +454,7 @@
 ## D-031: Changing a list keeps the order and the types of the source
 
 - Date: 2026-12-24
-- Status: Accepted
+- Status: Accepted, partly replaced by D-036
 - Context: Routes of a CRUD API add, change and remove items of a list in memory (D-030). Node.js runs one piece of
   code at a time, and ASP.NET Core runs requests side by side. JavaScript lets a field hold anything.
 - Decision:
@@ -545,3 +545,81 @@
 - Reason: Adding them before the release was rejected, because the converted routes answer like Express without
   them, and V0.3 decides the layout of the output anyway.
 - Consequence: V0.3 has to say what a DTO looks like that does not refuse what Express accepts (D-023).
+
+## D-036: The target framework's own rules decide how the output is written
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: The generated project copies Express down to small details (D-023, D-029). `student-crud` needs nine helper
+  files in `Support/` for that, and its actions read the body by hand. No .NET developer would write it so.
+- Decision: The source becomes a syntax tree, the tree becomes a description of what the code does, and the rules of
+  the target framework decide how that is written. The description holds no habits of JavaScript or Express. Another
+  target later brings rules of its own and reads the same description. For ASP.NET Core:
+
+  | Subject | Form | Replaces |
+  | --- | --- | --- |
+  | Request body | A DTO class as the parameter of the action, with fields that may be missing, and `NumberHandling = Strict` | D-023, D-029 |
+  | Number in a path | `int.TryParse` | `Number(text)` as in JavaScript, in D-030 |
+  | Data in memory | A singleton service. One lock covers a whole change, from the search to the write | The static list of D-030, one request at a time of D-031 |
+  | Functions | Services that `Program.cs` registers | The static classes of D-028 |
+  | Numbers | `int` for a number that the tool counts up, such as an ID. `double` for all others | Every number a `double`, in D-030 |
+
+  What stays as in the source: the routes, the shape of the answers and the checks that the developer wrote. The report
+  names each possible difference with its file and line. These differences are accepted:
+
+  | Request | Express | ASP.NET Core |
+  | --- | --- | --- |
+  | A wrong type that the developer checks, such as `"age": "22"` | 400 with the developer's message | 400 with the message of ASP.NET Core |
+  | A wrong type that nobody checks, such as `"email": 7` | Accepted | 400 |
+  | `"email": null` | `null` in the answer | The field is left out |
+  | `NAME` instead of `name` in the body | Another field | The same field |
+  | No JSON, where the code reads `req.body.name` | 500 | 415 |
+  | `/students/0x3` | Student 3 | 400 |
+  | `DELETE /students/abc` | 404 | 400 |
+  | `?name=Sara&name=Omar` | A list | The first value |
+  | `?name=` | An empty text | As if it was not sent |
+  | A method that a known path does not have | 404 | 405 |
+
+- Reason: Ali chose code that a .NET developer would write over the same answer in every rare case. In a trial by hand,
+  19 of the 22 recorded requests of `student-crud` got the answer of Express, without `Support/`. `NumberHandling = Strict`
+  is needed because ASP.NET Core otherwise reads `"22"` as a number, which passes the developer's check. Fields may be missing
+  so that a missing one still gets the developer's message. A list without a lock lost items in the trial when many requests
+  came at once. `int` for every number was rejected, because it refuses `"age": 20.5`.
+- Consequence: The slices of V0.3 in the [roadmap](roadmap.md#slices-of-v03) change the output one part at a time. Until its
+  slice is merged, a part keeps the form of the older decision. Own middleware (D-032, D-033) was not part of the trial, and
+  its slice decides whether it keeps a small helper file. A difference that is not in the table needs Ali's agreement.
+
+## D-037: The comparison with Express has a list of accepted differences
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: The tests demand the answer of Express for every request. D-036 allows some others, and earlier tests may not be
+  loosened.
+- Decision: `tests/e2e/accepted-differences.ts` names each request that may be answered differently, with both exact
+  answers and the reason. Every other difference fails the test. An entry also fails when either server answers otherwise than
+  recorded, or when no request uses it. `expected/requests.json` of a fixture keeps the answers of Express.
+- Reason: Removing the requests was rejected, because nobody would notice a third answer. Comparing only the status was
+  rejected, because it hides a wrong message.
+- Consequence: A slice adds its entries together with the code that causes them. The three recorded requests of `student-crud`
+  with `0x3`, a repeated `name` and `"age": "22"` still get the answer of Express, so they join the list in the slices that change them.
+
+## D-038: Common code that had no release gets one
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: The review before V0.3 found code that many projects use and that no release named. D-034 left open when a
+  job that starts with the app is converted.
+- Decision:
+
+  | Code | Release | Why there |
+  | --- | --- | --- |
+  | `console.log`, as `ILogger` | V0.3 | It is in most projects and stops the conversion of its route |
+  | `<`, `>`, and defaults through `??` and `\|\|` | V0.4 | With calculations |
+  | `map` and `sort` | V0.4 | With the operations on lists |
+  | `{ ...req.body }` and `Object.assign` | V0.4 | They need the fields of the DTO from V0.3 |
+  | Reading headers | V0.4 | Checks of a login need them |
+  | `startJob()`, as a `BackgroundService` | V0.7 | It usually needs the database of V0.6 |
+
+- Reason: Ali agreed to these releases. Converting all of them in V0.3 was rejected, because that release already changes the
+  whole output.
+- Consequence: Until then the report names them as before.

@@ -29,7 +29,10 @@ the changed files, say what is missing and stop.
   diagnostic that gives its file and line? Trace a concrete Express snippet
   through the code.
 - **Behavior:** would the target answer with another status or JSON than Express
-  for a pattern that counts as supported?
+  for a pattern that counts as supported? That is a finding unless the table in D-036 accepts it,
+  `docs/supported-patterns.md` lists it and `tests/e2e/accepted-differences.ts` holds both answers.
+- **Style of the target:** does the output copy a habit of JavaScript or Express where ASP.NET Core has a usual way of its
+  own (D-036)? A part whose slice of V0.3 is not done yet is no finding.
 - **Safety:** can the source be written to, or a user's file overwritten?
 - **Invariants:** does anything conflict with section 26?
 - **One owner:** does new code answer a question that a function already answers, such as
@@ -37,7 +40,8 @@ the changed files, say what is missing and stop.
 - **Scope:** does the change build something that belongs to a later release?
 - **Documents:** do `README.md`, `docs/supported-patterns.md` and `docs/status.md`
   describe the change, and claim only what a test proves? Do the diagnostic codes match the code?
-- **Tests:** was an earlier test or fixture loosened, skipped or removed?
+- **Tests:** was an earlier test or fixture loosened, skipped or removed? Does each new accepted difference come with the
+  code that causes it?
 
 ## Check readability
 

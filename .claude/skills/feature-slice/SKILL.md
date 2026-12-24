@@ -55,7 +55,7 @@ Work in pipeline order: model, analysis, generation, CLI. Follow
 1. The new tests pass, at the levels the slice touches, and so does
    `npm run lint`.
 2. Every earlier fixture passes.
-3. The generated project builds and its responses match the source.
+3. The generated project builds, and its responses match the source or an accepted difference (D-037).
 4. The source folder is unchanged.
 
 If a step cannot run, for example because the .NET SDK is missing, say so. Do

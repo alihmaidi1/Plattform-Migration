@@ -1,10 +1,10 @@
 # Universal Software Migration Platform
 
 A command line tool that reads an Express.js + TypeScript project and generates
-an ASP.NET Core + C# project with the same observable behavior.
+an ASP.NET Core + C# project that does the same, written by the rules of ASP.NET Core (D-036).
 
-**Latest release: V0.2**, a small CRUD API with lists in memory. **Next: V0.3**, routers and an
-organized output, not started. Scope: `docs/roadmap.md`. Acceptance criteria: `docs/spec/releases/v0.3.md`.
+**Latest release: V0.2**, a small CRUD API with lists in memory. **Next: V0.3**, an output in
+the style of ASP.NET Core and routers, in progress. Scope: `docs/roadmap.md`. Acceptance criteria: `docs/spec/releases/v0.3.md`.
 
 ## Start here
 
@@ -22,6 +22,8 @@ organized output, not started. Scope: `docs/roadmap.md`. Acceptance criteria: `d
 - Never overwrite a user's files in the output folder.
 - All earlier tests and fixtures pass before a new capability is added. Never
   delete, skip or loosen a test to get there.
+- The target framework's own rules decide how the output is written. Routes, the shape of the answers and the developer's
+  checks stay as in the source. Any other difference from Express is one that D-036 accepts, or a bug.
 - Detect code through the TypeScript Compiler API, never with text matching.
 - Build only what the current release needs. If a request belongs to a later
   release, name that release and ask first.

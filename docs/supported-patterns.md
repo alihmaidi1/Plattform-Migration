@@ -43,7 +43,8 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
   the routes. It may stand there more than once.
 - `req.body.name`, `req.body["name"]`, `req.body?.name`, `const { name } = req.body` and fields of fields work. The
   whole body can be a field or an item of a response, or be given to a function.
-- Nothing is checked that the source does not check (D-023). A name can arrive as a number or a list.
+- Nothing is checked that the source does not check. A name can arrive as a number or a list. V0.3 changes this with
+  DTOs (D-036).
 - When a request sends no JSON, `req.body` is missing in Express 5 and `{}` in Express 4. Then
   `req.body.name` answers 500 in Express 5. The version comes from `package.json`, and is taken for 5 when it is
   not plainly 4. The automatic comparison runs with Express 5. The one with Express 4 was run by hand on 2026-12-24.
@@ -132,23 +133,23 @@ that no release there names it.
 | Source pattern | Diagnostic code | Planned release |
 | --- | --- | --- |
 | Optional parameters, parameters that are only a part of a segment, such as `/:id.json`, a repeated name, pattern characters, regular expressions and computed paths | `unsupported-route-path` | Not planned |
-| A handler that does more than send a response and change a list, such as `Object.assign(student, req.body)` or `console.log(id)` | `unsupported-route-handler` | Not planned |
-| Other changes of a list: a new item with a spread such as `{ id, ...req.body }`, a clock or a random ID, `pop`, `sort`, several items at once, or `students.length = 0` | `unsupported-list`, `unsupported-response-body` or `unsupported-route-handler` | Not planned |
+| A handler that does more than send a response and change a list, such as `Object.assign(student, req.body)` or `console.log(id)` | `unsupported-route-handler` | V0.3 for `console.log`, V0.4 for `Object.assign` |
+| Other changes of a list: a new item with a spread such as `{ id, ...req.body }`, a clock or a random ID, `pop`, `sort`, several items at once, or `students.length = 0` | `unsupported-list`, `unsupported-response-body` or `unsupported-route-handler` | V0.4 for a spread and `sort` |
 | A handler that is a member of an object or class, or the result of a call, such as `students.get` of `const students = { get }` or `wrap(get)` | `unsupported-route-handler` | V0.5 for classes |
 | A list that is empty and gets no items from a route, holds anything else than objects of literals, or has a field that is `null` in one item and missing in another, also through a route | `unsupported-list` | Not planned |
 | A list that code outside of the routes uses | `unsupported-list` | Not planned |
-| Other uses of a list, such as `map`, `sort`, `students[0]`, or a search with two parameters, a parameter such as `({ id })` or a function by its name | `unsupported-list`, or the code of the part | Not planned |
+| Other uses of a list, such as `map`, `sort`, `students[0]`, or a search with two parameters, a parameter such as `({ id })` or a function by its name | `unsupported-list`, or the code of the part | V0.4 for `map` and `sort` |
 | A function that gets `res` and does not always answer, such as `if (!validate(req, res)) return;`, or whose result is used | `unsupported-function`, or the code of the part | Not planned |
 | A function that gets `next`, `null`, `true` or `false`, or without `res` an object, a list or a text with values in it that is written in the call | `unsupported-function` | Not planned |
 | A function that is `async`, calls itself, or has a default or another number of values than parameters | `unsupported-function` | V0.6 for `async` |
 | A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.4 for calculations |
 | A function in a JavaScript file | `unsupported-function` | Not planned |
-| Middleware that does more than answer or call `next()`, such as `next(error)`, `next("route")`, `req.user = user`, `res.set(...)`, reading a header, or `console.log(...)` | `unsupported-route-handler` on a route, `unsupported-middleware` in `app.use` | V0.7 for `next(error)`, V1.6 for a changed response |
+| Middleware that does more than answer or call `next()`, such as `next(error)`, `next("route")`, `req.user = user`, `res.set(...)`, reading a header, or `console.log(...)` | `unsupported-route-handler` on a route, `unsupported-middleware` in `app.use` | V0.3 for `console.log`, V0.4 for headers, V0.7 for `next(error)`, V1.6 for a changed response |
 | Middleware that a call makes, such as `requireRole("admin")`, or a list of functions | The same | Not planned |
 | `next()` in the last function of a route | `unsupported-route-handler` | Not planned |
 | `app.use("/students/top", check)` below another route and above `/students/:id`, of which it covers only a part | `unsupported-middleware` | Not planned |
-| Another value in a response, such as `Date.now()`, a spread such as `{ ...req.body }`, and a value of the query or the body as the whole response | `unsupported-response-body` | Not planned |
-| Other conditions, such as `==`, `<`, `Array.isArray(value)` and `typeof value === "object"`, and defaults through `\|\|` or `??` | `unsupported-route-handler` or `unsupported-response-body` | Not planned yet |
+| Another value in a response, such as `Date.now()`, a spread such as `{ ...req.body }`, and a value of the query or the body as the whole response | `unsupported-response-body` | V0.4 for a spread |
+| Other conditions, such as `==`, `<`, `Array.isArray(value)` and `typeof value === "object"`, and defaults through `\|\|` or `??` | `unsupported-route-handler` or `unsupported-response-body` | V0.4 for `<`, `>`, `??` and `\|\|` |
 | A computed status, 205 and 304, `res.status(204).json(...)`, and other answers without a body, such as `res.status(404).send()` | `unsupported-response-status` | Not planned |
 | `express.json()` with options, a path or a name of its own, and other parsers | `unsupported-middleware` | V0.8 |
 | `req.body` without a supported `app.use(express.json())`, and a route above that call | `unsupported-request-body` | Not planned |
@@ -176,7 +177,7 @@ When a project is written, the report ends with every part of the source and its
 | Result | Which parts |
 | --- | --- |
 | Converted | What stands in the new project, and what every generated project does itself: `express()`, `app.use(express.json())` and `app.listen(...)` |
-| Not converted | Code that runs when the app starts, or that such code or a route uses, such as `startJob()`, `setInterval(...)`, a class, or `const PORT = 3000`. The new project does not have it |
+| Not converted | Code that runs when the app starts, or that such code or a route uses, such as `startJob()`, `setInterval(...)`, a class, or `const PORT = 3000`. The new project does not have it. V0.7 converts jobs such as `startJob()` |
 | Not used | A file that the app never loads, and a function, class or value that nothing uses |
 
 - A part is a function, class, `enum` or variable at the top level of a file, or any other statement there. A JavaScript
@@ -267,7 +268,8 @@ that file, directly or through others, or loads a file with a computed name.
 
 ## Differences in the generated project
 
-Known, and not reported by the tool. None of them has a decision yet.
+Known, and not reported by the tool. None of them has a decision yet. The slices of V0.3 add the differences that D-036
+accepts, each when the output changes.
 
 | Case | Express | Generated project |
 | --- | --- | --- |

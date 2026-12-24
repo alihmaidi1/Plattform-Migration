@@ -1,12 +1,43 @@
 ---
 name: aspnet-generation
-description: Shape of the ASP.NET Core project that the engine generates, with controllers, names, folders and JSON that matches Express. Use when writing or changing code under src/generation/ or templates/aspnet/, choosing C# names, turning a JSON value into C#, or fixing a difference between the generated project and its source.
+description: Shape of the ASP.NET Core project that the engine generates, with controllers, names, folders, JSON and the rules of ASP.NET Core that decide how it is written. Use when writing or changing code under src/generation/ or templates/aspnet/, choosing C# names, turning a JSON value into C#, or fixing a difference between the generated project and its source.
 ---
 
 # The generated ASP.NET Core project
 
-The output should look like code that a .NET developer would write by hand, and it
-must answer like the Express source. When the two conflict, the same answer wins.
+The output is written from the description in the model, by the rules of ASP.NET Core, and not by copying how
+Express or JavaScript works (D-036). It should look like code that a .NET developer would write by hand.
+
+- **Stays as in the source:** the routes, the shape of the answers and the checks that the developer wrote.
+- **May differ:** only what the table in D-036 names. The report says where, and `accepted-differences.ts` holds both
+  answers (`migration-testing`).
+- **Everything else** that differs is a bug. If ASP.NET Core has no usual way to give the same answer and D-036 does not
+  name the case, stop and ask Ali.
+
+## The way to V0.3
+
+The slices in the [roadmap](../../../docs/roadmap.md#slices-of-v03) change the output one part at a time. The rest of this
+skill describes the code as it is now. The slice that changes a part rewrites its section here in the same pull request.
+
+| Part | Now | From V0.3 on | Slice |
+| --- | --- | --- | --- |
+| Request body | `Request.ReadBody()` and `body.GetField("name")` | `CreateStudentDto student` as the parameter | 2 |
+| Path and query | `ToNumber()`, `ReadQuery` | `int.TryParse`, `[FromQuery]` | 3 |
+| Method that a path does not have | 404 through `MapFallback` | 405 | 3 |
+| Data in memory | A static list in `Data/`, one request at a time | A singleton service with a lock | 4 |
+| Functions | A static class in `Functions/` | A registered service in `Services/` | 4 |
+| Routers | Reported | A controller for each | 5 |
+| `console.log` | Reported | `ILogger` | 6 |
+
+Rules that the trial by hand showed:
+
+- Set `NumberHandling = Strict`. ASP.NET Core otherwise reads `"22"` as a number, which passes the developer's check.
+- Make the fields of a DTO nullable. A missing field otherwise gets the message of ASP.NET Core, not the developer's.
+- Hold the lock from the search to the change. A lock around each single call still loses items.
+- Use `int` only for a number that the tool counts up, such as an ID. `int` for the others refuses `"age": 20.5`.
+- The usual JSON names of ASP.NET Core turn `Message` into `message`. The shape of an answer stays, so such keys need care.
+
+Do not add a new file to `Support/`. The aim is an output without that folder.
 
 This skill covers the C# side only. `engine-architecture` says where the engine's own
 code goes, and `migration-testing` says how to build and compare the result.
@@ -42,8 +73,8 @@ output/
 
 Use controllers, not Minimal APIs (V0.1 and V0.3). Do not add services, DTOs, a
 solution file, Swagger, HTTPS redirection or authentication: the source has none of
-them, and redirection would change the answers. Services and DTOs come in
-V0.3 (D-035).
+them, and redirection would change the answers. Services and DTOs come with their slices of
+V0.3.
 
 ### The project file and `Program.cs`
 
@@ -54,7 +85,7 @@ Each of the three settings removes a real difference. Without them `Message` bec
 `message`, `Ok(null)` answers 204 without a body, and `Ok("hi")` answers `text/plain`.
 
 Its `MapFallback` makes a method that a known path does not have answer 404, as in Express, and
-not 405 (D-023). Its pattern is `{*path}`, because the default one skips paths such as
+not 405, until slice 3 of V0.3. Its pattern is `{*path}`, because the default one skips paths such as
 `/file.json`.
 
 ### `Controllers/HelloController.cs`
@@ -137,8 +168,7 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | Field of the body | `body.GetField("name")`, and `body.FindField("name")` for `req.body?.name` |
 | Value of the body in a text | `{name.ToJsonText()}` |
 
-- Do not use `[FromBody]` or a typed DTO to read a body. Both refuse requests that Express accepts (D-029).
-- Do not use `Request.Query` or `[FromQuery]`. Both ignore the case of the name, and Express does not.
+- These helpers copy Express. Slices 2 and 3 of V0.3 replace them with DTOs and `[FromQuery]`. Do not build anything new on them.
 - `KeepBlankText` belongs to every project with path values. Without it `/students/%20` answers 400.
 
 ## Functions
@@ -152,7 +182,7 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 ```
 
 - The type comes from `writeType`: `string`, `bool` or `object`, with `?` when the value can be missing or
-  `null`. Never take it from a type in the source, which proves nothing about a request (D-023).
+  `null`. Never take it from a type in the source, which proves nothing about a request.
 - A stored result is `var error = StudentRulesFunctions.ValidateId(id);`, next to the query values.
 - Always keep the end `Functions` on the class. A class `User` would be hidden by a member of the
   controller, and `Path` would clash with .NET.
@@ -315,6 +345,6 @@ template.replace("{{actions}}", () => actions);
 
 1. The project builds with `dotnet build -warnaserror`, and `dotnet format
    --verify-no-changes` has nothing to change.
-2. Its answers match the source, as described in `migration-testing`.
+2. Its answers match the source or an accepted difference, as described in `migration-testing`.
 3. Each row above that the change touches has a generation test.
 4. Read one generated controller. Would a .NET developer accept it in a review?

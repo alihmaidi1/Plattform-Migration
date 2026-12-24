@@ -15,11 +15,11 @@ reported with its file and line.
 | --- | --- | --- |
 | V0.1 | GET routes with fixed JSON. Published | Nothing |
 | V0.2 | Published. Functions in any project file, simple conditions, route parameters, request bodies, lists in memory, own middleware, a report that names every file, function and line that runs at the start, basic models, and GET, POST, PUT, PATCH and DELETE. Each source file becomes one C# file | Following functions from V0.5, simple conditions from V0.4, own middleware from V1.6. PATCH is new. DTOs moved to V0.3 (D-035) |
-| V0.3 | Routes in `express.Router()` files. The output is organized into folders for controllers, services, models and DTOs, and services are registered | Routers are new: no release of the specification names them. DTOs from V0.2 (D-035) |
-| V0.4 | Calculations, loops, and the operations on lists and text that V0.2 does not need. The behavioral model is versioned and checked against a schema | A small model starts in V0.2 |
+| V0.3 | The output is written as a .NET developer would write it (D-036): DTOs, registered services, and folders for controllers, services, models and DTOs. Routes in `express.Router()` files, and `console.log` | Routers and `console.log` (D-038) are new: no release of the specification names them. DTOs from V0.2 (D-035) |
+| V0.4 | Calculations, `<` and `>`, defaults through `??` and `\|\|`, loops, and the operations on lists and text that V0.2 does not need, such as `map` and `sort`. `{ ...req.body }`, `Object.assign` and reading headers (D-038). The behavioral model is versioned and checked against a schema | A small model starts in V0.2 |
 | V0.5 | Classes. A route that mixes checks, decisions and responses is split into controller and service, where V0.2 converts it as it stands. Findings are confirmed, inferred or unresolved | Following functions moved to V0.2. Classes are new |
 | V0.6 | Prisma with PostgreSQL to EF Core, with `async`, `await`, `try`, `catch` and `throw` | `async`, `await` and errors from V0.7, because routes with Prisma need them. Ali agreed to `try`, `catch` and `throw` on 2026-12-23 |
-| V0.7 | Workflows of several steps and the error handler of the app | The error handler from V1.6 |
+| V0.7 | Workflows of several steps, the error handler of the app, and jobs that start with the app, such as `startJob()` (D-038) | The error handler from V1.6. Jobs are new |
 | V0.8 | Rules for external libraries, and rules of the user's project | The first library rules are new. The specification asks for the rule engine only |
 | V0.9 | `validate` compares the source with the result and reports differences and what was not tested | Nothing |
 | V1.0 | The whole workflow, feature by feature, with approval, resume and rollback. AI decides on the design where no rule covers a case, and asks before it is written (D-026) | The first use of AI from V1.1 |
@@ -56,11 +56,26 @@ Each one is a pull request that ends with a comparison with Express:
 7. An inventory of the project (D-034), so that nothing is left out in silence. The tool starts at the file of the app, as
    Node.js does, and gives every file, function and line that runs at the start one result: converted, not
    converted, or not used. It names a call such as `startJob()` in `app.ts` and a file that nothing
-   imports. Converting what the inventory finds belongs to a later release, which
-   Ali still has to choose.
+   imports. A job that starts with the app is converted in V0.7 (D-038).
 
-A DTO describes the values that a request normally holds. It must not reject what Express accepts
-(D-023).
+## Slices of V0.3
+
+Ali approved this plan on 2026-12-24. Each slice is a pull request that Ali reviews:
+
+1. The decisions, the skills and the list of accepted differences in the tests (D-036, D-037, D-038). The output
+   does not change.
+2. DTOs instead of reading the body by hand.
+3. Values of the path and the query as ASP.NET Core reads them, and a simpler `Program.cs`. A method that a known path does
+   not have then answers 405.
+4. Data in memory and functions as registered services, with a lock around each change.
+5. Files with `express.Router()`. Each router becomes a controller.
+6. `console.log` as `ILogger`.
+
+The aim is an output without the folder `Support/`. Slices 2 to 4 also take habits of JavaScript and Express out of the
+model, as `canonical-model` lists them.
+
+The acceptance criteria of V0.3 ask that the behavior tests of V0.1 and V0.2 pass. They pass when each request gets the
+answer of Express or the one in the list of accepted differences.
 
 ## The role of AI
 

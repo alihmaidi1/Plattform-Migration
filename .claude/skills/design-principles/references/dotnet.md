@@ -1,8 +1,8 @@
 # Patterns for the generated C# project
 
 The generated project gets a pattern only when the Express source has the same separation, or
-when a release of this tool adds it. Showing what .NET can do is no reason. The same answer as
-the source always comes first (`aspnet-generation`).
+when a release of this tool adds it. Showing what .NET can do is no reason. `aspnet-generation`
+says which answers may differ from the source (D-036).
 
 | Release | What it may bring |
 | --- | --- |

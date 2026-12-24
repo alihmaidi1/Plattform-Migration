@@ -1,7 +1,7 @@
 # Universal Software Migration Platform
 
 The goal is a command line tool that reads an Express.js + TypeScript project and
-generates an ASP.NET Core + C# project with the same observable behavior.
+generates an ASP.NET Core + C# project that does the same, written as a .NET developer would write it.
 
 **Today it converts GET, POST, PUT, PATCH and DELETE routes that send JSON.** The routes can use values
 of the path, the query and a JSON body, search and change lists in memory, decide with `if`, and call functions in any
@@ -224,8 +224,9 @@ public static IActionResult SendError(double status, string message)
 }
 ```
 
-The new project accepts what Express accepts, such as a number as the name, and answers 400 for broken
-JSON as Express does. The files in `Support/` see to that.
+Today the new project accepts what Express accepts, such as a number as the name, and answers 400 for broken
+JSON as Express does. The files in `Support/` see to that. V0.3 replaces them with the usual ways of ASP.NET Core, such as
+DTO classes, and [accepts a few differences](docs/decisions.md) for it (D-036).
 
 Comments directly above a route or function are copied too. The report lists the comments inside them,
 which are not copied.
@@ -262,6 +263,7 @@ tested.
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
 | [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | Released |
+| [V0.3](docs/roadmap.md#slices-of-v03) | Output in the style of ASP.NET Core, `express.Router()` files and `console.log` | In progress. The rules and tests are ready, and the output has not changed yet |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

@@ -20,7 +20,7 @@ Start from an up to date `main` with no open pull request that belongs to the re
 | --- | --- |
 | Acceptance criteria | Open `docs/spec/releases/`. Name the test or command that proves each one. Do not reword a criterion |
 | All tests, old and new | The four check commands in `CLAUDE.md`, and the checks of the commit on GitHub |
-| No test was loosened | `git diff <last tag> -- tests fixtures`. Read every removed line and every new `skip` |
+| No test was loosened | `git diff <last tag> -- tests fixtures`. Read every removed line, every new `skip` and every new entry in `accepted-differences.ts`, which D-036 has to allow |
 | Every supported version of Express | `npm run test:e2e` tests the version in the fixture. For each other one, copy the repository to a temporary folder, install that version in every fixture there, run `npm run build` and then `npx vitest run --project e2e`. With Express 4, only the two requests of `body-values.ts` with an unfinished content type may differ; `docs/supported-patterns.md` lists them |
 | Lines that no test reaches | "Finding what no test reaches" in `migration-testing` |
 | Dependencies | "Vulnerabilities" in `dependency-management` |

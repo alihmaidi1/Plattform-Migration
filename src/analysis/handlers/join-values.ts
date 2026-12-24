@@ -1,6 +1,6 @@
-import type { Input, JsonValue, Value } from "../../models/index.js";
+import { isRequestLike, type JsonValue, type Operand, type Value } from "../../models/index.js";
 
-type TextPart = string | Input;
+type TextPart = string | Operand;
 
 /** A list. It is a literal itself when all its items are. */
 export function joinItems(items: readonly Value[]): Value {
@@ -33,9 +33,11 @@ export function joinText(parts: readonly TextPart[]): Value {
     : { kind: "text", parts: joined };
 }
 
-/** What a value adds to a text. Nothing for an object, which JavaScript writes as [object Object]. */
+/** What a value adds to a text. Nothing for one that has no fixed text form, such as an object. */
 export function findTextParts(value: Value): readonly TextPart[] | undefined {
-  if (value.kind === "input") return [value];
+  if (value.kind === "input" || value.kind === "named" || value.kind === "call") {
+    return isRequestLike(value) ? [value] : undefined;
+  }
   if (value.kind === "text") return value.parts;
   if (value.kind !== "literal") return;
   const { value: literal } = value;

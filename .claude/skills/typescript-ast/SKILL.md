@@ -57,9 +57,9 @@ A route is supported when all of these hold:
    project has only one app.
 3. `path` is a string literal of plain segments and `:name` that matches `SUPPORTED_PATH` in
    `read-path.ts`, and no earlier call has the same method and path.
-4. `handler` is an inline arrow function or function expression, not a generator,
+4. `handler` is an inline function or a name that `findFunction` follows to one, not a generator,
    with at most three plain parameters.
-5. Its body has only `const`, `if` and `res.json(<value>)` or `res.status(<number>).json(<value>)`,
+5. Its body has only `const`, `if`, calls of functions that compute a value, and `res.json(<value>)` or `res.status(<number>).json(<value>)`,
    and every way through it sends one response. `readStatements` keeps track of that: `open`,
    `sent` or `returned`.
 6. The status is from 200 to 599, except 204, 205 and 304, which send no body.
@@ -67,10 +67,25 @@ A route is supported when all of these hold:
    name, so compare symbols, not text.
 
 Everything else that is a call on the app gets a diagnostic: methods outside `HTTP_METHODS`,
-`app.use`, `Router()`, middleware arguments, named handlers, dynamic bodies.
+`app.use`, `Router()`, middleware arguments, dynamic bodies.
 Middleware matters even when the route itself is supported, because
 `app.use(...)` can change every response. `src/analysis/interference/` therefore rejects
 a route that earlier unsupported code may affect (D-011). `app.listen` is expected and ignored.
+
+## Follow a function into its file
+
+`findFunction` in `src/analysis/handlers/` goes from a name to the function, through imports, exports
+of other files and `import * as`. `readFunction` then reads its steps.
+
+- Only a function at the top level of a file counts, in `project.files`. A `let`, a member of any object other than an
+  `import * as`
+  and the result of a call are not followed, because their value can change.
+- A function is written once for all its callers, so its parameters have to allow for everything
+  that any call gives them. `collectRoutes` reads the routes again until that is so.
+- A problem inside the function is reported at the route that needs it, with the place as `cause`
+  (`requiredBy`). The user then sees which routes are lost, and why.
+- `known` remembers each function that was read. Without it, functions that call each other in a
+  long chain take exponential time.
 
 ## Evaluate literals explicitly
 
@@ -84,7 +99,7 @@ and returns a `Result`:
   `Infinity`, which `JSON.stringify` writes as `null`.
 - `undefined` is not JSON. `res.json({ a: undefined })` drops the key, so treat
   it as unsupported and do not map it to `null`.
-- `findInput` follows a `const` of the handler to the value behind it. It compares symbols, so an
+- `readOperand` follows a `const` of the function to the value behind it. It compares symbols, so an
   `other.params.id` is not taken for one of the request.
 - `Object.fromEntries` reproduces JavaScript's rules: a repeated key keeps the
   last value, and integer-like keys come first.

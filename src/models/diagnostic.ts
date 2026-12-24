@@ -10,6 +10,7 @@ export type DiagnosticCode =
   | "unsupported-by-target"
   | "unsupported-express-usage"
   | "unsupported-express-version"
+  | "unsupported-function"
   | "unsupported-middleware"
   | "unsupported-multiple-apps"
   | "unsupported-response-body"
@@ -23,4 +24,6 @@ export interface Diagnostic {
   code: DiagnosticCode;
   message: string;
   source: SourceLocation;
+  /** The code that is not supported, when it stands in a function that `source` needs. */
+  cause?: SourceLocation;
 }

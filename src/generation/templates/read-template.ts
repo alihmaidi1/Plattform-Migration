@@ -6,6 +6,8 @@ const FOLDER = new URL("../../../templates/aspnet/", import.meta.url);
 type TemplateName =
   | "Action.cs"
   | "Controller.cs"
+  | "Function.cs"
+  | "Functions.cs"
   | "KeepBlankText.cs"
   | "Program.cs"
   | "Project.csproj"

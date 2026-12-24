@@ -28,7 +28,7 @@ public static class QueryValues
         };
     }
 
-    /// <summary>Adds a query value to a response, and nothing when it is missing.</summary>
+    /// <summary>Adds a value to a response, and nothing when it is missing.</summary>
     public static Dictionary<string, object?> AddIfPresent(
         this Dictionary<string, object?> body, string key, object? value)
     {
@@ -40,7 +40,7 @@ public static class QueryValues
         return body;
     }
 
-    /// <summary>Writes a query value inside a text, as JavaScript does.</summary>
+    /// <summary>Writes a value inside a text, as JavaScript does.</summary>
     public static string ToText(this object? value) => value switch
     {
         null => "undefined",

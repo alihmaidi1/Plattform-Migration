@@ -4,7 +4,7 @@ The goal is a command line tool that reads an Express.js + TypeScript project an
 generates an ASP.NET Core + C# project with the same observable behavior.
 
 **Today it converts GET, POST, PUT, PATCH and DELETE routes that send JSON.** The routes can use values
-of the path and the query, and decide with `if`. It reports everything else with its file and line, and
+of the path and the query, decide with `if`, and call functions in any file of the project. It reports everything else with its file and line, and
 leaves it out of the new project.
 
 ## Try it
@@ -66,13 +66,38 @@ public IActionResult GetById(string id)
 }
 ```
 
-Comments directly above a route are copied too. The report lists the comments inside a route,
+The function of a route can stand in another file, and so can the functions that it calls, such as this one in
+`src/student.rules.ts`:
+
+```ts
+export function validateId(id: string) {
+  if (id === "0") return "ID 0 is not used";
+  return null;
+}
+```
+
+Each such file becomes a class, here `Functions/StudentRulesFunctions.cs`:
+
+```csharp
+// Source: src/student.rules.ts:1
+public static string? ValidateId(string id)
+{
+    if (id is "0")
+    {
+        return "ID 0 is not used";
+    }
+
+    return null;
+}
+```
+
+Comments directly above a route or function are copied too. The report lists the comments inside them,
 which are not copied.
 
 Projects on Express 4 and 5 are supported.
 
-It reports what it cannot convert, such as a request body or a call of another
-function, with the file and line. It also reports a file that loads the app with
+It reports what it cannot convert, such as a request body or a
+calculation, with the file and line. When the cause is in another file, it names that place as well. It also reports a file that loads the app with
 `require("./app")`, because routes added there are not read. A route that unsupported
 code before it may affect, such as `app.use(checkLogin)`, is reported and not converted.
 [Supported patterns](docs/supported-patterns.md) has the full list and the known
@@ -86,7 +111,7 @@ tested. What V0.2 adds is not in a release yet.
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, and simple conditions are done |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, and functions in other files are done |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

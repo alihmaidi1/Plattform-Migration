@@ -1,17 +1,30 @@
 import ts from "typescript";
-import type { Input, JsonValue, Value } from "../../models/index.js";
-import { failure, reportResponseBody, type Result, success } from "../problems/index.js";
+import {
+  type Condition,
+  findKinds,
+  type JsonValue,
+  type Operand,
+  type Value,
+} from "../../models/index.js";
+import {
+  failure,
+  reportResponseBody,
+  reportUnclearField,
+  type Result,
+  success,
+} from "../problems/index.js";
 import { findConstantValue } from "./find-constant.js";
-import { findInput } from "./find-input.js";
-import type { HandlerScope } from "./handler-scope.js";
+import type { FunctionScope } from "./function-scope.js";
+import { readCondition } from "./read-condition.js";
+import { readOperand } from "./read-operand.js";
 import { findTextParts, joinFields, joinItems, joinText } from "./join-values.js";
 import { unwrap } from "./unwrap.js";
 
-/** Reads a value of literals and of the request. The problem points at the part that is neither. */
-export function readValue(expression: ts.Expression, scope: HandlerScope): Result<Value> {
+/** Reads a value of literals and operands. The problem points at the part that is neither. */
+export function readValue(expression: ts.Expression, scope: FunctionScope): Result<Value> {
   const node = unwrap(expression);
-  const input = findInput(node, scope);
-  if (input) return success(input);
+  const operand = readOperand(node, scope);
+  if (operand) return operand;
   const constant = findConstantValue(node, scope);
   if (constant) return readValue(constant, scope);
   if (ts.isTemplateExpression(node)) return readTemplate(node, scope);
@@ -19,8 +32,23 @@ export function readValue(expression: ts.Expression, scope: HandlerScope): Resul
   if (ts.isObjectLiteralExpression(node)) return readObject(node, scope);
   const literal = findPlainLiteral(node);
   return literal === undefined
-    ? failure(reportResponseBody(node))
+    ? readAnswer(node, scope)
     : success({ kind: "literal", value: literal });
+}
+
+/** Reads a condition that gives true or false. In JavaScript, `a && b` gives one of its sides. */
+function readAnswer(node: ts.Expression, scope: FunctionScope): Result<Value> {
+  const condition = readCondition(node, scope);
+  if (condition.ok && isTrueOrFalse(condition.value)) {
+    return success({ kind: "truth", condition: condition.value });
+  }
+  const isElsewhere = !condition.ok && condition.problem.cause !== undefined;
+  return isElsewhere ? condition : failure(reportResponseBody(node));
+}
+
+function isTrueOrFalse(condition: Condition): boolean {
+  if ("conditions" in condition) return condition.conditions.every(isTrueOrFalse);
+  return condition.kind !== "filled";
 }
 
 function findPlainLiteral(node: ts.Expression): JsonValue | undefined {
@@ -44,8 +72,8 @@ function findNumber(literal: ts.NumericLiteral, sign: 1 | -1): number | undefine
   return Number.isFinite(value) ? value : undefined;
 }
 
-function readTemplate(node: ts.TemplateExpression, scope: HandlerScope): Result<Value> {
-  const parts: (string | Input)[] = [node.head.text];
+function readTemplate(node: ts.TemplateExpression, scope: FunctionScope): Result<Value> {
+  const parts: (string | Operand)[] = [node.head.text];
   for (const { expression, literal } of node.templateSpans) {
     const value = readValue(expression, scope);
     if (!value.ok) return value;
@@ -56,7 +84,7 @@ function readTemplate(node: ts.TemplateExpression, scope: HandlerScope): Result<
   return success(joinText(parts));
 }
 
-function readArray(node: ts.ArrayLiteralExpression, scope: HandlerScope): Result<Value> {
+function readArray(node: ts.ArrayLiteralExpression, scope: FunctionScope): Result<Value> {
   const items: Value[] = [];
   for (const element of node.elements) {
     const item = readValue(element, scope);
@@ -66,13 +94,18 @@ function readArray(node: ts.ArrayLiteralExpression, scope: HandlerScope): Result
   return success(joinItems(items));
 }
 
-function readObject(node: ts.ObjectLiteralExpression, scope: HandlerScope): Result<Value> {
+function readObject(node: ts.ObjectLiteralExpression, scope: FunctionScope): Result<Value> {
   const fields: [string, Value][] = [];
   for (const property of node.properties) {
     const field = findField(property);
     if (!field) return failure(reportResponseBody(property));
     const value = readValue(field.value, scope);
     if (!value.ok) return value;
+    // A target with one empty value could not leave out one of them and send the other.
+    const kinds = findKinds(value.value);
+    if (kinds.includes("missing") && kinds.includes("null")) {
+      return failure(reportUnclearField(property));
+    }
     fields.push([field.name, value.value]);
   }
   return success(joinFields(fields));

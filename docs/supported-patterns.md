@@ -9,28 +9,42 @@ Everything that is not converted is reported with its file and line.
 | Parameters in the path, such as `/students/:id`, and `req.params.id` | V0.2 | Converted | `hello-api`, `tests/e2e/request-values.ts` |
 | `req.query.name` in a response or condition | V0.2 | Converted | `tests/e2e/request-values.ts` |
 | `if` and `else` with the [conditions](#conditions-and-values) below | V0.2 | Converted | `tests/e2e/request-values.ts` |
+| A handler in a function of its own, in any TypeScript file of the project | V0.2 | Converted | `tests/e2e/project-functions.ts` |
+| A call of a [function that computes a value](#functions) | V0.2 | Converted | `tests/e2e/project-functions.ts` |
 | The same with `app.post`, `app.put`, `app.patch` and `app.delete` | V0.2 | Converted | `hello-api` for POST, `tests/e2e/hard-values.ts` for all |
 
 The app must be `const app = express()` with `import express from "express"`, and
 the route a statement at the top level of the same file. The handler is an inline
-function with a block or expression body. No unsupported code may run before the route
+function with a block or expression body, or the name of a [function](#functions). No unsupported code may run before the route
 and affect it; see [Affected routes](#affected-routes). A literal is a string, number, boolean,
 `null`, array or object made only of literals.
 
 ### Conditions and values
 
-- A condition checks a value of `req.params` or `req.query` alone, or compares it through `===` and
-  `!==` with a text, `undefined` or another such value. `typeof value === "string"`, `!`, `&&` and
+- A condition checks a value of `req.params`, `req.query`, a parameter or a function alone, or compares it through `===` and
+  `!==` with a text, `undefined`, `null` or another such value. `typeof value === "string"`, `!`, `&&` and
   `||` work too.
 - A response holds literals, these values, and template texts such as `` `Hello, ${req.params.name}!` ``.
 - A `const` inside the handler may hold any of them, also as `const { id } = req.params`.
 - Every way through the handler has to send one response.
+- A response can hold a condition that is true or false, such as `{ isTop: req.params.id === "1" }`.
+
+### Functions
+
+- A function is `function f() {}`, `const f = () => {}` or an `export default` at the top level of a
+  TypeScript file. It is found through `import { f }`, a renamed or default import, `import * as rules`
+  with `rules.f`, exports through other files, and the aliases of `tsconfig.json`.
+- A function that a handler calls may use `const`, `if`, its parameters and other such functions. It
+  gives back a JSON value, a condition, `null` or nothing.
+- It gets one value for each parameter: a text, a value of `req.params` or `req.query`, or a text that
+  another function gives back.
+- `if (result)` works for a text, an object, `null`, a missing value, and for true or false alone.
 
 `app.listen(...)` and `app.get("setting")` are expected and are not reported.
 Neither is a `require("./app");` or `import("./app");` whose result is not used.
 
-Comments directly above a converted route are copied to the C# code. Comments inside the
-route or behind it are not, and the report lists their file and line (D-015).
+Comments directly above a converted route or function are copied to the C# code. Comments inside
+or behind it are not, and the report lists their file and line (D-015).
 
 ## Reported as unsupported
 
@@ -42,7 +56,11 @@ that no release there names it.
 | --- | --- | --- |
 | Optional parameters, parameters that are only a part of a segment, such as `/:id.json`, a repeated name, pattern characters, regular expressions and computed paths | `unsupported-route-path` | Not planned |
 | A handler that does more than send a response, such as reading a list in memory | `unsupported-route-handler` | V0.2 |
-| Named handlers | `unsupported-route-handler` | V0.2 |
+| A handler that is a member of an object or class, or the result of a call, such as `students.get` of `const students = { get }` or `wrap(get)` | `unsupported-route-handler` | V0.5 for classes |
+| A function that gets `req`, `res`, a number or an object, such as `sendNotFound(res)` | `unsupported-function` | V0.2 for `req` and `res` |
+| A function that is `async`, calls itself, or has a default or another number of values than parameters | `unsupported-function` | V0.6 for `async` |
+| A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.2 for lists in memory, V0.4 for calculations |
+| A function in a JavaScript file | `unsupported-function` | Not planned |
 | Several handlers | `unsupported-route-handler` | V0.2 for functions of the project |
 | Another value in a response, such as a stored record or `Date.now()`, and a query value as the whole response | `unsupported-response-body` | V0.2 for stored records |
 | Other conditions, such as `==`, `<` and a comparison with a number, and defaults through `\|\|` or `??` | `unsupported-route-handler` or `unsupported-response-body` | Not planned yet |
@@ -91,6 +109,11 @@ that file, directly or through others, or loads a file with a computed name.
   `express.Router` and `express.Route`, is not seen as a change of the converted routes.
 - `app.set(...)` and similar settings are reported, but not their effect on routes, such
   as `json replacer`, `case sensitive routing` or `query parser`.
+- When two routes use the same function with a comment inside, a handler's comment is listed for each
+  route.
+- `===` between two values that may both be lists, such as two parameters that get query values, is
+  reported, because Express 4 and 5 compare them differently.
+- A result that may be missing cannot be a whole response, even after `if (result)`.
 - Harmless middleware, such as `express.json()`, stops the conversion of later routes
   like any other middleware. V0.2 changes this for `express.json()` (D-021) and for functions of
   the project.
@@ -129,7 +152,7 @@ Known, and not reported by the tool. None of them has a decision yet.
 | A path value `%00`, `.` or `..` | Accepted | 400 for `%00`, 404 for the dots |
 | A query value with bytes that are not UTF-8, such as `%ff` | Express 5 sends `\ufffd` | The text as it was sent |
 | More than 1000 query values | Express reads the first 1000 | All are read |
-| Order of the fields in a response with a query value | As written | The query values stand last |
+| Order of the fields in a response with a query value, or with a result that can be missing | As written | These fields stand last |
 | `?q[]=1` and `?q[x]=1` with Express 4 | A list or an object | Missing, as with Express 5 |
 | `X-Powered-By` header | `Express` | Not sent |
 | Port | Set by the source code | 5000, or set with `--urls` |

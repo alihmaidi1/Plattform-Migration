@@ -1,11 +1,12 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { analyzeProject } from "../../src/analysis/index.js";
 import { run } from "../cli/run.js";
 import { HTTP_METHODS } from "../../src/models/index.js";
 import { hardValuesApp } from "./hard-values.js";
+import { functionFiles, functionRequests } from "./project-functions.js";
 import { requestValues, requestValuesApp } from "./request-values.js";
 import {
   type Observed,
@@ -38,10 +39,12 @@ async function buildTarget(source: string, name: string): Promise<string> {
 }
 
 /** Writes an Express project that uses the packages of the fixture. */
-function writeProject(name: string, app: string): string {
+function writeProject(name: string, files: Record<string, string>): string {
   const project = join(folder, name);
-  mkdirSync(project);
-  writeFileSync(join(project, "app.ts"), app);
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(project, path)), { recursive: true });
+    writeFileSync(join(project, path), content);
+  }
   writeFileSync(join(project, "package.json"), `{ "type": "module" }`);
   // "junction" lets Windows create the link without administrator rights.
   symlinkSync(resolve(fixture, "node_modules"), join(project, "node_modules"), "junction");
@@ -99,11 +102,14 @@ it("answers 404 to HEAD and OPTIONS, a documented difference", async () => {
   ]);
 });
 
-it("answers like an app that uses values of the path and the query", async () => {
-  const project = writeProject("query-values", requestValuesApp);
+it.each([
+  ["uses values of the path and the query", { "app.ts": requestValuesApp }, requestValues],
+  ["has functions in other files", functionFiles, functionRequests],
+])("answers like an app that %s", async (_name, files, requests) => {
+  const project = writeProject("query-values", files);
   expect(analyzeProject(project).diagnostics).toEqual([]);
   const dll = await buildTarget(project, "AppQueryValues");
-  const answers = await compare(join(project, "app.ts"), dll, requestValues);
+  const answers = await compare(join(project, "app.ts"), dll, requests);
   for (const { request, source, target } of answers) {
     // Without a route, Express sends an HTML page.
     const isAnswer = source.contentType?.startsWith("application/json");
@@ -113,7 +119,7 @@ it("answers like an app that uses values of the path and the query", async () =>
 });
 
 it("answers like an app with unusual names and values", async () => {
-  const project = writeProject("http-get", hardValuesApp);
+  const project = writeProject("http-get", { "app.ts": hardValuesApp });
   const { routes, diagnostics } = analyzeProject(project);
   expect(diagnostics).toEqual([]);
 

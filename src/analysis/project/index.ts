@@ -1,3 +1,4 @@
+export { canReadFile } from "./can-read-file.js";
 export { findModule, findModuleFile } from "./find-module.js";
 export { findNodes } from "./find-nodes.js";
 export { isJavaScript } from "./is-javascript.js";

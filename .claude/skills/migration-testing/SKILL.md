@@ -22,7 +22,7 @@ section 13.1). Section numbers refer to the v1.4 specification.
 Write most cases at the first two levels. Use the last two once per fixture.
 Build and differential tests are in `tests/e2e/`, which `npm run test:e2e` runs. Add a
 value or name that is easy to convert wrongly to `tests/e2e/hard-values.ts`, and a request or
-condition to `tests/e2e/request-values.ts`. If the .NET SDK is missing, those tests must fail or be reported
+condition to `tests/e2e/request-values.ts`, and a function to `tests/e2e/project-functions.ts`. If the .NET SDK is missing, those tests must fail or be reported
 as not run. They must never pass silently.
 
 ## The built command

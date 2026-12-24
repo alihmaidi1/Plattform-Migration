@@ -11,6 +11,9 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   reported, because routes added there are not read. The cases that are still missed
   are in the [known limitations](supported-patterns.md#known-limitations-of-the-analysis).
 - A route can use `req.params` and `req.query` in its response and in conditions of an `if` (D-027).
+- The function of a route can stand in any TypeScript file of the project, and it can call other
+  functions that compute a value. Each source file with such functions becomes one static class in
+  `Functions/` (D-028). A problem inside a function is reported at the route, with the place of its cause.
 - A route that an earlier one hides, or for which ASP.NET Core would choose another order than Express,
   is reported.
 - In the generated project, a method that a known path does not have answers 404, as in Express
@@ -33,7 +36,7 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 - `npm run test:e2e` also runs the built command as its own program. It builds the generated
   projects without warnings, checks their layout with `dotnet format`, and compares status,
   content type and JSON with Express, for `hello-api`, for an app of unusual names and
-  values, and for one that uses the path and the query.
+  values, for one that uses the path and the query, and for one with functions in other files.
 - A project whose `package.json` names another version of Express than 4 or 5 is reported and not
   converted (D-018).
 - Every pull request is type checked, linted, tested, built and compared with
@@ -56,7 +59,7 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 
 ## Next
 
-1. The third [slice of V0.2](roadmap.md#slices-of-v02): functions in other files.
+1. The fourth [slice of V0.2](roadmap.md#slices-of-v02): request bodies and `express.json()`.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 

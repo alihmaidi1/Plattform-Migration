@@ -35,10 +35,17 @@ becomes the path `/students/{id}` and these steps:
 - Every way through the steps of a route ends with one `respond`, and nothing follows it. The
   analysis checks this. The generation relies on it.
 - A value or condition has no side effect. So a `const` is no step: whoever reads its name gets
-  the value behind it.
+  the value behind it. The one exception is the result of a function.
 - A static list or object is one `literal`. `list` and `record` stand only for those with a value
   of the request inside. `expandLiteral` in the generation opens a literal, so both are written by
   the same code.
+- A function is a `FunctionModel` with steps of its own that end with `return`. It stands inside each
+  `call`, so a route carries everything it needs. `identifyFunction` tells whether two are the same.
+- A result that the source stores in a `const` is a `keep` step, so that it is computed once and keeps its
+  name. The second `error` in one function is `error#2`.
+- `findKinds` says what a value can be, such as `text`, `missing` or `null`. The analysis uses it to
+  refuse what C# would answer differently, and the generation to choose a type. Ask it instead of
+  looking at where a value comes from.
 - A path parameter stands in braces, as in OpenAPI. Ask `src/models/route-path.ts` how two paths
   relate. Do not compare them yourself.
 
@@ -51,6 +58,7 @@ empty text and a list. Both sides depend on it.
 | --- | --- | --- |
 | `if (req.query.q)` | `filled` | "Truthy" is an idea of JavaScript |
 | `=== undefined` | `missing` | C# has no `undefined` |
+| `=== null` | `null` | C# writes both as `null`, so a value that can be missing and `null` is refused |
 | `typeof x === "string"` | `single` | It tells one value from a repeated one |
 
 The test for a new name: could another source framework fill it, and another target read it?
@@ -61,7 +69,7 @@ The test for a new name: could another source framework fill it, and another tar
    missing, empty, blank, repeated, another case, encoded characters.
 2. See whether the existing kinds can say it. `!==` is `not` around `equals`, not a new kind.
 3. Add it to the union. `npm run typecheck` and `npm run lint` then show each `switch` that has to
-   handle it. `walk-steps.ts` must also find the inputs and texts inside it.
+   handle it. `find-values.ts` must also open the values inside it.
 4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts`.
 5. If one side cannot do it exactly, report the route. Never store a guess in the model.
 

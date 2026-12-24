@@ -1,16 +1,12 @@
 import ts from "typescript";
 import type { Step } from "../../models/index.js";
-import {
-  failure,
-  reportMixedEndings,
-  reportStatement,
-  type Result,
-  success,
-} from "../problems/index.js";
-import { checkConstants } from "./check-constants.js";
-import type { HandlerScope } from "./handler-scope.js";
+import { failure, reportMixedEndings, type Result, success } from "../problems/index.js";
+import type { FunctionScope } from "./function-scope.js";
+import { reportCode } from "./report-code.js";
 import { readCondition } from "./read-condition.js";
+import { readConstants } from "./read-constants.js";
 import { readResponse } from "./read-response.js";
+import { readReturn } from "./read-return.js";
 
 /**
  * After `sent`, the response is out but the handler runs on, as after `res.json(1);` without a
@@ -25,14 +21,14 @@ export interface Flow {
 
 export function readStatements(
   statements: readonly ts.Statement[],
-  scope: HandlerScope,
+  scope: FunctionScope,
 ): Result<Flow> {
   const steps: Step[] = [];
   let ending: Ending = "open";
   for (const statement of statements) {
     if (ending !== "open") {
       // Only `return;` does nothing after the response.
-      if (!isEmptyReturn(statement)) return failure(reportStatement(statement));
+      if (!isEmptyReturn(statement)) return failure(reportCode(statement, scope));
       ending = "returned";
       continue;
     }
@@ -44,27 +40,35 @@ export function readStatements(
   return success({ steps, ending });
 }
 
-/** The body of `(req, res) => res.json(1)`. */
-export function readExpressionBody(body: ts.Expression, scope: HandlerScope): Result<Flow> {
+/** The body of `(req, res) => res.json(1)` or `(name) => name`. */
+export function readExpressionBody(body: ts.Expression, scope: FunctionScope): Result<Flow> {
+  if (!scope.response) return readResult(body, scope);
   const step = readResponse(body, scope);
   return step.ok ? success({ steps: [step.value], ending: "returned" }) : step;
 }
 
-function readStatement(statement: ts.Statement, scope: HandlerScope): Result<Flow> {
+/** What a function that is no handler gives back. */
+function readResult(result: ts.Expression | undefined, scope: FunctionScope): Result<Flow> {
+  const step = readReturn(result, scope);
+  return step.ok ? success({ steps: [step.value], ending: "returned" }) : step;
+}
+
+function readStatement(statement: ts.Statement, scope: FunctionScope): Result<Flow> {
   if (ts.isIfStatement(statement)) return readIf(statement, scope);
   if (ts.isVariableStatement(statement)) {
-    const problem = checkConstants(statement, scope);
-    return problem ? failure(problem) : success({ steps: [], ending: "open" });
+    const steps = readConstants(statement, scope);
+    return steps.ok ? success({ steps: steps.value, ending: "open" }) : steps;
   }
   const isReturn = ts.isReturnStatement(statement);
+  if (isReturn && !scope.response) return readResult(statement.expression, scope);
   if ((!isReturn && !ts.isExpressionStatement(statement)) || !statement.expression) {
-    return failure(reportStatement(statement));
+    return failure(reportCode(statement, scope));
   }
   const step = readResponse(statement.expression, scope);
   return step.ok ? success({ steps: [step.value], ending: isReturn ? "returned" : "sent" }) : step;
 }
 
-function readIf(statement: ts.IfStatement, scope: HandlerScope): Result<Flow> {
+function readIf(statement: ts.IfStatement, scope: FunctionScope): Result<Flow> {
   const condition = readCondition(statement.expression, scope);
   if (!condition.ok) return condition;
   const then = readBranch(statement.thenStatement, scope);
@@ -83,7 +87,7 @@ function readIf(statement: ts.IfStatement, scope: HandlerScope): Result<Flow> {
   return success({ steps: [step], ending });
 }
 
-function readBranch(branch: ts.Statement | undefined, scope: HandlerScope): Result<Flow> {
+function readBranch(branch: ts.Statement | undefined, scope: FunctionScope): Result<Flow> {
   if (!branch) return success({ steps: [], ending: "open" });
   return readStatements(ts.isBlock(branch) ? branch.statements : [branch], scope);
 }

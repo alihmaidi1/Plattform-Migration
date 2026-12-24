@@ -46,11 +46,12 @@ Each one is a pull request that ends with a comparison with Express:
 2. Route parameters, the query and simple conditions. This starts the small behavioral model. A route
    that an earlier pattern hides, such as `/students/top` after `/students/:id`, is reported, because
    ASP.NET Core would choose the other one.
-3. Functions in other files.
+3. Functions in other files: the function of a route, and functions that compute a value.
 4. Request bodies and `express.json()` (D-021), with broken JSON and a missing body.
 5. Lists in memory with models and DTOs, and the `student-crud` fixture. The list operations are the
    ones that CRUD needs: `find`, `findIndex`, `filter`, `push` and `splice`.
-6. Own middleware on a route and with `app.use(...)`, when it answers or calls `next()`.
+6. Own middleware on a route and with `app.use(...)`, when it answers or calls `next()`, and other
+   functions that get `req` or `res`, such as `sendNotFound(res)`.
 
 A DTO describes the values that a request normally holds. It must not reject what Express accepts
 (D-023).

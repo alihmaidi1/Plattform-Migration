@@ -8,7 +8,7 @@ import { scanProject } from "./scan/index.js";
 export function analyzeProject(folder: string): ProjectAnalysis {
   const project = loadProject(folder);
   const scan = scanProject(project);
-  const found = collectRoutes(scan, project.checker);
+  const found = collectRoutes(scan, project);
   const { routes, problems } = collectReachableRoutes(found.routes, scan, project);
   return buildReport(routes, [...scan.problems, ...found.problems, ...problems], project.root);
 }

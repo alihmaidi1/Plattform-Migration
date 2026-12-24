@@ -1,7 +1,8 @@
 import type { Value } from "../../models/index.js";
-import { expandLiteral } from "../behavior/index.js";
+import { expandLiteral, mayBeMissing } from "../behavior/index.js";
+import { writeCondition } from "./write-condition.js";
 import { canBeProperties, writePropertyName } from "./property-names.js";
-import type { WriteInput } from "./write-input.js";
+import { type Names, writeOperand } from "./write-operand.js";
 import { writeInterpolated } from "./write-interpolated.js";
 import { writeNumber } from "./write-number.js";
 import { writeString } from "./write-string.js";
@@ -18,20 +19,26 @@ interface Place {
   before: string;
 }
 
-/** Writes a value of a response as a C# expression. */
-export function writeValue(value: Value, place: Place, writeInput: WriteInput): string {
+/** Writes a value as a C# expression. */
+export function writeValue(value: Value, place: Place, names: Names): string {
   const expanded = expandLiteral(value);
   switch (expanded.kind) {
     case "scalar":
       return writeScalar(expanded.value);
     case "input":
-      return writeInput(expanded);
+    case "named":
+    case "call":
+      return writeOperand(expanded, names);
     case "text":
-      return writeInterpolated(expanded.parts, writeInput);
+      return writeInterpolated(expanded.parts, names);
     case "list":
-      return writeList(expanded.items, place, writeInput);
+      return writeList(expanded.items, place, names);
     case "record":
-      return writeRecord(expanded.fields, place.indent, writeInput);
+      return writeRecord(expanded.fields, place.indent, names);
+    case "truth":
+      return writeCondition(expanded.condition, names);
+    case "nothing":
+      return "null";
   }
 }
 
@@ -40,19 +47,15 @@ function writeScalar(value: string | number | boolean | null): string {
   return typeof value === "number" ? writeNumber(value) : String(value);
 }
 
-function writeList(
-  items: readonly Value[],
-  { indent, before }: Place,
-  writeInput: WriteInput,
-): string {
+function writeList(items: readonly Value[], { indent, before }: Place, names: Names): string {
   if (items.length === 0) return "new object?[] { }";
   if (!items.some(hasParts)) {
-    const values = items.map((item) => writeValue(item, { indent, before: "" }, writeInput));
+    const values = items.map((item) => writeValue(item, { indent, before: "" }, names));
     const line = `new object?[] { ${values.join(", ")} }`;
     if (`${indent}${before}${line}${LONGEST_END}`.length <= MAX_WIDTH) return line;
   }
   return writeBlock("new object?[]", indent, (inner) =>
-    items.map((item) => writeValue(item, { indent: inner, before: "" }, writeInput)),
+    items.map((item) => writeValue(item, { indent: inner, before: "" }, names)),
   );
 }
 
@@ -64,12 +67,15 @@ function hasParts(value: Value): boolean {
 function writeRecord(
   fields: Readonly<Record<string, Value>>,
   indent: string,
-  writeInput: WriteInput,
+  names: Names,
 ): string {
   const { present, optional } = splitFields(fields);
   // JavaScript leaves a field without a value out of the JSON. C# would send null.
   const calls = optional
-    .map(([name, value]) => `.AddIfPresent(${writeString(name)}, ${writeInput(value)})`)
+    .map(([name, value]) => {
+      const code = writeValue(value, { indent, before: "" }, names);
+      return `.AddIfPresent(${writeString(name)}, ${code})`;
+    })
     .join("");
   const asProperties = calls === "" && canBeProperties(Object.keys(fields));
   const start = asProperties ? "new" : "new Dictionary<string, object?>";
@@ -79,20 +85,19 @@ function writeRecord(
       const before = asProperties ? `${writePropertyName(name)} = ` : `[${writeString(name)}] = `;
       // A property of `new { }` takes its type from the value, and a plain null has none.
       const type = asProperties && isNull(value) ? "(object?)" : "";
-      return `${before}${type}${writeValue(value, { indent: inner, before }, writeInput)}`;
+      return `${before}${type}${writeValue(value, { indent: inner, before }, names)}`;
     }),
   );
   return `${block}${calls}`;
 }
 
-/** Only a value from the query can be missing. */
+/** A value that can be missing is added on its own. */
 function splitFields(fields: Readonly<Record<string, Value>>) {
   const entries = Object.entries(fields);
-  const optional = entries.flatMap(([name, value]) =>
-    value.kind === "input" && value.from === "query" ? [[name, value] as const] : [],
-  );
-  const names = new Set(optional.map(([name]) => name));
-  return { present: entries.filter(([name]) => !names.has(name)), optional };
+  return {
+    present: entries.filter(([, value]) => !mayBeMissing(value)),
+    optional: entries.filter(([, value]) => mayBeMissing(value)),
+  };
 }
 
 function isNull(value: Value): boolean {

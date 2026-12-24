@@ -12,7 +12,7 @@ import {
   type Result,
   success,
 } from "../problems/index.js";
-import { readHandler } from "../handlers/index.js";
+import { type FoundFunction, type FunctionReader, readHandler } from "../handlers/index.js";
 import { findHttpMethod } from "./find-http-method.js";
 import { readPath } from "./read-path.js";
 
@@ -20,12 +20,14 @@ export interface FoundRoute {
   route: Pick<RouteModel, "method" | "path" | "steps">;
   call: ts.CallExpression;
   statement: ts.Statement;
+  /** The function of the route, when it is not written in the route itself. */
+  handler: FoundFunction | undefined;
 }
 
 export function readRoute(
   appCall: AppCall,
   duplicateCalls: ReadonlySet<AppCall>,
-  checker: ts.TypeChecker,
+  reader: FunctionReader,
 ): Result<FoundRoute> {
   const { call } = appCall;
   const method = findHttpMethod(appCall.method);
@@ -40,12 +42,13 @@ export function readRoute(
   if (!path.ok) return path;
   if (duplicateCalls.has(appCall)) return failure(reportDuplicateRoute(call, method));
 
-  const steps = readHandler(handlerNode, findParameterNames(path.value), checker);
-  if (!steps.ok) return steps;
+  const handler = readHandler(handlerNode, findParameterNames(path.value), reader);
+  if (!handler.ok) return handler;
   return success({
-    route: { method, path: path.value, steps: steps.value },
+    route: { method, path: path.value, steps: handler.value.steps },
     call,
     statement,
+    handler: handler.value.found,
   });
 }
 

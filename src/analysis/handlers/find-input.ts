@@ -1,21 +1,20 @@
 import ts from "typescript";
 import type { Input } from "../../models/index.js";
-import { findConstant, findConstantValue } from "./find-constant.js";
-import type { HandlerScope } from "./handler-scope.js";
+import { findConstantValue } from "./find-constant.js";
+import type { FunctionScope } from "./function-scope.js";
 import { unwrap } from "./unwrap.js";
 
-/** Finds which value of the request an expression reads, such as `req.params.id`. */
-export function findInput(expression: ts.Expression, scope: HandlerScope): Input | undefined {
-  const node = unwrap(expression);
-  const constant = findConstant(node, scope);
-  if (constant && ts.isBindingElement(constant)) return findTakenInput(constant, scope);
-  if (constant) return constant.initializer && findInput(constant.initializer, scope);
+/** Finds which value of the request `req.params.id` or `req.query["q"]` reads. */
+export function findInput(node: ts.Expression, scope: FunctionScope): Input | undefined {
   const name = findAccessedName(node);
   return name && findNamedInput(name.target, name.text, scope);
 }
 
 /** The input of one name in `const { id } = req.params`. */
-export function findTakenInput(element: ts.BindingElement, scope: HandlerScope): Input | undefined {
+export function findTakenInput(
+  element: ts.BindingElement,
+  scope: FunctionScope,
+): Input | undefined {
   const { parent, name, propertyName = name, dotDotDotToken, initializer } = element;
   const declaration = parent.parent;
   if (dotDotDotToken || initializer || !ts.isIdentifier(name)) return;
@@ -27,23 +26,25 @@ export function findTakenInput(element: ts.BindingElement, scope: HandlerScope):
 /** Where `req.params` or `req.query` takes its values from, also through a constant. */
 export function findInputSource(
   expression: ts.Expression,
-  scope: HandlerScope,
+  scope: FunctionScope,
 ): Input["from"] | undefined {
   const node = unwrap(expression);
   const value = findConstantValue(node, scope);
   if (value) return findInputSource(value, scope);
-  if (!ts.isPropertyAccessExpression(node)) return;
-  const target = unwrap(node.expression);
-  if (!ts.isIdentifier(target)) return;
-  if (scope.checker.getSymbolAtLocation(target) !== scope.request) return;
+  if (!ts.isPropertyAccessExpression(node) || !isRequest(unwrap(node.expression), scope)) return;
   if (node.name.text === "params") return "path";
   return node.name.text === "query" ? "query" : undefined;
+}
+
+function isRequest(node: ts.Expression, { request, project }: FunctionScope): boolean {
+  if (!request || !ts.isIdentifier(node)) return false;
+  return project.checker.getSymbolAtLocation(node) === request;
 }
 
 function findNamedInput(
   target: ts.Expression,
   name: string,
-  scope: HandlerScope,
+  scope: FunctionScope,
 ): Input | undefined {
   const from = findInputSource(target, scope);
   if (!from) return;

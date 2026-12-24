@@ -1,7 +1,7 @@
 import ts from "typescript";
 import type { ExpressUsage } from "../express/index.js";
 import type { Problem } from "../problems/index.js";
-import { findPathTest, type PathTest } from "./find-path-test.js";
+import { findRouteTest, type RouteTest } from "./find-route-test.js";
 import { usesOnlyLocals } from "./uses-only-locals.js";
 import { wrapsApp } from "./wraps-app.js";
 
@@ -16,7 +16,7 @@ export interface Interference {
   file: ts.SourceFile;
   position: number;
   timing: Timing;
-  mayAffect: PathTest;
+  mayAffect: RouteTest;
 }
 
 export function findInterferences(
@@ -49,14 +49,14 @@ function findInUsage(usage: ExpressUsage): Interference[] {
           : interferenceAt(usage.node, () => true),
       ];
     case "app-call": {
-      const mayAffect = findPathTest(usage.appCall);
+      const mayAffect = findRouteTest(usage.appCall);
       const chained = usage.chainedNames.map((name) => interferenceAt(name, () => true));
       return mayAffect ? [interferenceAt(usage.appCall.call, mayAffect), ...chained] : chained;
     }
   }
 }
 
-function interferenceAt(node: ts.Node, mayAffect: PathTest): Interference {
+function interferenceAt(node: ts.Node, mayAffect: RouteTest): Interference {
   return {
     file: node.getSourceFile(),
     position: node.getStart(),

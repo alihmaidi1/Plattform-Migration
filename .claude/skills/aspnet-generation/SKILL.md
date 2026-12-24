@@ -35,6 +35,10 @@ output formatters and sets `PropertyNamingPolicy` to `null`.
 Each of the three settings removes a real difference. Without them `Message` becomes
 `message`, `Ok(null)` answers 204 without a body, and `Ok("hi")` answers `text/plain`.
 
+Its `MapFallback` makes a method that a known path does not have answer 404, as in Express, and
+not 405 (D-023). Its pattern is `{*path}`, because the default one skips paths such as
+`/file.json`.
+
 ### `Controllers/HelloController.cs`
 
 ```csharp
@@ -77,7 +81,7 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | --- | --- | --- |
 | Project and namespace | The name of the source folder | `hello-api` gives `HelloApi` |
 | Controller | The first path segment. Skip a leading `api` and `v1` while another segment follows | `/api/v1/students` gives `StudentsController` |
-| Action | `Get` and the segments after that one | `/students/top` gives `GetTop` |
+| Action | The HTTP method and the segments after that one | POST `/students/top` gives `PostTop` |
 
 - The path `/` gives `HomeController`.
 - If nothing is left of a name or it starts with a digit, put `App` in front of a

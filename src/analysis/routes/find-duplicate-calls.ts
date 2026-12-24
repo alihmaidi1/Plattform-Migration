@@ -1,23 +1,25 @@
 import type { AppCall } from "../express/index.js";
+import { findHttpMethod } from "./find-http-method.js";
 import { normalizePath } from "./normalize-path.js";
 import { readPath } from "./read-path.js";
 
-/** The GET calls whose path an earlier GET call already has, even one that is not supported. */
+/** The routes whose method and path an earlier route already has, even one that is not supported. */
 export function findDuplicateCalls(appCalls: readonly AppCall[]): ReadonlySet<AppCall> {
-  const seenPaths = new Set<string>();
+  const seenKeys = new Set<string>();
   const duplicates = new Set<AppCall>();
   for (const appCall of appCalls) {
-    const key = findPathKey(appCall);
+    const key = findRouteKey(appCall);
     if (key === undefined) continue;
-    if (seenPaths.has(key)) duplicates.add(appCall);
-    seenPaths.add(key);
+    if (seenKeys.has(key)) duplicates.add(appCall);
+    seenKeys.add(key);
   }
   return duplicates;
 }
 
-function findPathKey({ method, call }: AppCall): string | undefined {
+function findRouteKey({ method: callName, call }: AppCall): string | undefined {
+  const method = findHttpMethod(callName);
   const [pathNode] = call.arguments;
-  if (method !== "get" || !pathNode) return;
+  if (!method || !pathNode) return;
   const path = readPath(pathNode);
-  return path.ok ? normalizePath(path.value) : undefined;
+  return path.ok ? `${method} ${normalizePath(path.value)}` : undefined;
 }

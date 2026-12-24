@@ -27,6 +27,26 @@ describe("supported routes", () => {
     });
   });
 
+  it.each([
+    ["get", "GET"],
+    ["post", "POST"],
+    ["put", "PUT"],
+    ["patch", "PATCH"],
+    ["delete", "DELETE"],
+  ])("reads a route of app.%s", (name, method) => {
+    const result = analyzeApp(`app.${name}("/a", (req, res) => res.status(201).json(1));`);
+    expect(result.routes).toMatchObject([{ method, path: "/a", response: { status: 201 } }]);
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  it("reads routes of the same path with different methods", () => {
+    const result = analyzeApp(
+      `app.get("/a", (req, res) => res.json(1));\napp.post("/a", (req, res) => res.json(2));`,
+    );
+    expect(result.routes.map(({ method }) => method)).toEqual(["GET", "POST"]);
+    expect(result.diagnostics).toEqual([]);
+  });
+
   it.each(["/", "/a/b-c_d.json", "/hello/"])("reads the path %s", (path) => {
     const { routes } = analyzeApp(`app.get("${path}", (req, res) => res.json(1));`);
     expect(routes.map((route) => route.path)).toEqual([path]);
@@ -100,12 +120,22 @@ describe("unsupported routes", () => {
     expect(result.routes).toHaveLength(supported);
     expect(summarize(result)).toContain("duplicate-route app.ts:4");
   });
+
+  it("names the method of a repeated route", () => {
+    const route = `app.post("/a", (req, res) => res.json(1));`;
+    const result = analyzeApp(`${route}\n${route}`);
+    expect(summarize(result)).toEqual(["duplicate-route app.ts:4"]);
+    expect(result.diagnostics[0]?.message).toContain("An earlier POST route");
+  });
 });
 
 describe("other calls on the app", () => {
   it.each([
-    ["unsupported-http-method", `app.post("/a", (req, res) => res.json(1));`],
-    ["unsupported-http-method", `app.delete("/a", (req, res) => res.json(1));`],
+    ["unsupported-route-handler", `app.post("/a", handler);`],
+    ["unsupported-route-handler", `app.post("/a");`],
+    ["unsupported-route-path", `app.delete("/a/:id", (req, res) => res.json(1));`],
+    ["unsupported-app-call", `app.options("/a", (req, res) => res.json(1));`],
+    ["unsupported-app-call", `app.POST("/a", (req, res) => res.json(1));`],
     ["unsupported-middleware", `app.use(express.json());`],
     ["unsupported-app-call", `app.all("/a", (req, res) => res.json(1));`],
     ["unsupported-app-call", `app.set("json spaces", 2);`],

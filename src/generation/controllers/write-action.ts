@@ -1,10 +1,11 @@
 import type { RouteModel } from "../../models/index.js";
 import { writeComment, writeCommentLine, writeString, writeValue } from "../csharp/index.js";
+import { nameMethod } from "../names/index.js";
 import { fillTemplate, findIndent, readTemplate } from "../templates/index.js";
 
 /** The method of a controller that answers one route. */
 export function writeAction(
-  { path, response, source, comments }: RouteModel,
+  { method, path, response, source, comments }: RouteModel,
   action: string,
 ): string {
   const template = readTemplate("Action.cs");
@@ -12,6 +13,7 @@ export function writeAction(
   return fillTemplate(template, {
     source: writeComment(`${source.file}:${String(source.line)}`),
     comments: comments.map((line) => writeCommentLine(line, commentIndent)).join(""),
+    method: nameMethod(method),
     path: writeString(path),
     action,
     result: writeResult(response, findIndent(template, "result")),

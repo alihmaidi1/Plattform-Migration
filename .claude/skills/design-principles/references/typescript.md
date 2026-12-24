@@ -130,8 +130,8 @@ export const writeAttribute = (method: MethodName, path: string) =>
   `[${METHODS[method].attribute}("${path}")]`;
 ```
 
-- **Here:** not used. V0.2 adds methods. Each side keeps its own columns: the C# names belong
-  to `generation/`, so there is no shared table with both.
+- **Here:** `HTTP_METHODS` in `src/models/`, a plain list. Each side keeps its own columns: the C# names belong
+  to `generation/`, where `nameMethod` derives them.
 - **Not when:** the cases need different logic and not different values. Use a `switch`.
 
 A registry that parts add themselves to while the program runs is a plugin system. Section 16

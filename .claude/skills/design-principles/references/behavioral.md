@@ -227,7 +227,7 @@ export function rejectRoutes(routes: readonly Route[], report: (route: Route) =>
 export const problems = rejectRoutes([{ line: 3 }], ({ line }) => `line ${String(line)}: two apps`);
 ```
 
-- **Here:** `mayAffect` of an `Interference`, which `findPathTest` chooses.
+- **Here:** `mayAffect` of an `Interference`, which `findRouteTest` chooses.
 - **Not when:** there is one way. A parameter that always has the same value is noise.
 
 ## Template Method

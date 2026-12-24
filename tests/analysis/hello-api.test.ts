@@ -27,6 +27,7 @@ describe("hello-api", () => {
     expect(analyzeProject(fixture).routes.map((route) => route.source)).toEqual([
       { file: "src/app.ts", line: 6 },
       { file: "src/app.ts", line: 10 },
+      { file: "src/app.ts", line: 23 },
     ]);
   });
 

@@ -52,6 +52,7 @@ describe("migration convert", () => {
       "Program.cs",
     ]);
     expect(stdout).toContain("GET /hello  (src/app.ts:6)");
+    expect(stdout).toContain("POST /hello  (src/app.ts:23)");
     const expected = JSON.parse(readFileSync(join(fixture, "expected/report.json"), "utf8")) as {
       code: string;
       message: string;
@@ -185,7 +186,9 @@ app.post("/b", (req, res) => res.json(1));
     );
     const { exitCode, stdout, stderr } = await run("convert", source, output);
     expect(exitCode).toBe(1);
-    expect(stdout).toMatch(/app\.ts:3 {2}unsupported-by-target[^]*app\.ts:4 {2}unsupported-http/);
+    expect(stdout).toMatch(
+      /app\.ts:3 {2}unsupported-by-target[^]*app\.ts:4 {2}unsupported-route-handler/,
+    );
     expect(stderr).toContain("nothing was written");
     expect(readdirSync(folder)).toEqual(["source"]);
   });

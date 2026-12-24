@@ -100,7 +100,7 @@ own skills in `.agents/skills/`.
   at the end. Here the files are removed again, because the output folder may hold files of
   the user.
 - No function in `src/` takes a `boolean` that switches its behavior.
-- One small second owner: `find-path-test.ts` ignores case itself for folders, next to
+- One small second owner: `find-route-test.ts` ignores case itself for folders, next to
   `normalizePath`.
 
 ### Waits

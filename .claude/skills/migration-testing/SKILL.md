@@ -186,7 +186,8 @@ values, so that a broken fixture cannot hide behind two equal errors.
 ## Known Express and ASP.NET Core differences
 
 Checked with Express 4 and 5 and .NET 10. The rows for `"hi"`, `ETag`, `/~` and surrogate
-pairs were checked with Express 5 only. The settings in `aspnet-generation` remove the first three.
+pairs were checked with Express 5 only. The settings in `aspnet-generation` remove the first three, and
+`MapFallback` the one for `POST`.
 Each of the others needs a decision in the generator or an entry in the known
 limitations.
 
@@ -195,7 +196,8 @@ limitations.
 | JSON key `Message` | `Message` | `message`, unless `JsonSerializerOptions.PropertyNamingPolicy = null` |
 | `res.json(null)` | 200 with body `null` | `Ok(null)` gives 204 with no body |
 | `res.json("hi")` | JSON | `Ok("hi")` gives `text/plain` |
-| `HEAD` on a GET route | 200 | 405 with `[HttpGet]` only |
+| `HEAD` on a GET route | 200 | 405 with `[HttpGet]` only, 404 with `MapFallback` |
+| `OPTIONS` on a known path | 200 with an `Allow` header | 405, 404 with `MapFallback` |
 | `POST` on a GET-only route | 404 | 405 |
 | Unknown route | 404 with an HTML body | 404 with an empty body |
 | `If-None-Match` with the current `ETag` | 304 | 200, and no `ETag` is sent |

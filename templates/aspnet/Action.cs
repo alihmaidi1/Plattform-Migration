@@ -1,5 +1,5 @@
     // Source: {{source}}
-{{comments}}    [HttpGet({{path}})]
+{{comments}}    [Http{{method}}({{path}})]
     public IActionResult {{action}}()
     {
         return {{result}};

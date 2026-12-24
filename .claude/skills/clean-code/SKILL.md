@@ -184,13 +184,13 @@ next to its `throw`.
 if (extra) {
   return unsupported(
     "unsupported-route-handler",
-    "The route has more than one handler or middleware.",
+    "The route does not have exactly one handler.",
     call,
   );
 }
 
 // Right
-if (extra) return failure(reportSeveralHandlers(call));
+if (extra) return failure(reportHandlerCount(call));
 ```
 
 A comment explains why. If it explains what, rename something instead. When a check exists

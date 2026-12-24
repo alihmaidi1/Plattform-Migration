@@ -534,3 +534,14 @@
   own. Reading only the text of the files was rejected, because names follow imports.
 - Consequence: Everything new that the generation writes has to be recognised in `take-inventory.ts`. Which release
   converts what the inventory finds is still open.
+
+## D-035: DTOs move from V0.2 to V0.3
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: The specification asks for DTOs in V0.2. The generated project reads bodies itself, because a typed DTO refuses
+  requests that Express accepts (D-029), so V0.2 converts CRUD routes without one.
+- Decision: V0.2 is published without DTOs. V0.3 adds them, together with the folders for controllers, services and models.
+- Reason: Adding them before the release was rejected, because the converted routes answer like Express without
+  them, and V0.3 decides the layout of the output anyway.
+- Consequence: V0.3 has to say what a DTO looks like that does not refuse what Express accepts (D-023).

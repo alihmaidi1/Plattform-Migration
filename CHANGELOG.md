@@ -64,7 +64,7 @@ public IActionResult DeleteById(string id)
 - Routers, databases, `async` functions, classes, calculations and libraries such as `cors` are reported,
   not converted. A route below such a library is left out, because the tool cannot know what it does.
 - Middleware that reads a header, writes to the console or sets `req.user` is reported.
-- No DTO classes are written. The new project accepts what Express accepts, such as a number as a name.
+- No DTO classes are written. They are planned for V0.3. The new project accepts what Express accepts, such as a number as a name.
 - What the inventory lists as not converted, such as a job that starts with the app, is not in the new project.
 
 [Supported patterns](docs/supported-patterns.md) has the full list, with the known limitations.

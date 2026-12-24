@@ -86,7 +86,7 @@ A stage of its own brings the tool to npm, as a trial after V0.6 and officially 
 Open for Ali:
 
 - Which later release converts what the inventory finds, such as a job that starts with the app.
-- What a DTO is for, when a request may hold values of any type (D-023, D-029). [V0.2](spec/releases/v0.2.md) asks for DTOs, and none is generated today.
+- For V0.3 (D-035): what a DTO looks like, when a request may hold values of any type (D-023, D-029).
 
 ## Skills still due
 

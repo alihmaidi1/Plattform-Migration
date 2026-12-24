@@ -42,8 +42,8 @@ output/
 
 Use controllers, not Minimal APIs (V0.1 and V0.3). Do not add services, DTOs, a
 solution file, Swagger, HTTPS redirection or authentication: the source has none of
-them, and redirection would change the answers. Services come in V0.3. What a DTO is for is open, see
-`docs/status.md`.
+them, and redirection would change the answers. Services and DTOs come in
+V0.3 (D-035).
 
 ### The project file and `Program.cs`
 

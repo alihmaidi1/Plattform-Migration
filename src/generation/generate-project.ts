@@ -2,6 +2,7 @@ import type { Diagnostic, GeneratedFile, RouteModel } from "../models/index.js";
 import { groupRoutes, writeController } from "./controllers/index.js";
 import { nameProject } from "./names/index.js";
 import { collectRepeatableRoutes } from "./problems/index.js";
+import { writeSetup } from "./setup/index.js";
 import { readTemplate } from "./templates/index.js";
 
 export interface GeneratedProject {
@@ -22,7 +23,7 @@ export function generateProject(
   const controllers = groupRoutes(routes).map((group) => writeController(project, group));
   const files = [
     { path: `${project}.csproj`, content: readTemplate("Project.csproj") },
-    { path: "Program.cs", content: readTemplate("Program.cs") },
+    ...writeSetup(project, routes),
     ...controllers,
   ];
   return {

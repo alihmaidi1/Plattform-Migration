@@ -40,7 +40,7 @@ analysis/                     analysis/routes/
   routes.ts   path, handler,    read-route.ts    puts the steps together
               status and body   read-path.ts     the path
                                 read-handler.ts  the handler
-                                read-json.ts     the static JSON
+                                read-value.ts    the values of the JSON
 ```
 
 ### 2. The file name says what the file does

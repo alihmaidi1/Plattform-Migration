@@ -1,1 +1,1 @@
-export { collectUnaffectedRoutes } from "./collect-unaffected-routes.js";
+export { collectReachableRoutes } from "./collect-reachable-routes.js";

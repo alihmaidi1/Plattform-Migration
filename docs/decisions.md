@@ -380,3 +380,19 @@
   approved one is saved, so that the same case is asked once. The role starts in V1.0. The
   [roadmap](roadmap.md#the-role-of-ai) has the details. Approval before use also
   follows sections 8.4 and 26.
+
+## D-027: A route is a list of steps that know neither Express nor C#
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Until now a route was one status and one JSON value. Conditions and values of the request
+  need more, and section 26 keeps the model independent of both frameworks.
+- Decision: `src/models/behavior.ts` describes a route with two kinds of steps, `respond` and `decide`,
+  and with values and conditions that have no side effect. Query values keep the meaning they have in
+  Express: missing, one text or a list. The generated project reads them through a small file of its
+  own, `Support/QueryValues.cs`.
+- Reason: Turning Express code straight into C# text, as in the experiment of D-024, was rejected,
+  because later releases compare and check the model. `Request.Query` of ASP.NET Core was rejected,
+  because it ignores the case of names.
+- Consequence: The `canonical-model` skill explains how to extend it. The version, the schema and
+  the source line of each step wait for V0.4.

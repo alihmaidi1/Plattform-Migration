@@ -5,11 +5,14 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 
 ## Works now
 
-- The analysis reads direct GET, POST, PUT, PATCH and DELETE routes with a static JSON response and reports every other route with its file and line. See
+- The analysis reads direct GET, POST, PUT, PATCH and DELETE routes that send JSON, and reports every other route with its file and line. See
   [supported patterns](supported-patterns.md).
 - A file that loads the whole module of the app, such as with `require("./app")`, is
   reported, because routes added there are not read. The cases that are still missed
   are in the [known limitations](supported-patterns.md#known-limitations-of-the-analysis).
+- A route can use `req.params` and `req.query` in its response and in conditions of an `if` (D-027).
+- A route that an earlier one hides, or for which ASP.NET Core would choose another order than Express,
+  is reported.
 - In the generated project, a method that a known path does not have answers 404, as in Express
   (D-023).
 - A route that earlier unsupported code may affect, such as one after `app.use(...)`, is
@@ -29,8 +32,8 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   it, the error names the file.
 - `npm run test:e2e` also runs the built command as its own program. It builds the generated
   projects without warnings, checks their layout with `dotnet format`, and compares status,
-  content type and JSON with Express, for `hello-api` and for an app of unusual names and
-  values.
+  content type and JSON with Express, for `hello-api`, for an app of unusual names and
+  values, and for one that uses the path and the query.
 - A project whose `package.json` names another version of Express than 4 or 5 is reported and not
   converted (D-018).
 - Every pull request is type checked, linted, tested, built and compared with
@@ -53,8 +56,7 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 
 ## Next
 
-1. The second [slice of V0.2](roadmap.md#slices-of-v02): route parameters, the query and simple
-   conditions. The `canonical-model` skill is due before it.
+1. The third [slice of V0.2](roadmap.md#slices-of-v02): functions in other files.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
@@ -80,7 +82,6 @@ Add each one at its time, without asking (D-007, D-013):
 
 | Skill | Covers | Due |
 | --- | --- | --- |
-| `canonical-model` | Design and versioning of the behavioral model | Before the second slice of V0.2 (D-025) |
 | `prisma-to-efcore` | Prisma schema and queries to EF Core | Start of V0.6 |
 | `rule-engine` | Rules, their schema and conflicts | Start of V0.8 |
 

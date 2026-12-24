@@ -6,9 +6,15 @@ import { startWithLetter, toName } from "./to-name.js";
  */
 const TAKEN = [
   "controllerbase",
+  "displaymetadataprovidercontext",
   "httpnocontentoutputformatter",
+  "httprequest",
   "iactionresult",
+  "idisplaymetadataprovider",
+  "keepblanktext",
   "program",
+  "querystringenumerable",
+  "queryvalues",
   "results",
   "stringoutputformatter",
   "system",

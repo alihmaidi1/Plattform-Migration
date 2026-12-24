@@ -19,12 +19,14 @@ export interface Interference {
   mayAffect: RouteTest;
 }
 
+/** Routes that were read do not count here: they answer in the new project as well. */
 export function findInterferences(
   usages: readonly ExpressUsage[],
+  readCalls: ReadonlySet<ts.CallExpression>,
   unreadCode: readonly Problem[],
 ): Interference[] {
   return [
-    ...usages.flatMap(findInUsage),
+    ...usages.flatMap((usage) => findInUsage(usage, readCalls)),
     ...unreadCode.map(({ file, position }) => ({
       file,
       position,
@@ -34,7 +36,10 @@ export function findInterferences(
   ];
 }
 
-function findInUsage(usage: ExpressUsage): Interference[] {
+function findInUsage(
+  usage: ExpressUsage,
+  readCalls: ReadonlySet<ts.CallExpression>,
+): Interference[] {
   switch (usage.kind) {
     case "app-created":
     case "harmless-call":
@@ -49,9 +54,14 @@ function findInUsage(usage: ExpressUsage): Interference[] {
           : interferenceAt(usage.node, () => true),
       ];
     case "app-call": {
-      const mayAffect = findRouteTest(usage.appCall);
+      const { call } = usage.appCall;
+      const mayAffect = readCalls.has(call) ? undefined : findRouteTest(usage.appCall);
       const chained = usage.chainedNames.map((name) => interferenceAt(name, () => true));
-      return mayAffect ? [interferenceAt(usage.appCall.call, mayAffect), ...chained] : chained;
+      if (!mayAffect) return chained;
+      const interference = interferenceAt(call, mayAffect);
+      // Express looks for app.param() at each request, also when it stands below the routes.
+      const timing = usage.appCall.method === "param" ? "around-app" : interference.timing;
+      return [{ ...interference, timing }, ...chained];
     }
   }
 }

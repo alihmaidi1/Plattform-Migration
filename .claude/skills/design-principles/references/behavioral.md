@@ -21,7 +21,7 @@ export function readNumber(text: string, readers: readonly Reader[] = [readHex, 
 }
 ```
 
-- **Here:** `readJson` is a fixed chain of `if` with early returns, which is easier to read.
+- **Here:** `readValue` is a fixed chain of `if` with early returns, which is easier to read.
   Express runs its own handlers in this way, which is why earlier code affects a route (D-011).
 - **Not when:** the handlers are known and few. Write the `if` chain. A list of rules from a
   file (V0.8) is a reason for this form.

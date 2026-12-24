@@ -39,6 +39,7 @@ routes with static JSON, is published.
 | Deciding where code goes | `engine-architecture` |
 | Choosing a structure, principle or design pattern | `design-principles` |
 | Writing or refactoring code | `clean-code` |
+| Changing the model in `src/models/` | `canonical-model` |
 | Reading Express source | `typescript-ast` |
 | Generating C# | `aspnet-generation` |
 | Changing what the command prints or how it ends | `cli-behavior` |

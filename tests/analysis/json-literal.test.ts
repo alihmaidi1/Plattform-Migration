@@ -23,7 +23,9 @@ describe("static JSON", () => {
   ])("evaluates %s", (source, expected) => {
     const { routes, diagnostics } = analyzeBody(source);
     expect(diagnostics).toEqual([]);
-    expect(routes.map((route) => route.response.body)).toEqual([expected]);
+    expect(routes.map((route) => route.steps)).toEqual([
+      [{ kind: "respond", status: 200, body: { kind: "literal", value: expected } }],
+    ]);
   });
 
   it.each([

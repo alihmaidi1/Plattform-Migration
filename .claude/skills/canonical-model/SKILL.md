@@ -1,0 +1,72 @@
+---
+name: canonical-model
+description: The small behavioral model between reading Express and writing C#, with its steps, conditions and values, and how to extend it. Use when changing src/models/, when a source pattern needs a new kind of step, condition or value, or when deciding whether something belongs in the model.
+---
+
+# The behavioral model
+
+`src/models/behavior.ts` says what a route does, without Express and without C#. The analysis
+fills it, and the generation reads it. Sections 5.2, 26 and 34 of the specification ask for this
+separation, and D-027 holds the choices below.
+
+```ts
+app.get("/students/:id", (req, res) => {
+  if (req.params.id === "1") return res.json({ name: "Sara" });
+  res.status(404).json({ error: "Not found" });
+});
+```
+
+becomes the path `/students/{id}` and these steps:
+
+```ts
+[
+  {
+    kind: "decide",
+    condition: { kind: "equals", input: { kind: "input", from: "path", name: "id" }, to: "1" },
+    then: [{ kind: "respond", status: 200, body: { kind: "literal", value: { name: "Sara" } } }],
+    otherwise: [],
+  },
+  { kind: "respond", status: 404, body: { kind: "literal", value: { error: "Not found" } } },
+]
+```
+
+## What always holds
+
+- Every way through the steps of a route ends with one `respond`, and nothing follows it. The
+  analysis checks this. The generation relies on it.
+- A value or condition has no side effect. So a `const` is no step: whoever reads its name gets
+  the value behind it.
+- A static list or object is one `literal`. `list` and `record` stand only for those with a value
+  of the request inside. `expandLiteral` in the generation opens a literal, so both are written by
+  the same code.
+- A path parameter stands in braces, as in OpenAPI. Ask `src/models/route-path.ts` how two paths
+  relate. Do not compare them yourself.
+
+## Say what it means, not how it is written
+
+Name a kind after its meaning, and write the exact meaning next to it, including a missing value,
+empty text and a list. Both sides depend on it.
+
+| JavaScript | Kind | Why not the JavaScript word |
+| --- | --- | --- |
+| `if (req.query.q)` | `filled` | "Truthy" is an idea of JavaScript |
+| `=== undefined` | `missing` | C# has no `undefined` |
+| `typeof x === "string"` | `single` | It tells one value from a repeated one |
+
+The test for a new name: could another source framework fill it, and another target read it?
+
+## Adding a kind
+
+1. Find out first how Express and .NET behave, with running servers and the difficult values:
+   missing, empty, blank, repeated, another case, encoded characters.
+2. See whether the existing kinds can say it. `!==` is `not` around `equals`, not a new kind.
+3. Add it to the union. `npm run typecheck` and `npm run lint` then show each `switch` that has to
+   handle it. `walk-steps.ts` must also find the inputs and texts inside it.
+4. Read it, write it, and test each side alone. Then add it to `tests/e2e/request-values.ts`.
+5. If one side cannot do it exactly, report the route. Never store a guess in the model.
+
+## Not yet
+
+- V0.4 adds the version number, the JSON schema and the source line of each step
+  ([roadmap](../../../docs/roadmap.md)). Until then the model never leaves the memory of one run.
+- Do not add an identifier, a confidence or an empty field for a later release.

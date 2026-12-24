@@ -14,6 +14,13 @@
     "body": { "available": false, "retryAfterSeconds": 30 }
   },
   {
+    "method": "GET",
+    "path": "/hello/Sara",
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "body": { "message": "Hello, Sara!" }
+  },
+  {
     "method": "POST",
     "path": "/hello",
     "status": 201,

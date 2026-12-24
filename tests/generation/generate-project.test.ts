@@ -6,7 +6,7 @@ function route(path: string, body: JsonValue = 1, status = 200): RouteModel {
   return {
     method: "GET",
     path,
-    response: { status, body },
+    steps: [{ kind: "respond", status, body: { kind: "literal", value: body } }],
     source: { file: "src/app.ts", line: 6 },
     comments: [],
     lostComments: [],
@@ -143,10 +143,14 @@ describe("names", () => {
     ["/a/type", "AController", "GetType2"],
     ["/get/controller", "GetController", "GetController2"],
     ["/a/hash-code", "AController", "GetHashCode2"],
+    ["/students/{id}", "StudentsController", "GetById"],
+    ["/students/{id}/courses/{course_id}", "StudentsController", "GetByIdCoursesByCourseId"],
+    ["/{page}", "HomeController", "GetByPage"],
+    ["/api/v1/{id}", "V1Controller", "GetById"],
   ])("names the controller and action of %s", (path, controller, action) => {
     const code = writeControllers(route(path));
     expect(code).toContain(`public class ${controller} :`);
-    expect(code).toContain(`public IActionResult ${action}()`);
+    expect(code).toContain(`public IActionResult ${action}(`);
   });
 
   it.each<[HttpMethod, string]>([

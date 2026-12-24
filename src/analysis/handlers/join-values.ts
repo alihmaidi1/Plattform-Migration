@@ -1,0 +1,48 @@
+import type { Input, JsonValue, Value } from "../../models/index.js";
+
+type TextPart = string | Input;
+
+/** A list. It is a literal itself when all its items are. */
+export function joinItems(items: readonly Value[]): Value {
+  const literals = findLiterals(items);
+  return literals ? { kind: "literal", value: literals } : { kind: "list", items: [...items] };
+}
+
+/** A record. A repeated name keeps the last value, as in JavaScript. */
+export function joinFields(entries: readonly (readonly [string, Value])[]): Value {
+  const fields = Object.fromEntries(entries);
+  const names = Object.keys(fields);
+  const literals = findLiterals(Object.values(fields));
+  if (!literals) return { kind: "record", fields };
+  return {
+    kind: "literal",
+    value: Object.fromEntries(literals.map((value, index) => [names[index] ?? "", value])),
+  };
+}
+
+/** One text of parts that follow each other. */
+export function joinText(parts: readonly TextPart[]): Value {
+  const joined: TextPart[] = [];
+  for (const part of parts) {
+    const last = joined.at(-1);
+    if (typeof part === "string" && typeof last === "string") joined.splice(-1, 1, last + part);
+    else if (part !== "") joined.push(part);
+  }
+  return joined.every((part) => typeof part === "string")
+    ? { kind: "literal", value: joined.join("") }
+    : { kind: "text", parts: joined };
+}
+
+/** What a value adds to a text. Nothing for an object, which JavaScript writes as [object Object]. */
+export function findTextParts(value: Value): readonly TextPart[] | undefined {
+  if (value.kind === "input") return [value];
+  if (value.kind === "text") return value.parts;
+  if (value.kind !== "literal") return;
+  const { value: literal } = value;
+  return typeof literal === "object" && literal !== null ? undefined : [String(literal)];
+}
+
+function findLiterals(values: readonly Value[]): JsonValue[] | undefined {
+  const literals = values.flatMap((value) => (value.kind === "literal" ? [value.value] : []));
+  return literals.length === values.length ? literals : undefined;
+}

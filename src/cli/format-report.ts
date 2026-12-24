@@ -1,9 +1,14 @@
-import type { Diagnostic, RouteModel, SourceLocation } from "../models/index.js";
+import {
+  type Diagnostic,
+  findFunctions,
+  type RouteModel,
+  type SourceLocation,
+} from "../models/index.js";
 import type { Conversion } from "./convert.js";
 
 /** The text that the user sees after a conversion. */
 export function formatReport({ routes, diagnostics }: Conversion, output: string): string {
-  const lost = routes.flatMap(({ lostComments }) => lostComments);
+  const lost = findLostComments(routes);
   return [
     ...(routes.length > 0 ? [formatRoutes(routes, output)] : []),
     ...(diagnostics.length > 0 ? [formatProblems(diagnostics)] : []),
@@ -19,6 +24,12 @@ function formatRoutes(routes: readonly RouteModel[], output: string): string {
   return `Converted ${count(routes, "route")} to ${output}:\n${lines.join("")}`;
 }
 
+/** The comments of the routes, and of the functions that they call. */
+function findLostComments(routes: readonly RouteModel[]): SourceLocation[] {
+  const functions = findFunctions(routes.flatMap(({ steps }) => steps));
+  return [...routes, ...functions].flatMap(({ lostComments }) => lostComments);
+}
+
 /** The routes are converted, so this is not a list of problems. */
 function formatLostComments(comments: readonly SourceLocation[]): string {
   const lines = comments.map((place) => `  ${formatPlace(place)}\n`);
@@ -26,9 +37,10 @@ function formatLostComments(comments: readonly SourceLocation[]): string {
 }
 
 function formatProblems(diagnostics: readonly Diagnostic[]): string {
-  const lines = diagnostics.map(
-    ({ source, code, message }) => `  ${formatPlace(source)}  ${code}\n    ${message}\n`,
-  );
+  const lines = diagnostics.map(({ source, code, message, cause }) => {
+    const reason = cause ? `    The cause is at ${formatPlace(cause)}.\n` : "";
+    return `  ${formatPlace(source)}  ${code}\n    ${message}\n${reason}`;
+  });
   return `Not converted, ${count(diagnostics, "problem")}:\n${lines.join("")}`;
 }
 

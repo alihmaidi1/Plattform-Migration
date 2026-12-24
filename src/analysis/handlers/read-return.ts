@@ -1,0 +1,16 @@
+import type ts from "typescript";
+import type { Step } from "../../models/index.js";
+import { failure, reportResult, type Result, success } from "../problems/index.js";
+import type { FunctionScope } from "./function-scope.js";
+import { isUndefined } from "./is-undefined.js";
+import { readValue } from "./read-value.js";
+
+/** Reads what a function gives back. Without a value, it gives back `undefined`. */
+export function readReturn(result: ts.Expression | undefined, scope: FunctionScope): Result<Step> {
+  if (!result || isUndefined(result, scope.project.checker)) return success(GIVES_NOTHING);
+  const value = readValue(result, scope);
+  if (value.ok) return success({ kind: "return", value: value.value });
+  return value.problem.cause ? value : failure(reportResult(value.problem));
+}
+
+export const GIVES_NOTHING: Step = { kind: "return", value: { kind: "nothing" } };

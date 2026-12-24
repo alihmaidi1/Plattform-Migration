@@ -8,8 +8,10 @@ export interface RouteModel {
   path: string;
   steps: Step[];
   source: SourceLocation;
-  /** The lines of the comments directly above the route. */
+  /** Where the function of the route stands, when it is not written in the route itself. */
+  handler?: SourceLocation;
+  /** The lines of the comments directly above the route, and above its function. */
   comments: string[];
-  /** The comments inside the route or behind it, which are not copied. */
+  /** The comments inside the route and its function, or behind them, which are not copied. */
   lostComments: SourceLocation[];
 }

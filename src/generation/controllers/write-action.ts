@@ -1,30 +1,45 @@
 import {
   findParameterNames,
-  isParameter,
   type Input,
+  isParameter,
   type RouteModel,
+  type SourceLocation,
 } from "../../models/index.js";
-import { findQueryInputs } from "../behavior/index.js";
-import { writeComment, writeCommentLine, writePropertyName, writeString } from "../csharp/index.js";
-import { type NamedInput, nameInputs, nameMethod } from "../names/index.js";
+import { findKeptValues, findQueryInputs } from "../behavior/index.js";
+import {
+  createNames,
+  type MethodNames,
+  type Names,
+  writeComment,
+  writeCommentLine,
+  writeSteps,
+  writeString,
+} from "../csharp/index.js";
+import { nameMethod, nameVariables, type Variable } from "../names/index.js";
 import { fillTemplate, findIndent, readTemplate } from "../templates/index.js";
-import { writeSteps } from "./write-steps.js";
 
 /** The method of a controller that answers one route. */
-export function writeAction(route: RouteModel, action: string): string {
-  const { method, path, source, comments } = route;
+export function writeAction(route: RouteModel, action: string, methods: MethodNames): string {
+  const { method, path, source, handler, comments, steps } = route;
   const template = readTemplate("Action.cs");
   const commentIndent = findIndent(template, "source");
-  const inputs = nameInputs([...findPathInputs(path), ...findQueryInputs(route.steps)]);
+  const pathInputs = findPathInputs(path);
+  const values = [...pathInputs, ...findQueryInputs(steps), ...findKeptValues(steps)];
+  const variables = nameVariables(values);
+  const names = createNames(variables, methods);
   return fillTemplate(template, {
-    source: writeComment(`${source.file}:${String(source.line)}`),
+    source: writeComment([source, ...(handler ? [handler] : [])].map(formatPlace).join(", ")),
     comments: comments.map((line) => writeCommentLine(line, commentIndent)).join(""),
     method: nameMethod(method),
-    path: writeString(writeRoutePath(path, inputs)),
+    path: writeString(writeRoutePath(path, variables)),
     action,
-    parameters: inputs.filter(isFromPath).map(writeParameter).join(", "),
-    body: writeBody(route, inputs, findIndent(template, "body")),
+    parameters: pathInputs.map((input) => `string ${names.findVariable(input)}`).join(", "),
+    body: writeBody(route, names, findIndent(template, "body")),
   });
+}
+
+function formatPlace({ file, line }: SourceLocation): string {
+  return `${file}:${String(line)}`;
 }
 
 function findPathInputs(path: string): Input[] {
@@ -32,33 +47,22 @@ function findPathInputs(path: string): Input[] {
 }
 
 /** ASP.NET Core connects a parameter of the method to the part of the path with its name. */
-function writeRoutePath(path: string, inputs: readonly NamedInput[]): string {
-  const names = inputs.filter(isFromPath).map(({ name }) => `{${name}}`);
+function writeRoutePath(path: string, variables: readonly Variable[]): string {
+  // The values of the path come first.
+  const names = variables.map(({ name }) => `{${name}}`);
   return path
     .split("/")
     .map((segment) => (isParameter(segment) ? names.shift() : segment))
     .join("/");
 }
 
-function isFromPath({ input }: NamedInput): boolean {
-  return input.from === "path";
-}
-
-function writeParameter({ name }: NamedInput): string {
-  return `string ${writePropertyName(name)}`;
-}
-
-function writeBody({ steps }: RouteModel, inputs: readonly NamedInput[], indent: string): string {
-  const writeInput = ({ from, name }: Input) => {
-    const found = inputs.find(({ input }) => input.from === from && input.name === name);
-    if (!found) throw new Error(`The route has no value ${name} in its ${from}`);
-    return writePropertyName(found.name);
-  };
-  const reads = inputs
-    .filter((input) => !isFromPath(input))
-    .map(
-      ({ input }) => `var ${writeInput(input)} = Request.ReadQuery(${writeString(input.name)});`,
-    );
-  const code = writeSteps(steps, indent, writeInput);
-  return reads.length === 0 ? code : `${reads.join(`\n${indent}`)}\n\n${indent}${code}`;
+function writeBody({ steps }: RouteModel, names: Names, indent: string): string {
+  const reads = findQueryInputs(steps).map(
+    (input) => `var ${names.findVariable(input)} = Request.ReadQuery(${writeString(input.name)});`,
+  );
+  const code = writeSteps(steps, indent, names);
+  if (reads.length === 0) return code;
+  // Variables stand together, before the empty line.
+  const gap = steps[0]?.kind === "keep" ? "\n" : "\n\n";
+  return `${reads.join(`\n${indent}`)}${gap}${indent}${code}`;
 }

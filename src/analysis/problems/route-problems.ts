@@ -81,8 +81,12 @@ export function reportHandlerCount(call: ts.Node): Problem {
   );
 }
 
-export function reportHandlerNotInline(handler: ts.Node): Problem {
-  return problemAt(handler, "unsupported-route-handler", "The handler is not an inline function.");
+export function reportHandlerNotFound(handler: ts.Node): Problem {
+  return problemAt(
+    handler,
+    "unsupported-route-handler",
+    "The handler is neither an inline function nor the name of one at the top level of a project file.",
+  );
 }
 
 export function reportHandlerParameters(handler: ts.Node): Problem {
@@ -105,7 +109,7 @@ export function reportStatement(statement: ts.Node): Problem {
   return problemAt(
     statement,
     "unsupported-route-handler",
-    "The handler does something here that is not supported. It can read req.params and req.query, use if, and end with res.json() or res.status().json().",
+    "The handler does something here that is not supported. It can read req.params and req.query, call functions that compute a value, use if, and end with res.json() or res.status().json().",
   );
 }
 
@@ -121,7 +125,7 @@ export function reportCondition(condition: ts.Node): Problem {
   return problemAt(
     condition,
     "unsupported-route-handler",
-    "The condition is not supported. It can check a value of req.params or req.query, or compare one with a text, undefined or another one through === and !==.",
+    "The condition is not supported. It can check a value of req.params, req.query, a parameter or a function, or compare one with a text, undefined, null or another one through === and !==.",
   );
 }
 
@@ -137,7 +141,7 @@ export function reportMissingBody(value: ts.Node): Problem {
   return problemAt(
     value,
     "unsupported-response-body",
-    "The whole response is a value of the query. Without that value, Express sends no JSON.",
+    "The whole response is a value that can be missing, such as one of the query. Express then sends no JSON.",
   );
 }
 
@@ -146,5 +150,13 @@ export function reportResponseBody(value: ts.Node): Problem {
     value,
     "unsupported-response-body",
     "The response body is not a static JSON literal.",
+  );
+}
+
+export function reportUnclearField(field: ts.Node): Problem {
+  return problemAt(
+    field,
+    "unsupported-response-body",
+    "The value of this field can be both null and undefined. Express sends the one and leaves out the other.",
   );
 }

@@ -83,6 +83,21 @@ describe("migration convert", () => {
     expect(readFiles(output).join("\n")).toContain("    // Source: app.ts:4\n    // above\n");
   });
 
+  it("names the cause in another file, and lists the comments of functions once", async () => {
+    const source = writeSource(`import express from "express";
+import { known, unknown } from "./rules";
+const app = express();
+app.get("/a", (req, res) => res.json([known("1"), known("2")]));
+app.get("/b", (req, res) => res.json(unknown("1")));
+`);
+    const rules = `export const known = (id) => id === "1"; // behind\nexport const unknown = (id) => id * 2;\n`;
+    writeFileSync(join(source, "rules.ts"), rules);
+    const { stdout } = await run("convert", source, output);
+    expect(stdout).toContain("  app.ts:5  unsupported-function\n");
+    expect(stdout).toContain("\n    The cause is at rules.ts:2.\n");
+    expect(stdout).toContain("Not copied from converted routes, 1 comment:\n  rules.ts:1\n");
+  });
+
   it.each([
     ["line endings of Windows", (code: string) => code.replaceAll("\n", "\r\n")],
     ["a byte order mark", (code: string) => `\ufeff${code}`],

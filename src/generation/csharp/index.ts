@@ -1,6 +1,6 @@
-export { writePropertyName } from "./property-names.js";
+export { createNames, type MethodNames } from "./create-names.js";
 export { writeComment, writeCommentLine } from "./write-comment.js";
-export { writeCondition } from "./write-condition.js";
-export type { WriteInput } from "./write-input.js";
+export type { Names } from "./write-operand.js";
+export { writeSteps } from "./write-steps.js";
 export { writeString } from "./write-string.js";
-export { writeValue } from "./write-value.js";
+export { writeType } from "./write-type.js";

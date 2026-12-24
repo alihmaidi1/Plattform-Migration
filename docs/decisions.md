@@ -396,3 +396,19 @@
   because it ignores the case of names.
 - Consequence: The `canonical-model` skill explains how to extend it. The version, the schema and
   the source line of each step wait for V0.4.
+
+## D-028: Each source file with functions becomes one static class
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: Routes call functions that stand in other files. The [roadmap](roadmap.md) says that in V0.2
+  each source file becomes one C# file.
+- Decision: The function of a route becomes its action in the controller. The functions that it calls
+  become static methods of a class for their source file, such as `Functions/StudentRulesFunctions.cs`
+  for `src/student.rules.ts`. A parameter is a `string` when every call gives it a text, and an
+  `object?` otherwise. A result has the type that covers all its values.
+- Reason: Writing the content of a function into every action that calls it needs no new kind of
+  step, but it repeats code and loses the names and files that the developer chose. The end
+  `Functions` keeps a class such as `User` or `Path` apart from names of .NET.
+- Consequence: Only functions that compute a value are followed. Those that get `req` or `res` come with
+  the middleware in the last slice of V0.2. V0.3 may turn these classes into services.

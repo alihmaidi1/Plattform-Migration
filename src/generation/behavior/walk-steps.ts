@@ -1,97 +1,125 @@
-import type { Condition, Input, RouteModel, Step, Value } from "../../models/index.js";
+import {
+  findFunctions,
+  findKinds,
+  findValues,
+  type FunctionModel,
+  type Input,
+  isOnly,
+  type NamedValue,
+  type Operand,
+  type Step,
+  type Value,
+} from "../../models/index.js";
 import { expandLiteral } from "./expand-literal.js";
-
-type SimpleCondition = Exclude<Condition, { kind: "not" | "all" | "any" }>;
 
 /** The query values that the steps use, each one once, in the order of their first use. */
 export function findQueryInputs(steps: readonly Step[]): Input[] {
-  const inputs = [
-    ...findConditions(steps).flatMap(findConditionInputs),
-    ...findBodies(steps).flatMap(findValueInputs),
-  ].filter(({ from }) => from === "query");
+  const inputs = findValues(steps)
+    .filter((value) => value.kind === "input")
+    .filter(({ from }) => from === "query");
   return [...new Map(inputs.map((input) => [input.name, input])).values()];
 }
 
-export function usesQuery({ steps }: Pick<RouteModel, "steps">): boolean {
-  return findQueryInputs(steps).length > 0;
+/** The names under which the steps store results. */
+export function findKeptValues(steps: readonly Step[]): NamedValue[] {
+  return findKeepSteps(steps).map(({ name, value }) => ({
+    kind: "named",
+    name,
+    can: findKinds(value),
+  }));
 }
 
-/** Every text and field name that the generated code will hold. */
+/** True when the C# code of the steps needs the methods of `Support/QueryValues.cs`. */
+export function usesQueryValues(steps: readonly Step[]): boolean {
+  return findValues(steps).some((value) => {
+    if (value.kind === "input") return value.from === "query";
+    if (value.kind === "text") {
+      return value.parts.some((part) => typeof part !== "string" && needsToText(part));
+    }
+    return value.kind === "record" && Object.values(value.fields).some(mayBeMissing);
+  });
+}
+
+/** True when JavaScript and C# write the value differently inside a text. */
+export function needsToText(part: Operand): boolean {
+  return !isOnly(part, "text");
+}
+
+export function mayBeMissing(value: Value): boolean {
+  return findKinds(value).includes("missing");
+}
+
+/** Every text and field name that the generated code will hold, also in the called functions. */
 export function findTexts(steps: readonly Step[]): string[] {
-  return [
-    ...findQueryInputs(steps).map(({ name }) => name),
-    ...findConditions(steps).flatMap(findConditionTexts),
-    ...findBodies(steps).flatMap(findValueTexts),
-  ];
+  const allSteps = [steps, ...findFunctions(steps).map((called) => called.steps)];
+  return allSteps.flatMap(findValues).flatMap(findOwnTexts);
 }
 
-/** The levels of lists and objects in the deepest response. */
+/** The most levels of lists and objects that a response can have. */
 export function measureDepth(steps: readonly Step[]): number {
-  return Math.max(0, ...findBodies(steps).map(measureValue));
+  return measureSteps(steps, new Map());
 }
 
-function findBodies(steps: readonly Step[]): Value[] {
-  return steps.flatMap((step) =>
-    step.kind === "respond" ? [step.body] : findBodies([...step.then, ...step.otherwise]),
-  );
+/** `known` holds the depth of each function, because functions can share many others. */
+type KnownDepths = Map<FunctionModel, number>;
+
+function measureSteps(steps: readonly Step[], known: KnownDepths): number {
+  const stored = findKeepSteps(steps).map(({ value }) => value);
+  // A response can hold a stored result at its deepest place.
+  return measureDeepest(findResults(steps), known) + measureDeepest(stored, known);
 }
 
-/** The conditions of all steps, without `not`, `all` and `any`. */
-function findConditions(steps: readonly Step[]): SimpleCondition[] {
-  return steps.flatMap((step) =>
-    step.kind === "respond"
-      ? []
-      : [
-          ...splitCondition(step.condition),
-          ...findConditions(step.then),
-          ...findConditions(step.otherwise),
-        ],
-  );
+function measureDeepest(values: readonly Value[], known: KnownDepths): number {
+  return Math.max(0, ...values.map((value) => measureValue(value, known)));
 }
 
-function splitCondition(condition: Condition): SimpleCondition[] {
-  if ("conditions" in condition) return condition.conditions.flatMap(splitCondition);
-  return "condition" in condition ? splitCondition(condition.condition) : [condition];
-}
-
-function findConditionInputs(condition: SimpleCondition): Input[] {
-  if (condition.kind !== "equals" || typeof condition.to === "string") return [condition.input];
-  return [condition.input, condition.to];
-}
-
-function findConditionTexts(condition: SimpleCondition): string[] {
-  return condition.kind === "equals" && typeof condition.to === "string" ? [condition.to] : [];
-}
-
-function findValueInputs(value: Value): Input[] {
-  if (value.kind === "input") return [value];
-  if (value.kind === "text") return value.parts.filter((part) => typeof part !== "string");
-  return findInnerValues(value).flatMap(findValueInputs);
-}
-
-function findValueTexts(value: Value): string[] {
-  const expanded = expandLiteral(value);
-  const inner = findInnerValues(value).flatMap(findValueTexts);
-  switch (expanded.kind) {
-    case "scalar":
-      return typeof expanded.value === "string" ? [expanded.value] : [];
-    case "text":
-      return expanded.parts.filter((part) => typeof part === "string");
-    case "record":
-      return [...Object.keys(expanded.fields), ...inner];
-    case "input":
-    case "list":
-      return inner;
+function measureValue(value: Value, known: KnownDepths): number {
+  if (value.kind === "call") {
+    const { function: called } = value;
+    const depth = known.get(called) ?? measureSteps(called.steps, known);
+    known.set(called, depth);
+    return depth;
   }
-}
-
-function measureValue(value: Value): number {
   const { kind } = expandLiteral(value);
-  if (kind === "list" || kind === "record") {
-    return 1 + Math.max(0, ...findInnerValues(value).map(measureValue));
+  if (kind === "list" || kind === "record")
+    return 1 + measureDeepest(findInnerValues(value), known);
+  return findKinds(value).includes("texts") ? 1 : 0;
+}
+
+function findKeepSteps(steps: readonly Step[]): Extract<Step, { kind: "keep" }>[] {
+  return steps.flatMap((step) => {
+    if (step.kind === "decide") return findKeepSteps([...step.then, ...step.otherwise]);
+    return step.kind === "keep" ? [step] : [];
+  });
+}
+
+/** What the steps send or give back. */
+function findResults(steps: readonly Step[]): Value[] {
+  return steps.flatMap((step) => {
+    switch (step.kind) {
+      case "respond":
+        return [step.body];
+      case "return":
+        return [step.value];
+      case "keep":
+        return [];
+      case "decide":
+        return findResults([...step.then, ...step.otherwise]);
+    }
+  });
+}
+
+/** The texts of a value, without those of the values that `findValues` gives next to it. */
+function findOwnTexts(value: Value): string[] {
+  if (value.kind === "input") return [value.name];
+  if (value.kind === "record") return Object.keys(value.fields);
+  if (value.kind !== "literal") return [];
+  const expanded = expandLiteral(value);
+  if (expanded.kind === "scalar") {
+    return typeof expanded.value === "string" ? [expanded.value] : [];
   }
-  // A query value can be a list of texts.
-  return value.kind === "input" && value.from === "query" ? 1 : 0;
+  const names = expanded.kind === "record" ? Object.keys(expanded.fields) : [];
+  return [...names, ...findInnerValues(value).flatMap(findOwnTexts)];
 }
 
 function findInnerValues(value: Value): Value[] {

@@ -20,6 +20,8 @@ output/
   Controllers/
     HelloController.cs
     MaintenanceController.cs
+  Functions/               a class for each source file whose functions the routes call
+    StudentRulesFunctions.cs
   Support/                 only what the routes need
     KeepBlankText.cs       with parameters in a path
     QueryValues.cs         with values of the query
@@ -85,7 +87,9 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | Project and namespace | The name of the source folder | `hello-api` gives `HelloApi` |
 | Controller | The first path segment. Skip a leading `api` and `v1` while another segment follows | `/api/v1/students` gives `StudentsController` |
 | Action | The HTTP method and the segments after that one, with `By` before a parameter | POST `/students/top` gives `PostTop`, GET `/students/{id}` gives `GetById` |
-| Path or query value | Small first letter | `student-id` gives `studentId` |
+| Class for functions | The source file, or its folder for `index.ts`, with `Functions` | `student.rules.ts` gives `StudentRulesFunctions` |
+| Function | Large first letter | `isKnown` gives `IsKnown` |
+| Path or query value, parameter or stored result | Small first letter | `student-id` gives `studentId` |
 
 - The path `/` gives `HomeController`.
 - If nothing is left of a name or it starts with a digit, put `App` in front of a
@@ -117,13 +121,31 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 - Do not use `Request.Query` or `[FromQuery]`. Both ignore the case of the name, and Express does not.
 - `KeepBlankText` belongs to every project with path values. Without it `/students/%20` answers 400.
 
+## Functions
+
+```csharp
+    // Source: src/student.rules.ts:8
+    public static bool IsKnown(string id)
+    {
+        return id is "1" || id is "2";
+    }
+```
+
+- The type comes from `writeType`: `string`, `bool` or `object`, with `?` when the value can be missing or
+  `null`. Never take it from a type in the source, which proves nothing about a request (D-023).
+- A stored result is `var error = StudentRulesFunctions.ValidateId(id);`, next to the query values.
+- Always keep the end `Functions` on the class. A class `User` would be hidden by a member of the
+  controller, and `Path` would clash with .NET.
+- `// Source:` of an action also names the place of its function when that is somewhere else.
+
 ## Conditions
 
 | Model | C# | Opposite |
 | --- | --- | --- |
 | `equals` a text | `id is "1"` | `id is not "1"` |
 | `equals` another value | `Equals(id, q)` | `!Equals(id, q)` |
-| `missing` | `q is null` | `q is not null` |
+| `missing`, `null` | `q is null` | `q is not null` |
+| `true` | `RulesFunctions.IsKnown(id)` | `!RulesFunctions.IsKnown(id)` |
 | `filled` | `q is not (null or "")` | `q is null or ""` |
 | `single` | `q is string` | `q is not string` |
 

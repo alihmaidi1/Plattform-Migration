@@ -1,3 +1,4 @@
+import type ts from "typescript";
 import { type Diagnostic, type RouteModel, sortBySource } from "../models/index.js";
 import { findLostComments, findCommentsAbove } from "./comments/index.js";
 import type { Problem } from "./problems/index.js";
@@ -21,16 +22,36 @@ export function buildReport(
   };
 }
 
-function buildDiagnostic({ code, message, file, position }: Problem, root: string): Diagnostic {
-  return { code, message, source: locate(file, position, root) };
+function buildDiagnostic(problem: Problem, root: string): Diagnostic {
+  const { code, message, file, position, cause } = problem;
+  const diagnostic = { code, message, source: locate(file, position, root) };
+  return cause ? { ...diagnostic, cause: locate(cause.file, cause.position, root) } : diagnostic;
 }
 
-function buildRoute({ route, call, statement }: FoundRoute, root: string): RouteModel {
-  const file = call.getSourceFile();
-  return {
+function buildRoute({ route, call, statement, handler }: FoundRoute, root: string): RouteModel {
+  const found = {
     ...route,
-    source: locate(file, call.getStart(), root),
+    source: locate(call.getSourceFile(), call.getStart(), root),
     comments: findCommentsAbove(statement),
-    lostComments: findLostComments(call, statement).map((position) => locate(file, position, root)),
+    lostComments: locateLostComments(call, statement, root),
   };
+  if (!handler) return found;
+  return {
+    ...found,
+    handler: locate(handler.node.getSourceFile(), handler.node.getStart(), root),
+    comments: [...found.comments, ...handler.statements.flatMap(findCommentsAbove)],
+    lostComments: [
+      ...found.lostComments,
+      ...handler.statements.flatMap((part) => locateLostComments(part, part, root)),
+    ],
+  };
+}
+
+function locateLostComments(
+  code: ts.Node,
+  statement: ts.Statement,
+  root: string,
+): RouteModel["lostComments"] {
+  const file = statement.getSourceFile();
+  return findLostComments(code, statement).map((position) => locate(file, position, root));
 }

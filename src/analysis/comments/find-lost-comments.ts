@@ -1,14 +1,17 @@
 import ts from "typescript";
 import { withoutToolComments } from "./without-tool-comments.js";
 
-/** The positions of the comments inside a route, and of those behind it on the same line. */
-export function findLostComments(call: ts.CallExpression, statement: ts.Statement): number[] {
+/**
+ * The positions of the comments inside a route or function, and of those behind it on the same
+ * line. The code is the statement itself or a part of it.
+ */
+export function findLostComments(code: ts.Node, statement: ts.Statement): number[] {
   const { text } = statement.getSourceFile();
-  // The comments before the first token stand above the route.
-  const [, ...tokens] = findTokens(call);
+  // The comments before the first token stand above the code.
+  const [, ...tokens] = findTokens(code);
   const inside = tokens.flatMap((token) => findCommentsAt(text, token.pos));
   // In a chain, the end of the statement belongs to another call.
-  const ends = new Set([call.end, call.parent === statement ? statement.end : call.end]);
+  const ends = new Set([code.end, code.parent === statement ? statement.end : code.end]);
   const behind = [...ends].flatMap((end) => ts.getTrailingCommentRanges(text, end) ?? []);
   return withoutToolComments(text, [...inside, ...behind]).map(({ pos }) => pos);
 }

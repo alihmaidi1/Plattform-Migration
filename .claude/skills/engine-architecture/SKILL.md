@@ -35,13 +35,13 @@ src/analysis/
   project/             opens the source project and lists its files
   express/             finds where Express and the app are used
   routes/              reads each route: its method and path
-  handlers/            reads what the function of a route does
+  handlers/            reads what the function of a route does, and the functions it calls
   comments/            finds the comments of a route
   problems/            Problem, Result and every message
 ```
 
 `problems/`, `project/` and `comments/` import no other folder of the analysis. `express/` may
-use `problems/`, `handlers/` may use both, and `routes/` may use all three. `imports/` uses `express/` and
+use `problems/`, `handlers/` may use both and `project/` and `comments/`, and `routes/` may use all of them. `imports/` uses `express/` and
 `project/`, and `scan/` and `interference/` may use all of these, but not each other. Add a folder when a part has several
 files of its own, not for a single file.
 
@@ -54,8 +54,9 @@ src/generation/
   behavior/            looks through the steps of a route
   setup/               writes Program.cs and the files of Support/
   controllers/         groups routes, and writes each controller and its actions
+  functions/           groups functions by source file, and writes a class for each
   names/               project, controller and action names
-  csharp/              C# strings, comments and values
+  csharp/              C# strings, comments, values, types and statements
   templates/           reads and fills the files of templates/aspnet/
   problems/            what ASP.NET Core cannot repeat, and its messages
 ```
@@ -117,7 +118,7 @@ return { method: "GET", path: "/hello", steps: [respondWith({ ok: true })] };
 
 A model describes what an endpoint does, not how Express or ASP.NET says it.
 
-The types are in `src/models/`: `RouteModel`, `Step`, `Condition`, `Value`, `HttpMethod`, `Diagnostic`, `SourceLocation` and
+The types are in `src/models/`: `RouteModel`, `FunctionModel`, `Step`, `Condition`, `Value`, `HttpMethod`, `Diagnostic`, `SourceLocation` and
 `GeneratedFile`.
 
 Before adding a field, ask whether a different source framework could fill it
@@ -140,7 +141,10 @@ same bug comes back. Before you write a check, look for the function that alread
 | Does a call such as `app.post` belong to a converted HTTP method? | `findHttpMethod` in `analysis/routes/`, from the table `HTTP_METHODS` in `models/` |
 | Which call ends a chain? | `findEndOfChain` in `analysis/express/` |
 | Do two paths match the same requests, or some of them? | `normalizePath`, `isCoveredBy`, `sharesRequests` and `mayBeInFolder` in `models/` |
-| Which value of the request does this code read? | `findInput` in `analysis/handlers/` |
+| Which value of the request, parameter or result does this code read? | `readOperand` in `analysis/handlers/` |
+| Which function does this name stand for? | `findFunction` in `analysis/handlers/` |
+| What can this value be when the project runs? | `findKinds` in `models/` |
+| May this source file be read? | `canReadFile` in `analysis/project/` |
 | Which file does this import load? | `resolveSpecifier` in `analysis/project/` |
 | Which controller does this path belong to? | `nameController` in `generation/names/` |
 | In which order are routes and problems shown? | `sortBySource` in `models/` |
@@ -187,6 +191,7 @@ Each case has one answer, and this table is where it is decided:
 | --- | --- | --- |
 | The source has a pattern that is not supported | A `Result` with a `Problem` | An entry in the report with file and line |
 | ASP.NET Core cannot repeat a route | A `Diagnostic` from `generation/problems/` | The same kind of entry |
+| The model cannot say what the source does, such as a value that is `null` or missing | A `Problem` from the analysis | The same kind of entry |
 | It is unclear whether a route is safe to convert | A `Problem`. Never a guess (D-011) | The same kind of entry |
 | The user has to change something, such as a wrong folder | `StopError` in `src/cli/` | One message, exit code 1 |
 | The disk refuses to read or write files of the user | The error of the disk, turned into a `StopError` in `src/cli/` | The same, and what happened to the files |

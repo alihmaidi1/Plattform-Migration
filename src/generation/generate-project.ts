@@ -1,5 +1,6 @@
 import type { Diagnostic, GeneratedFile, RouteModel } from "../models/index.js";
 import { groupRoutes, writeController } from "./controllers/index.js";
+import { collectFunctionClasses, findMethodNames, writeFunctionClass } from "./functions/index.js";
 import { nameProject } from "./names/index.js";
 import { collectRepeatableRoutes } from "./problems/index.js";
 import { writeSetup } from "./setup/index.js";
@@ -20,11 +21,13 @@ export function generateProject(
 ): GeneratedProject {
   const { routes, diagnostics } = collectRepeatableRoutes(allRoutes);
   const project = nameProject(sourceName);
-  const controllers = groupRoutes(routes).map((group) => writeController(project, group));
+  const classes = collectFunctionClasses(project, routes);
+  const methods = findMethodNames(classes);
   const files = [
     { path: `${project}.csproj`, content: readTemplate("Project.csproj") },
     ...writeSetup(project, routes),
-    ...controllers,
+    ...groupRoutes(routes).map((group) => writeController(project, group, methods)),
+    ...classes.map((functionClass) => writeFunctionClass(project, functionClass, methods)),
   ];
   return {
     files: files.sort((a, b) => (a.path < b.path ? -1 : 1)),

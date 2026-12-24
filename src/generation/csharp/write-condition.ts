@@ -1,13 +1,14 @@
 import {
   type Condition,
   findKinds,
+  isOnly,
   type Operand,
   type Scalar,
   type ValueKind,
 } from "../../models/index.js";
 import { mayBeJson } from "../behavior/index.js";
-import { writeDouble } from "./write-number.js";
-import { type Names, writeOperand } from "./write-operand.js";
+import { writeDouble, writeNumber } from "./write-number.js";
+import { type Names, writeOperand, writeWithDouble } from "./write-operand.js";
 import { writeString } from "./write-string.js";
 import { writeType } from "./write-type.js";
 
@@ -28,12 +29,16 @@ export function writeCondition(condition: Condition, names: Names, form: Form = 
     case "missing":
     case "null":
     case "filled":
+    case "no-number":
     case "typed":
       return writeCheck(condition, names, form);
   }
 }
 
-type Check = Extract<Condition, { kind: "true" | "missing" | "null" | "filled" | "typed" }>;
+type Check = Extract<
+  Condition,
+  { kind: "true" | "missing" | "null" | "filled" | "no-number" | "typed" }
+>;
 
 const TYPES = { text: "string", number: "double", boolean: "bool" };
 
@@ -43,20 +48,31 @@ function writeCheck(check: Check, names: Names, form: Form): string {
   const value = writeOperand(input, names);
   const isOpposite = form === "opposite";
   const not = isOpposite ? "!" : "";
-  // The other values of a body are more than C# patterns for a text can tell apart.
-  if (mayBeJson(input) && kind === "filled") return `${not}${value}.IsFilled()`;
-  if (mayBeJson(input) && kind === "null") return `${not}${value}.IsJsonNull()`;
   switch (kind) {
     case "true":
       return `${not}${value}`;
-    case "missing":
+    case "no-number":
+      return `${not}double.IsNaN(${value})`;
     case "null":
+      if (mayBeJson(input)) return `${not}${value}.IsJsonNull()`;
+      return `${value} ${isOpposite ? "is not null" : "is null"}`;
+    case "missing":
       return `${value} ${isOpposite ? "is not null" : "is null"}`;
     case "filled":
-      return `${value} ${isOpposite ? 'is null or ""' : 'is not (null or "")'}`;
+      return writeFilled(value, input, isOpposite);
     case "typed":
-      return `${writeAsObject(value, input, check.as)} ${isOpposite ? "is not" : "is"} ${TYPES[check.as]}`;
+      return `${writeAsObject(writeWithDouble(input, names), input, check.as)} ${isOpposite ? "is not" : "is"} ${TYPES[check.as]}`;
   }
+}
+
+/** Asks whether a value counts as true in JavaScript, where an empty text does not. */
+function writeFilled(value: string, input: Operand, isOpposite: boolean): string {
+  // The other values of a body are more than C# patterns for a text can tell apart.
+  if (mayBeJson(input)) return `${isOpposite ? "!" : ""}${value}.IsFilled()`;
+  if (isOnly(input, "item", "items", "missing", "null")) {
+    return `${value} ${isOpposite ? "is null" : "is not null"}`;
+  }
+  return `${value} ${isOpposite ? 'is null or ""' : 'is not (null or "")'}`;
 }
 
 function writeEquals(
@@ -64,11 +80,28 @@ function writeEquals(
   names: Names,
   form: Form,
 ): string {
+  const isOpposite = form === "opposite";
+  const operator = isOpposite ? "!=" : "==";
+  if (typeof to === "number" && isOnly(input, "number", "missing", "null")) {
+    return `${writeOperand(input, names)} ${operator} ${writeNumber(to)}`;
+  }
   if (typeof to !== "object") {
     const value = writeAsObject(writeOperand(input, names), input, findScalarKind(to));
-    return `${value} ${form === "opposite" ? "is not" : "is"} ${writeScalar(to)}`;
+    return `${value} ${isOpposite ? "is not" : "is"} ${writeScalar(to)}`;
   }
-  return `${form === "opposite" ? "!" : ""}Equals(${writeOperand(input, names)}, ${writeOperand(to, names)})`;
+  if (haveOneType(input, to)) {
+    return `${writeOperand(input, names)} ${operator} ${writeOperand(to, names)}`;
+  }
+  const values = [input, to].map((operand) => writeWithDouble(operand, names));
+  return `${isOpposite ? "!" : ""}Equals(${values.join(", ")})`;
+}
+
+/** True when `==` compares two texts, two numbers or two answers, and not two objects. */
+function haveOneType(one: Operand, other: Operand): boolean {
+  const [type, second] = [one, other].map((operand) =>
+    writeType(findKinds(operand)).replace("?", ""),
+  );
+  return type === second && type !== "object";
 }
 
 /**

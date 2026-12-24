@@ -3,19 +3,16 @@ import {
   type Condition,
   findKinds,
   isOnly,
-  isRequestLike,
   mayBeMissing,
   type Operand,
   type Scalar,
   type ValueKind,
 } from "../../models/index.js";
 import { failure, reportCondition, type Result, success } from "../problems/index.js";
+import { findPlainLiteral, isUndefined, unwrap } from "../syntax/index.js";
 import { findConstantValue } from "./find-constant.js";
-import { findPlainLiteral } from "./find-plain-literal.js";
 import type { FunctionScope } from "./function-scope.js";
-import { isUndefined } from "./is-undefined.js";
 import { readOperand } from "./read-operand.js";
-import { unwrap } from "./unwrap.js";
 
 /** Reads `one === other`. */
 export function readComparison(node: ts.BinaryExpression, scope: FunctionScope): Result<Condition> {
@@ -43,9 +40,7 @@ function findComparison(
   const to = findScalar(right, scope) ?? findOperand(right, scope);
   if (to === undefined) return;
   const isAsked =
-    typeof to === "object"
-      ? mayBe(input, "text") && areComparable(input, to)
-      : mayBe(input, findScalarKind(to));
+    typeof to === "object" ? areComparable(input, to) : mayBe(input, findScalarKind(to));
   return isAsked ? { kind: "equals", input, to } : undefined;
 }
 
@@ -98,11 +93,42 @@ function mayBe(operand: Operand, kind: ValueKind): boolean {
 
 /** False when the answer depends on more than the two values. */
 function areComparable(one: Operand, other: Operand): boolean {
-  if (!isRequestLike(one) || !isRequestLike(other)) return false;
+  if (!isPlain(one) || !isPlain(other) || !canBeEqual(one, other)) return false;
+  if (mayBothBeNaN(one, other)) return false;
   if (!mayBeTexts(one) || !mayBeTexts(other)) return true;
   // Two lists are equal only when they are the same one. Express 5 reads the query again each
   // time, so a repeated name gives two lists that differ. A parameter may hold either.
   return one.kind === "input" && other.kind === "input" && one.name !== other.name;
+}
+
+function isPlain(operand: Operand): boolean {
+  return isOnly(operand, "text", "texts", "missing", "null", "json", "number", "boolean");
+}
+
+/**
+ * NaN does not equal itself, but a target may say so when it compares values of any type. An item
+ * of a list, JSON and a count never hold it.
+ */
+function mayBothBeNaN(one: Operand, other: Operand): boolean {
+  const operands = [one, other];
+  const areNumbers = operands.every((operand) => isOnly(operand, "number", "missing", "null"));
+  return !areNumbers && operands.every(mayBeNaN);
+}
+
+function mayBeNaN(operand: Operand): boolean {
+  const isWorkedOut = ["named", "call", "conversion"].includes(operand.kind);
+  return isWorkedOut && findKinds(operand).includes("number");
+}
+
+/** False for a text and a number, which `===` never finds equal, so the source has a mistake. */
+function canBeEqual(one: Operand, other: Operand): boolean {
+  const others = findKinds(other);
+  // C# writes null and a missing value alike.
+  const hasNull = [one, other].some((operand) => findKinds(operand).includes("null"));
+  if (hasNull && (mayBeMissing(one) || mayBeMissing(other))) return false;
+  return findKinds(one).some(
+    (kind) => mayBe(other, kind) || (kind === "json" && others.length > 0),
+  );
 }
 
 function mayBeTexts(operand: Operand): boolean {

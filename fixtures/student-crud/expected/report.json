@@ -1,0 +1,18 @@
+[
+  {
+    "code": "unsupported-route-handler",
+    "message": "The handler does something here that is not supported. It can read req.params, req.query and req.body, call functions that compute a value, use if, and end with res.json() or res.status().json().",
+    "source": {
+      "file": "src/app.ts",
+      "line": 36
+    }
+  },
+  {
+    "code": "unsupported-route-handler",
+    "message": "The handler does something here that is not supported. It can read req.params, req.query and req.body, call functions that compute a value, use if, and end with res.json() or res.status().json().",
+    "source": {
+      "file": "src/app.ts",
+      "line": 46
+    }
+  }
+]

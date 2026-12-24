@@ -39,8 +39,17 @@ export default {
     {
       name: "analysis-base-folders-stand-alone",
       severity: "error",
-      from: { path: "^src/analysis/(comments|problems|project)/" },
+      from: { path: "^src/analysis/(comments|problems|project|syntax)/" },
       to: { path: "^src/analysis/", pathNot: "^src/analysis/$1/" },
+    },
+    {
+      name: "lists-use-only-base-folders",
+      severity: "error",
+      from: { path: "^src/analysis/lists/" },
+      to: {
+        path: "^src/analysis/",
+        pathNot: "^src/analysis/(comments|express|lists|problems|project|syntax)/",
+      },
     },
     {
       name: "express-uses-only-problems",

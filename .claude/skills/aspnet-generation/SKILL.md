@@ -22,12 +22,17 @@ output/
     MaintenanceController.cs
   Functions/               a class for each source file whose functions the routes call
     StudentRulesFunctions.cs
+  Data/                    a class for each source file whose lists the routes use
+    StudentsData.cs
+  Models/                  a class for the items of each list
+    Student.cs
   Support/                 only what the routes need
     KeepBlankText.cs       with parameters in a path
     QueryValues.cs         with values of the query
     OptionalValues.cs      with values that can be missing, in an object or a text
-    RequestBody.cs         with app.use(express.json()), and the two below
-    JsonNumbers.cs
+    NumberValues.cs        with Number(text) and parseInt(text, 10)
+    JsonNumbers.cs         with numbers that are known only when the project runs
+    RequestBody.cs         with app.use(express.json()), and the one below
     JsonValues.cs
 ```
 
@@ -92,6 +97,9 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | Controller | The first path segment. Skip a leading `api` and `v1` while another segment follows | `/api/v1/students` gives `StudentsController` |
 | Action | The HTTP method and the segments after that one, with `By` before a parameter | POST `/students/top` gives `PostTop`, GET `/students/{id}` gives `GetById` |
 | Class for functions | The source file, or its folder for `index.ts`, with `Functions` | `student.rules.ts` gives `StudentRulesFunctions` |
+| Class for lists | The source file, or its folder for `index.ts`, with `Data` | `data/students.ts` gives `StudentsData` |
+| Class of an item | The type in the source, or the name of the list without its plural | `students` gives `Student` |
+| Property of an item | Large first letter, with the name in the JSON above it | `name` gives `Name` |
 | Function | Large first letter | `isKnown` gives `IsKnown` |
 | Path or query value, parameter or stored result | Small first letter | `student-id` gives `studentId` |
 
@@ -146,6 +154,21 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
   controller, and `Path` would clash with .NET.
 - `// Source:` of an action also names the place of its function when that is somewhere else.
 
+## Lists
+
+| Model | C# |
+| --- | --- |
+| `stored` | `StudentsData.Students` |
+| `search` | `.Find`, `.FindAll`, `.FindIndex` and `.Exists` with `student => student.Id == id` |
+| `property` | `student.Id`, `student!.Name` when the item may be missing and reading fails, `student?.Name` for `?.` |
+| `count` | `.Count`. A variable for it is a `double`, because an `int` inside an `object` equals no `double` |
+| `conversion` | `id.ToNumber()` and `id.ToInteger()` |
+| A number in a text | `{JsonNumbers.WriteNumber(number)}` |
+
+- Name a model class with `using Student = Shop.Models.Student;`. With `using Shop.Models;`, a class such as `Task` is
+  ambiguous.
+- Every number is a `double`. A number in a property of the type `object` gets its `d`: `Code = 5d`.
+
 ## Conditions
 
 | Model | C# | Opposite |
@@ -159,6 +182,9 @@ with the first letter of each piece in upper case: `order-items` gives `OrderIte
 | `filled` for a value of the body | `name.IsFilled()` | `!name.IsFilled()` |
 | `null` for a value of the body | `name.IsJsonNull()` | `!name.IsJsonNull()` |
 | `equals` with a number | `age is 18d` | `age is not 18d` |
+| `equals` for two values of one type, or a number alone | `student.Id == id` | `student.Id != id` |
+| `no-number` | `double.IsNaN(id)` | `!double.IsNaN(id)` |
+| `filled` for an item | `student is not null` | `student is null` |
 
 These patterns work for a `string` and for an `object?`, and compare text exactly. Write `not` by
 writing the opposite, never as `!(...)`. A condition that is always true would not build, because the

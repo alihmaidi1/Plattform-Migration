@@ -1,4 +1,5 @@
-export type { AppCall } from "./app-calls.js";
+export { type AppCall, findAppCall, isHarmlessCall } from "./app-calls.js";
+export { isImportName, isInType } from "./identifier-position.js";
 export { exportsApp, importsApp } from "./app-modules.js";
 export type { ExpressUsage } from "./classify-usage.js";
 export { loadsExpress } from "./express-imports.js";

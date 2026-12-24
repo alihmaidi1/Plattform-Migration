@@ -1,12 +1,14 @@
 import ts from "typescript";
 import {
   type FunctionCall,
+  isOnly,
   isRequestLike,
   type NamedValue,
   type Operand,
 } from "../../models/index.js";
 import { findSymbol } from "../express/index.js";
-import { createField } from "./create-field.js";
+import { findMember } from "./find-member.js";
+import { findConversion } from "./find-conversion.js";
 import {
   failure,
   reportArgument,
@@ -16,11 +18,12 @@ import {
   type Result,
   success,
 } from "../problems/index.js";
+import { unwrap } from "../syntax/index.js";
 import { findConstant, findConstantValue } from "./find-constant.js";
 import { findFunction } from "./find-function.js";
 import { findAccessedName, findInput, findTakenInput } from "./find-input.js";
 import type { FunctionScope } from "./function-scope.js";
-import { unwrap } from "./unwrap.js";
+import { readSearch } from "./read-search.js";
 
 /**
  * Reads a value of the request, a parameter, the result of a function of the project, or a field
@@ -33,11 +36,38 @@ export function readOperand(
   const node = unwrap(expression);
   const constant = findConstant(node, scope);
   if (constant) return readConstant(constant, scope);
-  if (ts.isCallExpression(node)) return readCall(node, scope);
+  const conversion = findConversion(node, scope.project.checker);
+  if (conversion) return readConversion(conversion, scope);
+  if (ts.isCallExpression(node)) return readCall(node, scope) ?? readMethod(node, scope);
   const operand = findParameter(node, scope) ?? findInput(node, scope);
-  if (!operand) return readField(node, scope);
+  if (!operand) return readStored(node, scope) ?? readField(node, scope);
   const isUnreadBody = operand.kind === "input" && operand.from === "body" && !scope.hasBody;
   return isUnreadBody ? failure(reportBodyWithoutParser(node)) : success(operand);
+}
+
+/** Reads the name of a list, such as `students`. */
+function readStored(node: ts.Expression, scope: FunctionScope): Result<Operand> | undefined {
+  const list = scope.readList(node);
+  return list?.ok ? success({ kind: "stored", list: list.value }) : list;
+}
+
+/** Reads a method of a list, such as `students.find(...)`. */
+function readMethod(node: ts.CallExpression, scope: FunctionScope): Result<Operand> | undefined {
+  const { expression: callee, questionDotToken } = node;
+  if (questionDotToken || !ts.isPropertyAccessExpression(callee)) return;
+  const target = callee.questionDotToken ? undefined : readOperand(callee.expression, scope);
+  return target?.ok ? readSearch(target.value, node, scope) : target;
+}
+
+function readConversion(
+  { from, reads }: NonNullable<ReturnType<typeof findConversion>>,
+  scope: FunctionScope,
+): Result<Operand> | undefined {
+  const operand = readOperand(from, scope);
+  if (!operand?.ok) return operand;
+  // JSON can hold a list or an object, which JavaScript turns into a text first.
+  const isText = isOnly(operand.value, "text", "texts", "missing");
+  return isText ? success({ kind: "conversion", of: operand.value, reads }) : undefined;
 }
 
 function readConstant(
@@ -62,7 +92,7 @@ function readField(node: ts.Expression, scope: FunctionScope): Result<Operand> |
   const isOptional = "questionDotToken" in node && node.questionDotToken !== undefined;
   // In a?.b.c, a missing `a` also skips `.c`.
   if (ts.isOptionalChain(node) && !isOptional) return;
-  const field = createField(target.value, access.text, isOptional ? "missing" : "fails");
+  const field = findMember(target.value, access.text, isOptional ? "missing" : "fails");
   return field && success(field);
 }
 
@@ -96,8 +126,18 @@ function readArgument(argument: ts.Expression, scope: FunctionScope): Result<str
   const operand = readOperand(argument, scope);
   if (operand) {
     if (!operand.ok) return operand;
-    return isRequestLike(operand.value) ? operand : failure(reportArgument(argument));
+    return canBeGiven(operand.value) ? operand : failure(reportArgument(argument));
   }
   const text = unwrap(findConstantValue(unwrap(argument), scope) ?? argument);
   return ts.isStringLiteralLike(text) ? success(text.text) : failure(reportArgument(argument));
+}
+
+/** An item or a list has a C# type of its own, so a parameter for it can hold nothing else. */
+function canBeGiven(value: Operand): boolean {
+  return (
+    isRequestLike(value) ||
+    isOnly(value, "number") ||
+    isOnly(value, "item", "missing") ||
+    isOnly(value, "items")
+  );
 }

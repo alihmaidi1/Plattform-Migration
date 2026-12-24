@@ -4,7 +4,8 @@ The goal is a command line tool that reads an Express.js + TypeScript project an
 generates an ASP.NET Core + C# project with the same observable behavior.
 
 **Today it converts GET, POST, PUT, PATCH and DELETE routes that send JSON.** The routes can use values
-of the path, the query and a JSON body, decide with `if`, and call functions in any file of the project.
+of the path, the query and a JSON body, search lists in memory, decide with `if`, and call functions in any
+file of the project.
 It reports everything else with its file and line, and leaves it out of the new project.
 
 ## Try it
@@ -123,6 +124,22 @@ public IActionResult Post()
 }
 ```
 
+A list of records in memory, such as this one in `src/data/students.ts`:
+
+```ts
+export const students: Student[] = [{ id: 1, name: "Sara" }];
+```
+
+becomes the class `Models/Student.cs` and the list `StudentsData.Students` in `Data/StudentsData.cs`. A
+search such as `students.find((student) => student.id === id)` becomes:
+
+```csharp
+StudentsData.Students.Find(student => student.Id == id)
+```
+
+Routes that change a list, such as with `push`, are reported for now. They come next.
+`fixtures/student-crud` shows both.
+
 The new project accepts what Express accepts, such as a number as the name, and answers 400 for broken
 JSON as Express does. The files in `Support/` see to that.
 
@@ -131,7 +148,7 @@ which are not copied.
 
 Projects on Express 4 and 5 are supported.
 
-It reports what it cannot convert, such as a list in memory or a
+It reports what it cannot convert, such as a change of a list or a
 calculation, with the file and line. When the cause is in another file, it names that place as well. It also reports a file that loads the app with
 `require("./app")`, because routes added there are not read. A route that unsupported
 code before it may affect, such as `app.use(checkLogin)`, is reported and not converted.
@@ -146,7 +163,7 @@ tested. What V0.2 adds is not in a release yet.
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, and JSON bodies are done |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: methods, path and query values, simple conditions, functions in other files, JSON bodies, and reading lists in memory are done |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

@@ -1,7 +1,6 @@
 import ts from "typescript";
-import { findSymbol } from "../express/index.js";
 import type { SourceProject } from "../project/index.js";
-import { unwrap } from "./unwrap.js";
+import { findTopLevelSymbol, unwrap } from "../syntax/index.js";
 
 export type FunctionNode = ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration;
 
@@ -19,30 +18,11 @@ export function findFunction(
   expression: ts.Expression,
   { checker, files }: SourceProject,
 ): FoundFunction | undefined {
-  const symbol = findTarget(unwrap(expression), checker);
+  const symbol = findTopLevelSymbol(unwrap(expression), checker);
   const found = symbol && (findDeclared(symbol) ?? findAssigned(symbol.valueDeclaration));
   if (!found || found.statements.some(({ parent }) => !ts.isSourceFile(parent))) return;
   // A package may hold TypeScript files too.
   return files.includes(found.node.getSourceFile()) ? found : undefined;
-}
-
-function findTarget(node: ts.Expression, checker: ts.TypeChecker): ts.Symbol | undefined {
-  if (ts.isIdentifier(node)) return followAlias(findSymbol(node, checker), checker);
-  if (!ts.isPropertyAccessExpression(node) || !ts.isIdentifier(node.expression)) return;
-  // For `const service: typeof rules = { ...rules, f: other }`, the compiler gives the `f` of the
-  // module for service.f. Only the module itself always holds it.
-  const module = followAlias(findSymbol(node.expression, checker), checker);
-  const isModule = module?.valueDeclaration && ts.isSourceFile(module.valueDeclaration);
-  return isModule ? followAlias(checker.getSymbolAtLocation(node.name), checker) : undefined;
-}
-
-function followAlias(
-  symbol: ts.Symbol | undefined,
-  checker: ts.TypeChecker,
-): ts.Symbol | undefined {
-  // getAliasedSymbol throws for a symbol that is not an alias.
-  const isAlias = symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0;
-  return isAlias ? checker.getAliasedSymbol(symbol) : symbol;
 }
 
 /** Finds `function name() {}`. Its overloads have no body. */

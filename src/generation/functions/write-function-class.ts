@@ -1,13 +1,26 @@
-import type { FunctionModel, GeneratedFile } from "../../models/index.js";
-import { findKeptValues, usesSupport } from "../behavior/index.js";
+import {
+  type FunctionModel,
+  type GeneratedFile,
+  identifyDeclaration,
+  type ListModel,
+  type ValueKind,
+} from "../../models/index.js";
+import {
+  findKeptValues,
+  findSearchItems,
+  usesStoredLists,
+  usesSupport,
+} from "../behavior/index.js";
 import {
   createNames,
   type MethodNames,
+  type ProjectNames,
   writeComment,
   writeCommentLine,
   writeSteps,
   writeType,
 } from "../csharp/index.js";
+import { writeAliases } from "../lists/index.js";
 import { nameVariables } from "../names/index.js";
 import { fillTemplate, findIndent, readTemplate } from "../templates/index.js";
 import type { FunctionClass } from "./collect-function-classes.js";
@@ -16,16 +29,15 @@ import type { FunctionClass } from "./collect-function-classes.js";
 export function writeFunctionClass(
   project: string,
   { name, functions }: FunctionClass,
-  methods: MethodNames,
+  { methods, lists }: ProjectNames,
 ): GeneratedFile {
-  const needsSupport = functions.some(({ called }) => usesSupport(called.steps));
-  const ownMethods = shortenNames(methods, name);
+  const names = { methods: shortenNames(methods, name), lists };
   const content = fillTemplate(readTemplate("Functions.cs"), {
-    usings: needsSupport ? `using ${project}.Support;\n\n` : "",
+    usings: writeUsings(project, functions, lists),
     project,
     name,
     functions: functions
-      .map(({ called, method }) => writeFunction(called, method, ownMethods))
+      .map(({ called, method }) => writeFunction(called, method, names))
       .join("\n"),
   });
   return { path: `Functions/${name}.cs`, content };
@@ -42,18 +54,45 @@ function shortenNames(methods: MethodNames, className: string): MethodNames {
   );
 }
 
-function writeFunction(called: FunctionModel, method: string, methods: MethodNames): string {
-  const { parameters, steps, result, source, comments } = called;
+/** The folders whose code the functions call, and the classes of items in their signatures. */
+function writeUsings(
+  project: string,
+  functions: FunctionClass["functions"],
+  names: ProjectNames["lists"],
+): string {
+  const steps = functions.flatMap(({ called }) => called.steps);
+  const folders = [
+    ...(usesStoredLists(steps) ? ["Data"] : []),
+    ...(usesSupport(steps) ? ["Support"] : []),
+  ];
+  const lists = functions
+    .flatMap(({ called }) => [called.resultList, ...called.parameters.map(({ list }) => list)])
+    .flatMap((list) => (list ? [names.get(identifyDeclaration(list))?.model ?? ""] : []));
+  const usings = [
+    ...folders.map((folder) => `using ${project}.${folder};\n`),
+    writeAliases(project, lists),
+  ].join("");
+  return usings && `${usings}\n`;
+}
+
+function writeFunction(called: FunctionModel, method: string, project: ProjectNames): string {
+  const { parameters, steps, source, comments } = called;
   const template = readTemplate("Function.cs");
   const commentIndent = findIndent(template, "source");
-  const names = createNames(nameVariables([...parameters, ...findKeptValues(steps)]), methods);
+  const values = [...parameters, ...findKeptValues(steps), ...findSearchItems(steps)];
+  const names = createNames(nameVariables(values), project);
+  const writeTypeOf = (can: readonly ValueKind[], list: ListModel | undefined) =>
+    writeType(can, list && names.findList(list).model);
   return fillTemplate(template, {
     source: writeComment(`${source.file}:${String(source.line)}`),
     comments: comments.map((line) => writeCommentLine(line, commentIndent)).join(""),
-    type: writeType(result),
+    type: writeTypeOf(called.result, called.resultList),
     method,
     parameters: parameters
-      .map((parameter) => `${writeType(parameter.can)} ${names.findVariable(parameter)}`)
+      .map(
+        (parameter) =>
+          `${writeTypeOf(parameter.can, parameter.list)} ${names.findVariable(parameter)}`,
+      )
       .join(", "),
     body: writeSteps(steps, findIndent(template, "body"), names),
   });

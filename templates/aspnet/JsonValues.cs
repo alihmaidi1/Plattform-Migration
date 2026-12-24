@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 
 namespace {{project}}.Support;
@@ -39,34 +38,12 @@ public static class JsonValues
     {
         JsonElement => "null",
         bool answer => answer ? "true" : "false",
-        double number => WriteNumber(number),
+        double number => JsonNumbers.WriteNumber(number),
         Dictionary<string, object?> => "[object Object]",
         List<object?> items => string.Join(
             ",", items.Select(item => item.IsNothing() ? "" : item.ToJsonText())),
         _ => value.ToText(),
     };
-
-    /// <summary>Writes a number as JavaScript does, such as 0.000001 and not 1E-06.</summary>
-    public static string WriteNumber(double number)
-    {
-        if (number == 0)
-        {
-            return "0";
-        }
-
-        var text = number.ToString("R", CultureInfo.InvariantCulture);
-        var parts = text.Split('E');
-        if (!double.IsFinite(number) || parts.Length == 1)
-        {
-            return text;
-        }
-
-        var exponent = int.Parse(parts[1], CultureInfo.InvariantCulture);
-        return exponent is >= 21 or < -6
-            ? $"{parts[0]}e{(exponent > 0 ? "+" : "")}{exponent}"
-            : decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture)
-                .ToString(CultureInfo.InvariantCulture);
-    }
 
     private static bool IsNothing(this object? value) => value is null or JsonElement;
 }

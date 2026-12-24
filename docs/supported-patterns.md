@@ -12,7 +12,9 @@ Everything that is not converted is reported with its file and line.
 | `if` and `else` with the [conditions](#conditions-and-values) below | V0.2 | Converted | `tests/e2e/request-values.ts` |
 | A handler in a function of its own, in any TypeScript file of the project | V0.2 | Converted | `tests/e2e/project-functions.ts` |
 | A call of a [function that computes a value](#functions) | V0.2 | Converted | `tests/e2e/project-functions.ts` |
-| The same with `app.post`, `app.put`, `app.patch` and `app.delete` | V0.2 | Converted | `hello-api` for POST, `tests/e2e/hard-values.ts` for all |
+| [Lists of records in memory](#lists-in-memory): sending, searching and counting them | V0.2 | Converted | `student-crud`, `tests/e2e/list-values.ts` |
+| `Number(text)`, `+text`, `parseInt(text, 10)` and `isNaN(number)` | V0.2 | Converted | `tests/e2e/list-values.ts` |
+| All of these with `app.post`, `app.put`, `app.patch` and `app.delete` | V0.2 | Converted | `hello-api` for POST, `tests/e2e/hard-values.ts` for all |
 
 The app must be `const app = express()` with `import express from "express"`, and
 the route a statement at the top level of the same file. The handler is an inline
@@ -42,6 +44,21 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
   `req.body.name` answers 500 in Express 5. The version comes from `package.json`, and is taken for 5 when it is
   not plainly 4. The automatic comparison runs with Express 5. The one with Express 4 was run by hand on 2026-12-24.
 
+### Lists in memory
+
+- A list is a `const` or `let` at the top level of a TypeScript file whose array holds only objects of literals. It is
+  found through imports like a function.
+- `students.find(...)`, `filter`, `findIndex` and `some` take an arrow function with one plain parameter and one
+  condition, such as `(student) => student.id === id`. `students.length` works for a list and for the result of `filter`.
+- `student.name` and `student?.name` read a field that at least one item has at the start.
+- An item that was found can be the whole response after a check such as `if (!student) return ...`.
+- `===` compares a number with a number. `student.id === req.params.id` compares a number with a text, which is
+  never equal, so it is reported
+  where both types are certain.
+- A list is reported when code outside of the routes uses it, such as `seed(students)` or a timer, because
+  that code may change it.
+- A route that changes a list is reported and left out. The other routes then always answer with the items of the start.
+
 ### Functions
 
 - A function is `function f() {}`, `const f = () => {}` or an `export default` at the top level of a
@@ -49,7 +66,7 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
   with `rules.f`, exports through other files, and the aliases of `tsconfig.json`.
 - A function that a handler calls may use `const`, `if`, its parameters and other such functions. It
   gives back a JSON value, a condition, `null` or nothing.
-- It gets one value for each parameter: a text, a value of `req.params`, `req.query` or `req.body`, or a text that
+- It gets one value for each parameter: a text, a value of `req.params`, `req.query` or `req.body`, a number, a list or its item, or a text that
   another function gives back.
 - `if (result)` works for a text, an object, `null`, a missing value, and for true or false alone.
 
@@ -68,14 +85,17 @@ that no release there names it.
 | Source pattern | Diagnostic code | Planned release |
 | --- | --- | --- |
 | Optional parameters, parameters that are only a part of a segment, such as `/:id.json`, a repeated name, pattern characters, regular expressions and computed paths | `unsupported-route-path` | Not planned |
-| A handler that does more than send a response, such as reading a list in memory | `unsupported-route-handler` | V0.2 |
+| A handler that does more than send a response, such as changing a list with `students.push(...)` | `unsupported-route-handler` | V0.2 |
 | A handler that is a member of an object or class, or the result of a call, such as `students.get` of `const students = { get }` or `wrap(get)` | `unsupported-route-handler` | V0.5 for classes |
-| A function that gets `req`, `res`, a number or an object, such as `sendNotFound(res)` | `unsupported-function` | V0.2 for `req` and `res` |
+| A list that is empty at the start, holds anything else than objects of literals, or has a field that is `null` in one item and missing in another | `unsupported-list` | Not planned, except for empty lists in V0.2 |
+| A list that code outside of the routes uses | `unsupported-list` | Not planned |
+| Other uses of a list, such as `map`, `sort`, `students[0]`, or a search with two parameters, a parameter such as `({ id })` or a function by its name | `unsupported-list`, or the code of the part | Not planned |
+| A function that gets `req`, `res`, a number in the code or an object, such as `sendNotFound(res)` | `unsupported-function` | V0.2 for `req` and `res` |
 | A function that is `async`, calls itself, or has a default or another number of values than parameters | `unsupported-function` | V0.6 for `async` |
-| A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.2 for lists in memory, V0.4 for calculations |
+| A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.2 for changes of lists, V0.4 for calculations |
 | A function in a JavaScript file | `unsupported-function` | Not planned |
 | Several handlers | `unsupported-route-handler` | V0.2 for functions of the project |
-| Another value in a response, such as a stored record or `Date.now()`, a spread such as `{ ...req.body }`, and a value of the query or the body as the whole response | `unsupported-response-body` | V0.2 for stored records |
+| Another value in a response, such as `Date.now()`, a spread such as `{ ...req.body }`, and a value of the query or the body as the whole response | `unsupported-response-body` | Not planned |
 | Other conditions, such as `==`, `<`, `Array.isArray(value)` and `typeof value === "object"`, and defaults through `\|\|` or `??` | `unsupported-route-handler` or `unsupported-response-body` | Not planned yet |
 | A computed status, or one without a body (204, 205, 304) | `unsupported-response-status` | Not planned |
 | `express.json()` with options, a path or a name of its own, and other parsers | `unsupported-middleware` | V0.8 |
@@ -129,7 +149,11 @@ that file, directly or through others, or loads a file with a computed name.
   reported, because Express 4 and 5 compare them differently.
 - A function that reads a field of its parameter is reported when its first call in the project gives it
   a text or a query value, even when a later call gives it a value of the body.
-- A result that may be missing cannot be a whole response, even after `if (result)`.
+- A result that may be missing can be a whole response only after an `if` on the constant that holds it. After
+  `if (result.name)` or for a number or `true`, it is still reported.
+- `===` between two parameters is reported when both may get a number from a text and other values too, because
+  NaN equals nothing in JavaScript.
+- `parseInt(text)` without the 10 is reported, because it reads `0x10` in another way.
 - Harmless middleware stops the conversion of later routes like any other middleware. Only
   `app.use(express.json())` does not (D-021). Functions of the project follow in V0.2.
 - A field with the name of a method, such as `req.body.filter`, is that method in Express when the
@@ -177,6 +201,7 @@ Known, and not reported by the tool. None of them has a decision yet.
 | A body that is packed with `zstd`, with Express 5 | Read when Node.js can unpack it | 415 |
 | An object of the body with its own field `toString`, inside a text | 500 | `[object Object]` |
 | Order of the fields in a response with a value of the query or the body, or with a result that can be missing | As written | These fields stand last |
+| Order of the fields in an item of a list whose items name them in another order | As written | The order in which the fields first appear in the list |
 | `?q[]=1` and `?q[x]=1` with Express 4 | A list or an object | Missing, as with Express 5 |
 | `X-Powered-By` header | `Express` | Not sent |
 | Port | Set by the source code | 5000, or set with `--urls` |

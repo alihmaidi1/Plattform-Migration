@@ -16,6 +16,9 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 - The function of a route can stand in any TypeScript file of the project, and it can call other
   functions that compute a value. Each source file with such functions becomes one static class in
   `Functions/` (D-028). A problem inside a function is reported at the route, with the place of its cause.
+- A list of records at the top level of a file can be sent, searched and counted. Each list gets a class
+  for its items in `Models/`, and each file with lists a static class in `Data/` (D-030). `Number(text)`
+  and `parseInt(text, 10)` read numbers as JavaScript does.
 - A route that an earlier one hides, or for which ASP.NET Core would choose another order than Express,
   is reported.
 - In the generated project, a method that a known path does not have answers 404, as in Express
@@ -37,9 +40,9 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
   it, the error names the file.
 - `npm run test:e2e` also runs the built command as its own program. It builds the generated
   projects without warnings, checks their layout with `dotnet format`, and compares status,
-  content type and JSON with Express, for `hello-api`, for an app of unusual names and
-  values, for one that uses the path and the query, for one with functions in other files, and for one that
-  reads JSON bodies.
+  content type and JSON with Express, for `hello-api` and `student-crud`, for an app of unusual names and
+  values, for one that uses the path and the query, for one with functions in other files, for one that
+  reads JSON bodies, and for one with lists in memory.
 - A project whose `package.json` names another version of Express than 4 or 5 is reported and not
   converted (D-018).
 - Every pull request is type checked, linted, tested, built and compared with
@@ -58,11 +61,11 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in
 
 ## In progress
 
-- Nothing.
+- The fifth [slice of V0.2](roadmap.md#slices-of-v02), in two pull requests. Reading lists is the first.
 
 ## Next
 
-1. The fifth [slice of V0.2](roadmap.md#slices-of-v02): lists in memory, with models and DTOs.
+1. Changing lists: `push`, `splice`, new values for fields, new IDs, and DTOs.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
@@ -75,8 +78,8 @@ The [release](spec/releases/v0.2.md) asks for these, each before the slice that 
 
 - Whether an answer without a body, such as `res.status(204).send()` after a DELETE, is converted.
   Today it is reported.
-- Which form of in-memory storage and which operations on it are supported.
-- How IDs are made and compared, and what a missing ID answers.
+- How new IDs are made. Comparing IDs, and the answer for a missing one, follow the source (D-030).
+- How requests that change a list at the same time stay in order. Node.js runs one at a time.
 - What a DTO is for, when a request may hold values of any type (D-023, D-029).
 
 ## Skills still due

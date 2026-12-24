@@ -1,3 +1,5 @@
+import type { ListModel } from "./list.js";
+import { mayBeMissing } from "./value-kinds.js";
 import type { Condition, FunctionCall, FunctionModel, Scalar, Step, Value } from "./behavior.js";
 
 /** Every value of the steps, with those inside others. The bodies of called functions are left out. */
@@ -28,7 +30,7 @@ export function findCalls(steps: readonly Step[]): FunctionCall[] {
     for (const value of findValues(next)) {
       if (value.kind !== "call") continue;
       calls.push(value);
-      const id = identifyFunction(value.function);
+      const id = identifyDeclaration(value.function);
       if (!opened.has(id)) waiting.push(value.function.steps);
       opened.add(id);
     }
@@ -42,16 +44,33 @@ export function mayFail(value: Value): boolean {
   const allSteps = [steps, ...findFunctions(steps).map((called) => called.steps)];
   return allSteps
     .flatMap(findValues)
-    .some((found) => found.kind === "field" && found.withoutValue === "fails");
+    .some(
+      (found) =>
+        (found.kind === "field" && found.withoutValue === "fails") ||
+        (found.kind === "property" && found.withoutValue === "fails" && mayBeMissing(found.of)),
+    );
+}
+
+/** Every list that the steps use, each one once, also in the called functions. */
+export function findLists(steps: readonly Step[]): ListModel[] {
+  const allSteps = [steps, ...findFunctions(steps).map((called) => called.steps)];
+  const lists = allSteps
+    .flatMap(findValues)
+    .flatMap((value) => (value.kind === "stored" ? [value.list] : []));
+  return [...new Map(lists.map((list) => [identifyDeclaration(list), list])).values()];
 }
 
 /** Every function that the steps need, each one once. */
 export function findFunctions(steps: readonly Step[]): FunctionModel[] {
   const functions = findCalls(steps).map((call) => call.function);
-  return [...new Map(functions.map((found) => [identifyFunction(found), found])).values()];
+  return [...new Map(functions.map((found) => [identifyDeclaration(found), found])).values()];
 }
 
-export function identifyFunction({ name, source }: Pick<FunctionModel, "name" | "source">): string {
+/** The same for two functions, or two lists, only when they are one. */
+export function identifyDeclaration({
+  name,
+  source,
+}: Pick<FunctionModel, "name" | "source">): string {
   return `${source.file}#${name}`;
 }
 
@@ -61,13 +80,14 @@ function openValue(value: Value): Value[] {
 }
 
 function findInnerValues(value: Value): Value[] {
+  if ("of" in value) return [value.of];
   switch (value.kind) {
     case "text":
       return value.parts.map(toValue);
     case "call":
       return value.arguments.map(toValue);
-    case "field":
-      return [value.of];
+    case "search":
+      return [value.in, ...findOperands(value.condition)];
     case "list":
       return value.items;
     case "record":
@@ -78,6 +98,7 @@ function findInnerValues(value: Value): Value[] {
     case "named":
     case "literal":
     case "nothing":
+    case "stored":
       return [];
   }
 }

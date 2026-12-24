@@ -1,8 +1,8 @@
 import type ts from "typescript";
 import type { Step } from "../../models/index.js";
 import { failure, reportResult, type Result, success } from "../problems/index.js";
+import { isUndefined } from "../syntax/index.js";
 import type { FunctionScope } from "./function-scope.js";
-import { isUndefined } from "./is-undefined.js";
 import { readValue } from "./read-value.js";
 
 /** Reads what a function gives back. Without a value, it gives back `undefined`. */

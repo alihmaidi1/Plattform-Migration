@@ -1,4 +1,6 @@
-import type { Input, JsonValue, Value, ValueKind } from "./behavior.js";
+import type { ListModel } from "./list.js";
+import type { Input, Operand, Property, Search, Value } from "./behavior.js";
+import type { JsonValue, ValueKind } from "./data-types.js";
 
 /** What a value of the request can be, by the part of the request that it comes from. */
 const INPUT_KINDS: Readonly<Record<Input["from"], readonly ValueKind[]>> = {
@@ -7,17 +9,29 @@ const INPUT_KINDS: Readonly<Record<Input["from"], readonly ValueKind[]>> = {
   body: ["json"],
 };
 
+const SEARCH_KINDS: Readonly<Record<Search["wanted"], readonly ValueKind[]>> = {
+  first: ["item", "missing"],
+  all: ["items"],
+  position: ["number"],
+  any: ["boolean"],
+};
+
+const OPERANDS: ReadonlySet<string> = new Set<Operand["kind"]>([
+  "input",
+  "named",
+  "call",
+  "field",
+  "property",
+  "stored",
+  "search",
+  "count",
+  "conversion",
+]);
+
 /** What a value can be when the project runs. */
 export function findKinds(value: Value): readonly ValueKind[] {
+  if (isOperand(value)) return findOperandKinds(value);
   switch (value.kind) {
-    case "input":
-      return INPUT_KINDS[value.from];
-    case "field":
-      return ["json"];
-    case "named":
-      return value.can;
-    case "call":
-      return value.function.result;
     case "literal":
       return [findLiteralKind(value.value)];
     case "text":
@@ -29,6 +43,33 @@ export function findKinds(value: Value): readonly ValueKind[] {
       return ["boolean"];
     case "nothing":
       return ["missing"];
+  }
+}
+
+/** True for a value that is known only when the project runs. */
+export function isOperand(value: { kind: string }): value is Operand {
+  return OPERANDS.has(value.kind);
+}
+
+function findOperandKinds(value: Operand): readonly ValueKind[] {
+  switch (value.kind) {
+    case "input":
+      return INPUT_KINDS[value.from];
+    case "field":
+      return ["json"];
+    case "property":
+      return findPropertyKinds(value);
+    case "stored":
+      return ["items"];
+    case "search":
+      return SEARCH_KINDS[value.wanted];
+    case "count":
+    case "conversion":
+      return ["number"];
+    case "named":
+      return value.can;
+    case "call":
+      return value.function.result;
   }
 }
 
@@ -47,7 +88,21 @@ export function mayBeMissing(value: Value): boolean {
   return findKinds(value).some((kind) => kind === "missing" || kind === "json");
 }
 
-function findLiteralKind(value: JsonValue): ValueKind {
+/** `student?.name` is also missing when there is no student. */
+function findPropertyKinds({ of, can, withoutValue }: Property): readonly ValueKind[] {
+  const isMissing = withoutValue === "missing" && mayBeMissing(of);
+  return isMissing ? [...new Set<ValueKind>([...can, "missing"])] : can;
+}
+
+/** The list whose items the value is or holds. */
+export function findList(value: Value): ListModel | undefined {
+  if (value.kind === "named" || value.kind === "stored") return value.list;
+  if (value.kind === "call") return value.function.resultList;
+  const givesItems = value.kind === "search" && ["first", "all"].includes(value.wanted);
+  return givesItems ? findList(value.in) : undefined;
+}
+
+export function findLiteralKind(value: JsonValue): ValueKind {
   if (value === null) return "null";
   if (typeof value === "string") return "text";
   if (typeof value === "boolean") return "boolean";

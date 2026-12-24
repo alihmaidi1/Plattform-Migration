@@ -412,3 +412,21 @@
   `Functions` keeps a class such as `User` or `Path` apart from names of .NET.
 - Consequence: Only functions that compute a value are followed. Those that get `req` or `res` come with
   the middleware in the last slice of V0.2. V0.3 may turn these classes into services.
+
+## D-029: The generated project reads JSON bodies itself, as Express does
+
+- Date: 2026-12-24
+- Status: Accepted
+- Context: `app.use(express.json())` answers some requests itself, for every path: 400 for broken JSON
+  or a top-level value that is no list or object, 413 above 100 KB, 415 for an unknown encoding.
+  A request without JSON has no body in Express 5 and `{}` in Express 4. Values may have any type (D-023).
+- Decision: A small middleware of the generated project, `Support/RequestBody.cs`, does the same before
+  every route. Fields are read by name through `Support/JsonValues.cs`, which keeps a missing value apart from
+  `null`. In the model such a value has the kind `json`. Only the call without options and path counts, and
+  every converted route has to stand below it.
+- Reason: Model binding of ASP.NET Core with a typed DTO was rejected, because it answers 400 or 415
+  where Express accepts the request. `JsonElement` alone was rejected, because it keeps numbers and
+  repeated names as they were sent, and does not know what counts as true in JavaScript.
+- Consequence: A constant that reads a field becomes a variable at its place, because reading a field of
+  a missing body ends with 500. Errors have the status of Express without its HTML page. The next
+  slice decides what a DTO adds to this.

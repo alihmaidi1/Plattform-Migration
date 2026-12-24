@@ -1,7 +1,8 @@
-import type { Step } from "../../models/index.js";
+import type { Step, Value } from "../../models/index.js";
 import { writeCondition } from "./write-condition.js";
-import { type Names, writeOperand } from "./write-operand.js";
-import { writeValue } from "./write-value.js";
+import type { Names } from "./write-operand.js";
+import { writeDouble } from "./write-number.js";
+import { type Place, writeValue } from "./write-value.js";
 
 /** Writes steps as C# statements. The first line has no indent, because its place has one. */
 export function writeSteps(steps: readonly Step[], indent: string, names: Names): string {
@@ -25,14 +26,22 @@ function writeStep(step: Step, indent: string, names: Names): string {
       return `${before}${writeValue(step.body, { indent, before }, names)});`;
     }
     case "return":
-      return `return ${writeValue(step.value, { indent, before: "return " }, names)};`;
+      return `return ${writeResult(step.value, { indent, before: "return " }, names)};`;
     case "keep": {
       const variable = names.findVariable({ kind: "named", name: step.name, can: [] });
-      return `var ${variable} = ${writeOperand(step.value, names)};`;
+      const before = `var ${variable} = `;
+      return `${before}${writeValue(step.value, { indent, before }, names)};`;
     }
     case "decide":
       return writeDecision(step, indent, names);
   }
+}
+
+/** A number is a double, as those of a body are, so that a caller can compare it with any other. */
+function writeResult(value: Value, place: Place, names: Names): string {
+  return value.kind === "literal" && typeof value.value === "number"
+    ? writeDouble(value.value)
+    : writeValue(value, place, names);
 }
 
 function writeDecision(

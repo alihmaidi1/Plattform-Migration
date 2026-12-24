@@ -1,4 +1,4 @@
-import type { Diagnostic, GeneratedFile, RouteModel } from "../models/index.js";
+import type { Diagnostic, GeneratedFile, RequestBody, RouteModel } from "../models/index.js";
 import { groupRoutes, writeController } from "./controllers/index.js";
 import { collectFunctionClasses, findMethodNames, writeFunctionClass } from "./functions/index.js";
 import { nameProject } from "./names/index.js";
@@ -18,6 +18,7 @@ export interface GeneratedProject {
 export function generateProject(
   sourceName: string,
   allRoutes: readonly RouteModel[],
+  requestBody?: RequestBody,
 ): GeneratedProject {
   const { routes, diagnostics } = collectRepeatableRoutes(allRoutes);
   const project = nameProject(sourceName);
@@ -25,7 +26,7 @@ export function generateProject(
   const methods = findMethodNames(classes);
   const files = [
     { path: `${project}.csproj`, content: readTemplate("Project.csproj") },
-    ...writeSetup(project, routes),
+    ...writeSetup(project, routes, requestBody),
     ...groupRoutes(routes).map((group) => writeController(project, group, methods)),
     ...classes.map((functionClass) => writeFunctionClass(project, functionClass, methods)),
   ];

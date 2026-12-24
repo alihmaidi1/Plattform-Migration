@@ -26,7 +26,7 @@ function readCalled(code: string, use?: string): FunctionModel | undefined {
 
 function findCalled(steps: readonly Step[]): FunctionModel | undefined {
   const [step] = steps;
-  if (step?.kind === "keep") return step.value.function;
+  if (step?.kind === "keep" && step.value.kind === "call") return step.value.function;
   if (step?.kind !== "respond" || step.body.kind !== "list") return;
   const [item] = step.body.items;
   return item?.kind === "call" ? item.function : undefined;

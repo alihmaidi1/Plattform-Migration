@@ -1,5 +1,5 @@
-import type { Value } from "../../models/index.js";
-import { expandLiteral, mayBeMissing } from "../behavior/index.js";
+import { mayBeMissing, type Value } from "../../models/index.js";
+import { expandLiteral } from "../behavior/index.js";
 import { writeCondition } from "./write-condition.js";
 import { canBeProperties, writePropertyName } from "./property-names.js";
 import { type Names, writeOperand } from "./write-operand.js";
@@ -12,7 +12,7 @@ const MAX_WIDTH = 100;
 const LONGEST_END = ");";
 
 /** Where a value starts. */
-interface Place {
+export interface Place {
   /** The spaces in front of its later lines. */
   indent: string;
   /** The code in front of the value on its first line. */
@@ -28,6 +28,7 @@ export function writeValue(value: Value, place: Place, names: Names): string {
     case "input":
     case "named":
     case "call":
+    case "field":
       return writeOperand(expanded, names);
     case "text":
       return writeInterpolated(expanded.parts, names);
@@ -71,10 +72,12 @@ function writeRecord(
 ): string {
   const { present, optional } = splitFields(fields);
   // JavaScript leaves a field without a value out of the JSON. C# would send null.
+  const isLong = optional.length > 1;
+  const inner = isLong ? `${indent}    ` : indent;
   const calls = optional
     .map(([name, value]) => {
-      const code = writeValue(value, { indent, before: "" }, names);
-      return `.AddIfPresent(${writeString(name)}, ${code})`;
+      const code = writeValue(value, { indent: inner, before: "" }, names);
+      return `${isLong ? `\n${inner}` : ""}.AddIfPresent(${writeString(name)}, ${code})`;
     })
     .join("");
   const asProperties = calls === "" && canBeProperties(Object.keys(fields));

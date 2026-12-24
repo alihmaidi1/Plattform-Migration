@@ -19,7 +19,7 @@ export interface Interference {
   mayAffect: RouteTest;
 }
 
-/** Routes that were read do not count here: they answer in the new project as well. */
+/** Calls that were read do not count here: they work in the new project as well. */
 export function findInterferences(
   usages: readonly ExpressUsage[],
   readCalls: ReadonlySet<ts.CallExpression>,

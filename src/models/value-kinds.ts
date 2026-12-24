@@ -1,13 +1,19 @@
-import type { JsonValue, Value, ValueKind } from "./behavior.js";
+import type { Input, JsonValue, Value, ValueKind } from "./behavior.js";
 
-/** What a value of the request can be. */
-export const REQUEST_KINDS: readonly ValueKind[] = ["text", "texts", "missing"];
+/** What a value of the request can be, by the part of the request that it comes from. */
+const INPUT_KINDS: Readonly<Record<Input["from"], readonly ValueKind[]>> = {
+  path: ["text"],
+  query: ["text", "texts", "missing"],
+  body: ["json"],
+};
 
 /** What a value can be when the project runs. */
 export function findKinds(value: Value): readonly ValueKind[] {
   switch (value.kind) {
     case "input":
-      return value.from === "path" ? ["text"] : REQUEST_KINDS;
+      return INPUT_KINDS[value.from];
+    case "field":
+      return ["json"];
     case "named":
       return value.can;
     case "call":
@@ -33,7 +39,12 @@ export function isOnly(value: Value, ...kinds: readonly ValueKind[]): boolean {
 
 /** True when the value can be nothing else than what a request brings. */
 export function isRequestLike(value: Value): boolean {
-  return isOnly(value, ...REQUEST_KINDS);
+  return isOnly(value, "text", "texts", "missing", "json");
+}
+
+/** True when the value can be no value at all. */
+export function mayBeMissing(value: Value): boolean {
+  return findKinds(value).some((kind) => kind === "missing" || kind === "json");
 }
 
 function findLiteralKind(value: JsonValue): ValueKind {

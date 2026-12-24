@@ -35,13 +35,24 @@ export function joinText(parts: readonly TextPart[]): Value {
 
 /** What a value adds to a text. Nothing for one that has no fixed text form, such as an object. */
 export function findTextParts(value: Value): readonly TextPart[] | undefined {
-  if (value.kind === "input" || value.kind === "named" || value.kind === "call") {
-    return isRequestLike(value) ? [value] : undefined;
+  switch (value.kind) {
+    case "input":
+    case "named":
+    case "call":
+    case "field":
+      return isRequestLike(value) ? [value] : undefined;
+    case "text":
+      return value.parts;
+    case "literal":
+      return typeof value.value === "object" && value.value !== null
+        ? undefined
+        : [String(value.value)];
+    case "list":
+    case "record":
+    case "truth":
+    case "nothing":
+      return;
   }
-  if (value.kind === "text") return value.parts;
-  if (value.kind !== "literal") return;
-  const { value: literal } = value;
-  return typeof literal === "object" && literal !== null ? undefined : [String(literal)];
 }
 
 function findLiterals(values: readonly Value[]): JsonValue[] | undefined {

@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { findKinds, type Step } from "../../models/index.js";
+import { mayBeMissing, type Step } from "../../models/index.js";
 import { failure, reportMissingBody, type Result, success } from "../problems/index.js";
 import type { FunctionScope } from "./function-scope.js";
 import { reportCode } from "./report-code.js";
@@ -22,7 +22,7 @@ export function readResponse(expression: ts.Expression, scope: FunctionScope): R
   const body = readValue(call.body, scope);
   if (!body.ok) return body;
   // Express sends no JSON at all for a missing value.
-  if (findKinds(body.value).includes("missing")) {
+  if (mayBeMissing(body.value)) {
     return failure(reportMissingBody(call.body));
   }
   return success({ kind: "respond", status: status.value, body: body.value });

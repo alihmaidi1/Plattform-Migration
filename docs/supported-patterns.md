@@ -8,6 +8,7 @@ Everything that is not converted is reported with its file and line.
 | The same with `res.status(<literal>).json(<literal>)`, status 200 to 599 | V0.1 | Converted | `hello-api` |
 | Parameters in the path, such as `/students/:id`, and `req.params.id` | V0.2 | Converted | `hello-api`, `tests/e2e/request-values.ts` |
 | `req.query.name` in a response or condition | V0.2 | Converted | `tests/e2e/request-values.ts` |
+| `app.use(express.json())` above all routes, and `req.body` and its fields | V0.2 | Converted | `tests/e2e/body-values.ts` |
 | `if` and `else` with the [conditions](#conditions-and-values) below | V0.2 | Converted | `tests/e2e/request-values.ts` |
 | A handler in a function of its own, in any TypeScript file of the project | V0.2 | Converted | `tests/e2e/project-functions.ts` |
 | A call of a [function that computes a value](#functions) | V0.2 | Converted | `tests/e2e/project-functions.ts` |
@@ -21,13 +22,25 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
 
 ### Conditions and values
 
-- A condition checks a value of `req.params`, `req.query`, a parameter or a function alone, or compares it through `===` and
-  `!==` with a text, `undefined`, `null` or another such value. `typeof value === "string"`, `!`, `&&` and
-  `||` work too.
+- A condition checks a value of `req.params`, `req.query`, `req.body`, a parameter or a function alone, or compares it through `===` and
+  `!==` with a text, a number, `true`, `false`, `undefined`, `null` or another such value. `!`, `&&`, `||` and
+  `typeof value === "string"` work too, also with `"number"`, `"boolean"` and `"undefined"`.
+- A value of the path or the query is never a number, `true` or `null`. Such a comparison is reported.
 - A response holds literals, these values, and template texts such as `` `Hello, ${req.params.name}!` ``.
 - A `const` inside the handler may hold any of them, also as `const { id } = req.params`.
 - Every way through the handler has to send one response.
 - A response can hold a condition that is true or false, such as `{ isTop: req.params.id === "1" }`.
+
+### Request bodies
+
+- Only `app.use(express.json())` counts: without options, without a path, at the top level, and above
+  the routes. It may stand there more than once.
+- `req.body.name`, `req.body["name"]`, `req.body?.name`, `const { name } = req.body` and fields of fields work. The
+  whole body can be a field or an item of a response, or be given to a function.
+- Nothing is checked that the source does not check (D-023). A name can arrive as a number or a list.
+- When a request sends no JSON, `req.body` is missing in Express 5 and `{}` in Express 4. Then
+  `req.body.name` answers 500 in Express 5. The version comes from `package.json`, and is taken for 5 when it is
+  not plainly 4. The automatic comparison runs with Express 5. The one with Express 4 was run by hand on 2026-12-24.
 
 ### Functions
 
@@ -36,7 +49,7 @@ and affect it; see [Affected routes](#affected-routes). A literal is a string, n
   with `rules.f`, exports through other files, and the aliases of `tsconfig.json`.
 - A function that a handler calls may use `const`, `if`, its parameters and other such functions. It
   gives back a JSON value, a condition, `null` or nothing.
-- It gets one value for each parameter: a text, a value of `req.params` or `req.query`, or a text that
+- It gets one value for each parameter: a text, a value of `req.params`, `req.query` or `req.body`, or a text that
   another function gives back.
 - `if (result)` works for a text, an object, `null`, a missing value, and for true or false alone.
 
@@ -62,10 +75,11 @@ that no release there names it.
 | A function that calculates, uses a variable from outside, or does anything else than the [list above](#functions) | `unsupported-function`, or the code of the part, such as `unsupported-route-handler` for a condition | V0.2 for lists in memory, V0.4 for calculations |
 | A function in a JavaScript file | `unsupported-function` | Not planned |
 | Several handlers | `unsupported-route-handler` | V0.2 for functions of the project |
-| Another value in a response, such as a stored record or `Date.now()`, and a query value as the whole response | `unsupported-response-body` | V0.2 for stored records |
-| Other conditions, such as `==`, `<` and a comparison with a number, and defaults through `\|\|` or `??` | `unsupported-route-handler` or `unsupported-response-body` | Not planned yet |
+| Another value in a response, such as a stored record or `Date.now()`, a spread such as `{ ...req.body }`, and a value of the query or the body as the whole response | `unsupported-response-body` | V0.2 for stored records |
+| Other conditions, such as `==`, `<`, `Array.isArray(value)` and `typeof value === "object"`, and defaults through `\|\|` or `??` | `unsupported-route-handler` or `unsupported-response-body` | Not planned yet |
 | A computed status, or one without a body (204, 205, 304) | `unsupported-response-status` | Not planned |
-| `app.use(express.json())` | `unsupported-middleware` | V0.2 (D-021) |
+| `express.json()` with options, a path or a name of its own, and other parsers | `unsupported-middleware` | V0.8 |
+| `req.body` without a supported `app.use(express.json())`, and a route above that call | `unsupported-request-body` | Not planned |
 | Any other `app.use(...)` | `unsupported-middleware` | V0.2 for functions of the project, V0.3 for routers, V0.7 for error handlers, V0.8 for libraries |
 | Other calls, such as `app.all`, `app.route`, `app.options` and `app.set` | `unsupported-app-call` | Not planned |
 | A route in a function, condition, chain or another file | `unsupported-route-registration` | Not planned |
@@ -113,10 +127,14 @@ that file, directly or through others, or loads a file with a computed name.
   route.
 - `===` between two values that may both be lists, such as two parameters that get query values, is
   reported, because Express 4 and 5 compare them differently.
+- A function that reads a field of its parameter is reported when its first call in the project gives it
+  a text or a query value, even when a later call gives it a value of the body.
 - A result that may be missing cannot be a whole response, even after `if (result)`.
-- Harmless middleware, such as `express.json()`, stops the conversion of later routes
-  like any other middleware. V0.2 changes this for `express.json()` (D-021) and for functions of
-  the project.
+- Harmless middleware stops the conversion of later routes like any other middleware. Only
+  `app.use(express.json())` does not (D-021). Functions of the project follow in V0.2.
+- A field with the name of a method, such as `req.body.filter`, is that method in Express when the
+  request sends a list or a text. The generated project takes it for missing. Names that every object
+  has, such as `toString`, are reported.
 - Path aliases are read only from `tsconfig.json` in the root of the source folder and
   the files it extends. An app imported through an alias from anywhere else, such as a
   second configuration file or a base configuration in a package that is not installed,
@@ -152,7 +170,13 @@ Known, and not reported by the tool. None of them has a decision yet.
 | A path value `%00`, `.` or `..` | Accepted | 400 for `%00`, 404 for the dots |
 | A query value with bytes that are not UTF-8, such as `%ff` | Express 5 sends `\ufffd` | The text as it was sent |
 | More than 1000 query values | Express reads the first 1000 | All are read |
-| Order of the fields in a response with a query value, or with a result that can be missing | As written | These fields stand last |
+| An error in a request body, such as broken JSON | The status with an HTML body | The same status with an empty body |
+| A body with more than 1000 levels, or with half of a surrogate pair such as `\ud800` | Accepted | 400 for the levels, `\ufffd` for the half |
+| A body that is packed with `br`, with Express 4 | 415 | Read, as with Express 5 |
+| A content type with an unfinished end, such as `application/json;`, with Express 4 | Not read as JSON | Read, as with Express 5 |
+| A body that is packed with `zstd`, with Express 5 | Read when Node.js can unpack it | 415 |
+| An object of the body with its own field `toString`, inside a text | 500 | `[object Object]` |
+| Order of the fields in a response with a value of the query or the body, or with a result that can be missing | As written | These fields stand last |
 | `?q[]=1` and `?q[x]=1` with Express 4 | A list or an object | Missing, as with Express 5 |
 | `X-Powered-By` header | `Express` | Not sent |
 | Port | Set by the source code | 5000, or set with `--urls` |

@@ -9,6 +9,10 @@ export interface Names {
 }
 
 export function writeOperand(operand: Operand, names: Names): string {
+  if (operand.kind === "field") {
+    const method = operand.withoutValue === "fails" ? "GetField" : "FindField";
+    return `${writeOperand(operand.of, names)}.${method}(${writeString(operand.name)})`;
+  }
   if (operand.kind !== "call") return names.findVariable(operand);
   const values = operand.arguments.map((argument) =>
     typeof argument === "string" ? writeString(argument) : writeOperand(argument, names),

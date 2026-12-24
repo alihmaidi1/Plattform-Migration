@@ -174,7 +174,7 @@ describe("what a function gives back", () => {
     expect(contents.get("Controllers/AController.cs")).toContain(
       `.AddIfPresent("a", RulesFunctions.F("a"))`,
     );
-    expect([...contents.keys()]).toContain("Support/QueryValues.cs");
+    expect([...contents.keys()]).toContain("Support/OptionalValues.cs");
   });
 
   it("decides in a condition", () => {

@@ -8,10 +8,14 @@ type TemplateName =
   | "Controller.cs"
   | "Function.cs"
   | "Functions.cs"
+  | "JsonNumbers.cs"
+  | "JsonValues.cs"
   | "KeepBlankText.cs"
+  | "OptionalValues.cs"
   | "Program.cs"
   | "Project.csproj"
-  | "QueryValues.cs";
+  | "QueryValues.cs"
+  | "RequestBody.cs";
 
 export function readTemplate(name: TemplateName): string {
   return readFileSync(new URL(name, FOLDER), "utf8");

@@ -23,7 +23,16 @@ export function reportMiddleware(call: ts.Node): Problem {
   return problemAt(
     call,
     "unsupported-middleware",
-    "app.use() is not supported. It can change the response of every route.",
+    "app.use() is not supported here. It can change the response of every route. Only app.use(express.json()), without options and at the top level, is converted.",
+  );
+}
+
+/** The new project reads the body before it looks for a route. */
+export function reportRouteBeforeBody(route: ts.Node): Problem {
+  return problemAt(
+    route,
+    "unsupported-request-body",
+    "The route stands before app.use(express.json()). It answers a request with broken JSON, and the new project would not.",
   );
 }
 
@@ -109,7 +118,7 @@ export function reportStatement(statement: ts.Node): Problem {
   return problemAt(
     statement,
     "unsupported-route-handler",
-    "The handler does something here that is not supported. It can read req.params and req.query, call functions that compute a value, use if, and end with res.json() or res.status().json().",
+    "The handler does something here that is not supported. It can read req.params, req.query and req.body, call functions that compute a value, use if, and end with res.json() or res.status().json().",
   );
 }
 
@@ -125,7 +134,7 @@ export function reportCondition(condition: ts.Node): Problem {
   return problemAt(
     condition,
     "unsupported-route-handler",
-    "The condition is not supported. It can check a value of req.params, req.query, a parameter or a function, or compare one with a text, undefined, null or another one through === and !==.",
+    "The condition is not supported. It can check a value of req.params, req.query, req.body, a parameter or a function, or compare one with a literal, undefined or another one through === and !==.",
   );
 }
 
@@ -141,7 +150,7 @@ export function reportMissingBody(value: ts.Node): Problem {
   return problemAt(
     value,
     "unsupported-response-body",
-    "The whole response is a value that can be missing, such as one of the query. Express then sends no JSON.",
+    "The whole response is a value that can be missing, such as one of req.query or req.body. Express then sends no JSON.",
   );
 }
 
@@ -158,5 +167,13 @@ export function reportUnclearField(field: ts.Node): Problem {
     field,
     "unsupported-response-body",
     "The value of this field can be both null and undefined. Express sends the one and leaves out the other.",
+  );
+}
+
+export function reportBodyWithoutParser(body: ts.Node): Problem {
+  return problemAt(
+    body,
+    "unsupported-request-body",
+    "req.body is read, but the project does not call app.use(express.json()) in a way that is supported.",
   );
 }

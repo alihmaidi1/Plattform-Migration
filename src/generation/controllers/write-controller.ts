@@ -1,5 +1,5 @@
 import { findFunctions, type GeneratedFile, type RouteModel } from "../../models/index.js";
-import { usesQueryValues } from "../behavior/index.js";
+import { usesSupport } from "../behavior/index.js";
 import type { MethodNames } from "../csharp/index.js";
 import { nameActions } from "../names/index.js";
 import { fillTemplate, readTemplate } from "../templates/index.js";
@@ -27,7 +27,7 @@ export function writeController(
 function writeUsings(project: string, routes: readonly RouteModel[]): string {
   const folders = [
     ...(routes.some(({ steps }) => findFunctions(steps).length > 0) ? ["Functions"] : []),
-    ...(routes.some(({ steps }) => usesQueryValues(steps)) ? ["Support"] : []),
+    ...(routes.some(({ steps }) => usesSupport(steps)) ? ["Support"] : []),
   ];
   return folders.map((folder) => `using ${project}.${folder};\n`).join("");
 }

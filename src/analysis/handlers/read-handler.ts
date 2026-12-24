@@ -13,7 +13,7 @@ import { canReadFile } from "../project/index.js";
 import { findFunction, type FoundFunction, type FunctionNode } from "./find-function.js";
 import { isPlainParameter } from "./is-plain-parameter.js";
 import { readBody } from "./read-body.js";
-import { type FunctionReader, readFunction } from "./read-function.js";
+import { type FunctionReader, readCalledFunction } from "./read-function.js";
 
 export interface Handler {
   steps: Step[];
@@ -62,10 +62,12 @@ function readSteps(
   return readBody({
     owner,
     ...names,
+    hasBody: reader.hasBody,
     pathParameters,
     parameters: new Map(),
+    kept: new Map(),
     project,
-    readFunction: (called) => readFunction(called, reader),
+    readFunction: (called, values) => readCalledFunction(called, values, reader),
   });
 }
 

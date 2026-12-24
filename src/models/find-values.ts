@@ -1,4 +1,4 @@
-import type { Condition, FunctionCall, FunctionModel, Step, Value } from "./behavior.js";
+import type { Condition, FunctionCall, FunctionModel, Scalar, Step, Value } from "./behavior.js";
 
 /** Every value of the steps, with those inside others. The bodies of called functions are left out. */
 export function findValues(steps: readonly Step[]): Value[] {
@@ -36,6 +36,15 @@ export function findCalls(steps: readonly Step[]): FunctionCall[] {
   return calls;
 }
 
+/** True when working out the value can fail, so that the request ends with an error. */
+export function mayFail(value: Value): boolean {
+  const steps: Step[] = [{ kind: "return", value }];
+  const allSteps = [steps, ...findFunctions(steps).map((called) => called.steps)];
+  return allSteps
+    .flatMap(findValues)
+    .some((found) => found.kind === "field" && found.withoutValue === "fails");
+}
+
 /** Every function that the steps need, each one once. */
 export function findFunctions(steps: readonly Step[]): FunctionModel[] {
   const functions = findCalls(steps).map((call) => call.function);
@@ -57,6 +66,8 @@ function findInnerValues(value: Value): Value[] {
       return value.parts.map(toValue);
     case "call":
       return value.arguments.map(toValue);
+    case "field":
+      return [value.of];
     case "list":
       return value.items;
     case "record":
@@ -77,6 +88,6 @@ function findOperands(condition: Condition): Value[] {
   return condition.kind === "equals" ? [condition.input, toValue(condition.to)] : [condition.input];
 }
 
-function toValue<T extends Value>(part: string | T): T | { kind: "literal"; value: string } {
-  return typeof part === "string" ? { kind: "literal", value: part } : part;
+function toValue<T extends Value>(part: Scalar | T): T | { kind: "literal"; value: Scalar } {
+  return typeof part === "object" ? part : { kind: "literal", value: part };
 }

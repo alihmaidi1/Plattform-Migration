@@ -67,7 +67,7 @@ A route is supported when all of these hold:
    name, so compare symbols, not text.
 
 Everything else that is a call on the app gets a diagnostic: methods outside `HTTP_METHODS`,
-`app.use`, `Router()`, middleware arguments, dynamic bodies.
+`app.use` except `app.use(express.json())` (`isBodyParser`), `Router()`, middleware arguments.
 Middleware matters even when the route itself is supported, because
 `app.use(...)` can change every response. `src/analysis/interference/` therefore rejects
 a route that earlier unsupported code may affect (D-011). `app.listen` is expected and ignored.

@@ -3,8 +3,8 @@
 The goal is a command line tool that reads an Express.js + TypeScript project and
 generates an ASP.NET Core + C# project with the same observable behavior.
 
-**Today it converts GET routes that send fixed JSON.** It reports everything else with its
-file and line, and leaves it out of the new project.
+**Today it converts GET, POST, PUT, PATCH and DELETE routes that send fixed JSON.** It reports
+everything else with its file and line, and leaves it out of the new project.
 
 ## Try it
 
@@ -62,8 +62,8 @@ which are not copied.
 
 Projects on Express 4 and 5 are supported.
 
-It reports what it cannot convert, such as a POST route or a computed response,
-with the file and line. It also reports a file that loads the app with
+It reports what it cannot convert, such as a route parameter or a computed
+response, with the file and line. It also reports a file that loads the app with
 `require("./app")`, because routes added there are not read. A route that unsupported
 code before it may affect, such as `app.use(checkLogin)`, is reported and not converted.
 [Supported patterns](docs/supported-patterns.md) has the full list and the known
@@ -72,12 +72,12 @@ limitations.
 ## Progress
 
 The latest release is V0.1. The [changelog](CHANGELOG.md) says what it can do and how it was
-tested.
+tested. POST, PUT, PATCH and DELETE came after it and are not in a release yet.
 
 | Release | Adds | State |
 | --- | --- | --- |
 | [V0.1](docs/spec/releases/v0.1.md) | GET routes that send fixed JSON | Released |
-| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | Not started |
+| [V0.2](docs/spec/releases/v0.2.md) | Basic CRUD, with functions followed into other files | In progress: the methods are done |
 
 The [roadmap](docs/roadmap.md) lists every release to the last one.
 [Status](docs/status.md) says what comes next. A version that developers can install from npm is

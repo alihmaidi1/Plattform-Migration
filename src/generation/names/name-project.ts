@@ -9,6 +9,7 @@ const TAKEN = [
   "httpnocontentoutputformatter",
   "iactionresult",
   "program",
+  "results",
   "stringoutputformatter",
   "system",
   "webapplication",

@@ -8,6 +8,13 @@ export interface Server {
   stop: () => Promise<void>;
 }
 
+export interface Request {
+  method: string;
+  path: string;
+  /** The body, sent as JSON even when it is not valid JSON. */
+  sent?: string;
+}
+
 export interface Observed {
   status: number;
   contentType: string | null;
@@ -32,8 +39,11 @@ export async function startAspNet(dll: string): Promise<Server> {
   return startServer("dotnet", [dll, "--urls", `http://127.0.0.1:${port}`], port);
 }
 
-export async function observe({ url }: Server, path: string): Promise<Observed> {
-  const response = await fetch(url + path);
+export async function observe({ url }: Server, { method, path, sent }: Request): Promise<Observed> {
+  const response = await fetch(url + path, {
+    method,
+    ...(sent === undefined ? {} : { headers: { "content-type": "application/json" }, body: sent }),
+  });
   const contentType = response.headers.get("content-type");
   const text = await response.text();
   const isJson = contentType?.startsWith("application/json") && text !== "";

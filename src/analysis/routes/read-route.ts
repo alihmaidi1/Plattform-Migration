@@ -5,18 +5,16 @@ import {
   failure,
   type Problem,
   reportAppCall,
-  reportHttpMethod,
   reportIndirectRegistration,
   reportMiddleware,
   reportDuplicateRoute,
-  reportSeveralHandlers,
+  reportHandlerCount,
   type Result,
   success,
 } from "../problems/index.js";
+import { findHttpMethod } from "./find-http-method.js";
 import { readHandler } from "./read-handler.js";
 import { readPath } from "./read-path.js";
-
-const OTHER_HTTP_METHODS = new Set(["delete", "patch", "post", "put"]);
 
 export interface FoundRoute {
   route: Pick<RouteModel, "method" | "path" | "response">;
@@ -29,29 +27,29 @@ export function readRoute(
   duplicateCalls: ReadonlySet<AppCall>,
   checker: ts.TypeChecker,
 ): Result<FoundRoute> {
-  const { method, call } = appCall;
-  if (method !== "get") return failure(reportOtherCall(appCall));
+  const { call } = appCall;
+  const method = findHttpMethod(appCall.method);
+  if (!method) return failure(reportOtherCall(appCall));
   const statement = findDirectStatement(appCall);
   if (!statement) return failure(reportIndirectRegistration(call));
 
   const [pathNode, handlerNode, extra] = call.arguments;
-  if (!pathNode || !handlerNode || extra) return failure(reportSeveralHandlers(call));
+  if (!pathNode || !handlerNode || extra) return failure(reportHandlerCount(call));
 
   const path = readPath(pathNode);
   if (!path.ok) return path;
-  if (duplicateCalls.has(appCall)) return failure(reportDuplicateRoute(call));
+  if (duplicateCalls.has(appCall)) return failure(reportDuplicateRoute(call, method));
 
   const response = readHandler(handlerNode, checker);
   if (!response.ok) return response;
   return success({
-    route: { method: "GET", path: path.value, response: response.value },
+    route: { method, path: path.value, response: response.value },
     call,
     statement,
   });
 }
 
 function reportOtherCall({ method, call }: AppCall): Problem {
-  if (OTHER_HTTP_METHODS.has(method)) return reportHttpMethod(call, method);
   return method === "use" ? reportMiddleware(call) : reportAppCall(call, method);
 }
 

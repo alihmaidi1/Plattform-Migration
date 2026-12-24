@@ -1,16 +1,17 @@
 # Status
 
-Updated: 2026-12-23
-Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), not started
+Updated: 2026-12-24
+Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), in progress
 
 ## Works now
 
-- The analysis reads direct GET routes with a static JSON response from the
-  `hello-api` fixture and reports every other route with its file and line. See
+- The analysis reads direct GET, POST, PUT, PATCH and DELETE routes with a static JSON response and reports every other route with its file and line. See
   [supported patterns](supported-patterns.md).
 - A file that loads the whole module of the app, such as with `require("./app")`, is
   reported, because routes added there are not read. The cases that are still missed
   are in the [known limitations](supported-patterns.md#known-limitations-of-the-analysis).
+- In the generated project, a method that a known path does not have answers 404, as in Express
+  (D-023).
 - A route that earlier unsupported code may affect, such as one after `app.use(...)`, is
   reported and not read (D-011).
 - Imports through the aliases of `tsconfig.json`, such as `@/app`, are followed, and an
@@ -52,9 +53,8 @@ Latest release: [V0.1](../CHANGELOG.md). Next: [V0.2](spec/releases/v0.2.md), no
 
 ## Next
 
-1. Start the first [slice of V0.2](roadmap.md#slices-of-v02). The review of the engine and the
-   skills before V0.2 is done: no skill is missing, and `aspnet-generation`, `typescript-ast` and
-   `migration-testing` grow with the slices that need it.
+1. The second [slice of V0.2](roadmap.md#slices-of-v02): route parameters, the query and simple
+   conditions. The `canonical-model` skill is due before it.
 2. Learn from the open source projects that Ali names. See
    [the lessons](open-source-lessons.md).
 
@@ -65,6 +65,8 @@ A stage of its own brings the tool to npm, as a trial after V0.6 and officially 
 
 The [release](spec/releases/v0.2.md) asks for these, each before the slice that needs it:
 
+- Whether an answer without a body, such as `res.status(204).send()` after a DELETE, is converted.
+  Today it is reported.
 - Which form of in-memory storage and which operations on it are supported.
 - How IDs are made and compared, and what a missing ID answers.
 - What broken JSON and a missing body answer. Express sends an HTML page with 400 or 500. Values of

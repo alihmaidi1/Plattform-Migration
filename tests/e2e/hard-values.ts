@@ -20,6 +20,7 @@ const bodies = [
   "[".repeat(31) + "]".repeat(31),
 ];
 const statuses = [201, 299, 300, 400, 404, 418, 500, 599];
+const callNames = ["get", "post", "put", "patch", "delete"];
 const paths = [
   "/",
   "/home",
@@ -35,6 +36,7 @@ const paths = [
   "/foobar",
   "/Mixed/Case/",
   "/get/controller",
+  "/post/controller",
   "/api-controller",
   "/controller-base",
   "/file.name_x~y.json",
@@ -53,6 +55,11 @@ export const hardValuesApp = [
     (status) =>
       `app.get("/status/${String(status)}", (_q, r) => { r.status(${String(status)}).json({ a: 1 }); });\n` +
       `app.get("/status/${String(status)}/null", (_q, r) => { r.status(${String(status)}).json(null); });`,
+  ),
+  ...callNames.map(
+    (name) =>
+      `app.${name}("/methods", (_q, r) => { r.status(202).json("${name}"); });\n` +
+      `app.${name}("/methods/${name}", (_q, r) => { r.status(405).json(null); });`,
   ),
   ...paths.map((path) => `app.get("${path}", (_q, r) => { r.json("${path}"); });`),
   `app.listen(Number(process.env.PORT));`,

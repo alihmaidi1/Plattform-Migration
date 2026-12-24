@@ -46,17 +46,17 @@ the identifier to its declaration, then to the import.
 `import * as express` or a `let` app, is unsupported until a fixture covers it. For a named import, call `checker.getAliasedSymbol` only when
 the symbol has `ts.SymbolFlags.Alias`; on other symbols it throws.
 
-## The V0.1 pattern
+## The supported route
 
 A route is supported when all of these hold:
 
-1. The call is `<app>.get(path, handler)` with exactly two arguments. With one
-   argument, `app.get("env")` reads an Express setting. It is not a route and
+1. The call is `<app>.<method>(path, handler)` with exactly two arguments, for a method in
+   `HTTP_METHODS`. With one argument, `app.get("env")` reads an Express setting. It is not a route and
    needs no diagnostic.
 2. It is a statement at the top level of the file that creates the app, and the
    project has only one app.
 3. `path` is a string literal of plain URL text that matches `STATIC_PATH` in
-   `read-path.ts`, and no earlier GET call has the same path.
+   `read-path.ts`, and no earlier call has the same method and path.
 4. `handler` is an inline arrow function or function expression, not a generator,
    with at most three plain parameters.
 5. Its body is a single `res.json(<literal>)` or
@@ -66,7 +66,7 @@ A route is supported when all of these hold:
 7. `res` resolves to the handler's second parameter. The parameter can have any
    name, so compare symbols, not text.
 
-Everything else that is a call on the app gets a diagnostic: other methods,
+Everything else that is a call on the app gets a diagnostic: methods outside `HTTP_METHODS`,
 `app.use`, `Router()`, middleware arguments, named handlers, dynamic bodies.
 Middleware matters even when the route itself is supported, because
 `app.use(...)` can change every response. `src/analysis/interference/` therefore rejects

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateProject } from "../../src/generation/index.js";
-import type { JsonValue, RouteModel } from "../../src/models/index.js";
+import type { HttpMethod, JsonValue, RouteModel } from "../../src/models/index.js";
 
 function route(path: string, body: JsonValue = 1, status = 200): RouteModel {
   return {
@@ -124,6 +124,7 @@ describe("names", () => {
     ["2fa", "App2fa"],
     ["web-application", "AppWebApplication"],
     ["program", "AppProgram"],
+    ["results", "AppResults"],
     ["SYSTEM", "AppSYSTEM"],
     ["متجر", "App"],
   ])("names the project of %s", (source, name) => {
@@ -146,6 +147,27 @@ describe("names", () => {
     const code = writeControllers(route(path));
     expect(code).toContain(`public class ${controller} :`);
     expect(code).toContain(`public IActionResult ${action}()`);
+  });
+
+  it.each<[HttpMethod, string]>([
+    ["GET", "Get"],
+    ["POST", "Post"],
+    ["PUT", "Put"],
+    ["PATCH", "Patch"],
+    ["DELETE", "Delete"],
+  ])("writes the attribute and the action of %s", (method, word) => {
+    const code = writeControllers(
+      { ...route("/students"), method },
+      { ...route("/students/top"), method },
+    );
+    expect(code).toContain(`[Http${word}("/students")]\n    public IActionResult ${word}()`);
+    expect(code).toContain(`[Http${word}("/students/top")]\n    public IActionResult ${word}Top()`);
+  });
+
+  it("numbers no action when only the method differs", () => {
+    const code = writeControllers(route("/a"), { ...route("/a"), method: "POST" });
+    expect(code).toContain("IActionResult Get()");
+    expect(code).toContain("IActionResult Post()");
   });
 
   it("numbers actions that have the same name", () => {

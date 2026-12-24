@@ -56,7 +56,7 @@ describe("unsupported code before a route", () => {
       [
         "affected-route app.ts:4",
         `unsupported-${code} app.ts:3`,
-        "unsupported-http-method app.ts:3",
+        "unsupported-route-handler app.ts:3",
       ].sort(),
     );
   });
@@ -97,6 +97,27 @@ describe("unsupported code before a route", () => {
     const result = analyzeApp(`${statement}\n${about}`);
     expect(readPaths(result)).toEqual(["/about"]);
     expect(result.diagnostics).toHaveLength(1);
+  });
+
+  it.each([
+    [`app.post("/:page", handler);`, ["GET"]],
+    [`app.get("/:page", handler);`, ["POST"]],
+    [`app.all("/about", handler);`, []],
+    [`app.route("/about").post(handler);`, []],
+    [`app.use("/about", checkLogin);`, []],
+  ])("after %s, keeps only routes of another method", (statement, methods) => {
+    const { routes } = analyzeApp(
+      `${statement}\n${about}\napp.post("/about", (req, res) => res.json(1));`,
+    );
+    expect(routes.map(({ method }) => method)).toEqual(methods);
+  });
+
+  it("rejects a DELETE route after app.del, its other name in Express 4", () => {
+    const result = analyzeApp(
+      `app.del("/a", checkLogin);\napp.delete("/a", (req, res) => res.json(1));\n${about}`,
+    );
+    expect(readPaths(result)).toEqual(["/about"]);
+    expect(summarize(result)).toEqual(["unsupported-app-call app.ts:3", "affected-route app.ts:4"]);
   });
 
   it("names the line of the cause", () => {

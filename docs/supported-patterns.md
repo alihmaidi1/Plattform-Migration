@@ -6,6 +6,7 @@ Everything that is not converted is reported with its file and line.
 | --- | --- | --- | --- |
 | `app.get("/path", handler)` whose handler only calls `res.json(<literal>)` | V0.1 | Converted | `hello-api` |
 | The same with `res.status(<literal>).json(<literal>)`, status 200 to 599 | V0.1 | Converted | `hello-api` |
+| The same with `app.post`, `app.put`, `app.patch` and `app.delete` | V0.2 | Converted | `hello-api` for POST, `tests/e2e/hard-values.ts` for all |
 
 The app must be `const app = express()` with `import express from "express"`, and
 the route a statement at the top level of the same file. The handler is an inline
@@ -27,8 +28,6 @@ that no release there names it.
 
 | Source pattern | Diagnostic code | Planned release |
 | --- | --- | --- |
-| `app.post`, `put` and `delete` | `unsupported-http-method` | V0.2 |
-| `app.patch` | `unsupported-http-method` | V0.2 |
 | Route parameters | `unsupported-route-path` | V0.2 |
 | Pattern characters, regular expressions and computed paths | `unsupported-route-path` | Not planned |
 | A handler that does more than send a response, such as reading a list in memory | `unsupported-route-handler` | V0.2 |
@@ -38,10 +37,10 @@ that no release there names it.
 | A computed status, or one without a body (204, 205, 304) | `unsupported-response-status` | Not planned |
 | `app.use(express.json())` | `unsupported-middleware` | V0.2 (D-021) |
 | Any other `app.use(...)` | `unsupported-middleware` | V0.2 for functions of the project, V0.3 for routers, V0.7 for error handlers, V0.8 for libraries |
-| Other calls, such as `app.all`, `app.route` and `app.set` | `unsupported-app-call` | Not planned |
+| Other calls, such as `app.all`, `app.route`, `app.options` and `app.set` | `unsupported-app-call` | Not planned |
 | A route in a function, condition, chain or another file | `unsupported-route-registration` | Not planned |
 | A supported route that earlier unsupported code may affect | `affected-route` | Not planned |
-| A second GET route for the same path | `duplicate-route` | Not planned |
+| A second route for the same method and path | `duplicate-route` | Not planned |
 | Passing the app on, such as `registerRoutes(app)`, or the result of a call on it, such as `const api = app.set("x", 1)` | `unsupported-app-usage` | Not planned |
 | Loading the whole file of the app, such as `require("./app")`, `import("./app")` or `import * as x from "./app"` | `unsupported-app-usage` | Not planned |
 | Routers | `unsupported-express-usage` | V0.3 |
@@ -62,8 +61,9 @@ first or change its response (D-011). Each cause is reported too, at its own lin
 | --- | --- |
 | `app.use(fn)` | Every later route |
 | `app.use("/admin", fn)` | Later routes at `/admin` and below it |
-| `app.get("/users/:id", ...)` and other patterns | Later routes at `/users` and below it |
+| `app.get("/users/:id", ...)` and other patterns | Later routes of the same method at `/users` and below it |
 | `app.all("/a", ...)` and `app.route("/a")` | A later route `/a` |
+| `app.del("/a", ...)`, the other name of `app.delete` in Express 4 | A later DELETE route `/a` |
 | Passing the app on, such as `createServer(app)` and `app.post("/a", login(app))`, or the result of a call on the app, and chained calls | Every later route |
 | Mounting or calling the app, such as `root.use("/api", app)`, changes to `express.response`, `app.response` or an imported `response`, and passing `express` itself on | Every route |
 
@@ -106,9 +106,9 @@ Known, and not reported by the tool. None of them has a decision yet.
 
 | Case | Express | Generated project |
 | --- | --- | --- |
-| `HEAD` on a converted route | 200 | 405 |
-| Another method, such as `POST`, on a converted route | 404 | 405 |
-| Unknown route | 404 with an HTML body | 404 with an empty body |
+| `HEAD` on a converted GET route | 200 | 404 |
+| `OPTIONS` on a converted route | 200 with the methods of the path | 404 |
+| Unknown route, or a method that the path does not have | 404 with an HTML body | 404 with an empty body |
 | `ETag` header and `If-None-Match` | Sent, and answered with 304 | Not sent, always the full response |
 | `X-Powered-By` header | `Express` | Not sent |
 | Port | Set by the source code | 5000, or set with `--urls` |

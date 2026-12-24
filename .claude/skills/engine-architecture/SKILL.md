@@ -114,7 +114,7 @@ return { method: "GET", path: "/hello", response: { status: 200, body: { ok: tru
 
 A model describes what an endpoint does, not how Express or ASP.NET says it.
 
-The types are in `src/models/`: `RouteModel`, `JsonValue`, `Diagnostic`, `SourceLocation` and
+The types are in `src/models/`: `RouteModel`, `HttpMethod`, `JsonValue`, `Diagnostic`, `SourceLocation` and
 `GeneratedFile`.
 
 Before adding a field, ask whether a different source framework could fill it
@@ -134,6 +134,7 @@ same bug comes back. Before you write a check, look for the function that alread
 | --- | --- |
 | Is this name the Express app? | `findAppDeclaration` in `analysis/express/` |
 | Is this path plain text that can be converted? | `readPath` in `analysis/routes/` |
+| Does a call such as `app.post` belong to a converted HTTP method? | `findHttpMethod` in `analysis/routes/`, from the table `HTTP_METHODS` in `models/` |
 | Which call ends a chain? | `findEndOfChain` in `analysis/express/` |
 | Do two paths match the same requests? | `normalizePath` in `analysis/routes/` |
 | Which file does this import load? | `resolveSpecifier` in `analysis/project/` |

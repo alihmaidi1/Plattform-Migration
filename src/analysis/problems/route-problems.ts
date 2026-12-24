@@ -1,5 +1,6 @@
 import { basename } from "node:path";
 import ts from "typescript";
+import type { HttpMethod } from "../../models/index.js";
 import { type Problem, problemAt } from "./problem.js";
 
 export function reportMultipleApps(route: ts.Node): Problem {
@@ -15,14 +16,6 @@ export function reportRouteOnUnsupportedVersion(route: ts.Node): Problem {
     route,
     "unsupported-express-version",
     "The project uses a version of Express that is not supported.",
-  );
-}
-
-export function reportHttpMethod(call: ts.Node, method: string): Problem {
-  return problemAt(
-    call,
-    "unsupported-http-method",
-    `app.${method}() is not supported. Only GET routes are converted.`,
   );
 }
 
@@ -46,11 +39,11 @@ export function reportIndirectRegistration(call: ts.Node): Problem {
   );
 }
 
-export function reportDuplicateRoute(call: ts.Node): Problem {
+export function reportDuplicateRoute(call: ts.Node, method: HttpMethod): Problem {
   return problemAt(
     call,
     "duplicate-route",
-    "An earlier GET route matches the same path, so this one may never answer.",
+    `An earlier ${method} route matches the same path, so this one may never answer.`,
   );
 }
 
@@ -80,11 +73,11 @@ export function reportPathPattern(path: ts.Node): Problem {
   );
 }
 
-export function reportSeveralHandlers(call: ts.Node): Problem {
+export function reportHandlerCount(call: ts.Node): Problem {
   return problemAt(
     call,
     "unsupported-route-handler",
-    "The route has more than one handler or middleware.",
+    "The route does not have exactly one handler.",
   );
 }
 

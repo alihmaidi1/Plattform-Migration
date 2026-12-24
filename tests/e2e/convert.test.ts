@@ -4,8 +4,16 @@ import { join, resolve } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { analyzeProject } from "../../src/analysis/index.js";
 import { run } from "../cli/run.js";
+import { HTTP_METHODS } from "../../src/models/index.js";
 import { hardValuesApp } from "./hard-values.js";
-import { type Observed, observe, runCommand, startAspNet, startExpress } from "./servers.js";
+import {
+  type Observed,
+  observe,
+  type Request,
+  runCommand,
+  startAspNet,
+  startExpress,
+} from "./servers.js";
 
 const fixture = "fixtures/hello-api";
 let folder = "";
@@ -28,18 +36,18 @@ async function buildTarget(source: string, name: string): Promise<string> {
   return join(bin, `${name}.dll`);
 }
 
-/** Sends each path to both servers. */
-async function compare(app: string, dll: string, paths: readonly string[]) {
+/** Sends each request to both servers. */
+async function compare(app: string, dll: string, requests: readonly Request[]) {
   const source = await startExpress(app);
   try {
     const target = await startAspNet(dll);
     try {
-      const answers: { path: string; source: Observed; target: Observed }[] = [];
-      for (const path of paths) {
+      const answers: { request: Request; source: Observed; target: Observed }[] = [];
+      for (const request of requests) {
         answers.push({
-          path,
-          source: await observe(source, path),
-          target: await observe(target, path),
+          request,
+          source: await observe(source, request),
+          target: await observe(target, request),
         });
       }
       return answers;
@@ -54,20 +62,29 @@ async function compare(app: string, dll: string, paths: readonly string[]) {
 it("answers like hello-api", async () => {
   const expected = JSON.parse(
     readFileSync(join(fixture, "expected/requests.json"), "utf8"),
-  ) as (Observed & {
-    path: string;
-  })[];
+  ) as (Observed & Request)[];
   const dll = await buildTarget(fixture, "HelloApi");
   const answers = await compare(
     join(fixture, "src/app.ts"),
     dll,
-    expected.map(({ path }) => path),
+    expected.map(({ method, path }) => ({ method, path })),
   );
-  expect(answers).toHaveLength(2);
+  expect(answers).toHaveLength(3);
   for (const [index, { source, target }] of answers.entries()) {
     expect(expected[index]).toMatchObject(source);
     expect(target).toEqual(source);
   }
+});
+
+it("answers 404 to HEAD and OPTIONS, a documented difference", async () => {
+  const dll = await buildTarget(fixture, "HelloApi");
+  const requests = ["HEAD", "OPTIONS"].map((method) => ({ method, path: "/hello" }));
+  const answers = await compare(join(fixture, "src/app.ts"), dll, requests);
+  const statuses = answers.map(({ source, target }) => [source.status, target.status]);
+  expect(statuses).toEqual([
+    [200, 404],
+    [200, 404],
+  ]);
 });
 
 it("answers like an app with unusual names and values", async () => {
@@ -81,8 +98,24 @@ it("answers like an app with unusual names and values", async () => {
   expect(diagnostics).toEqual([]);
 
   const dll = await buildTarget(project, "HttpGet");
-  const paths = routes.flatMap(({ path }) => [path, path.toUpperCase()]);
-  for (const { path, source, target } of await compare(join(project, "app.ts"), dll, paths)) {
-    expect({ path, ...target }).toEqual({ path, ...source });
+  const converted: Request[] = routes.flatMap(({ method, path }) => [
+    { method, path },
+    { method, path: path.toUpperCase() },
+    // Without express.json(), Express does not read the body.
+    ...(method === "GET" ? [] : [{ method, path, sent: "{ broken" }]),
+  ]);
+  const known = new Set(routes.map(({ method, path }) => `${method} ${path}`));
+  const missing: Request[] = [...routes.map(({ path }) => path), "/unknown", "/unknown/file.json"]
+    .flatMap((path) => HTTP_METHODS.map((method) => ({ method, path })))
+    .filter(({ method, path }) => !known.has(`${method} ${path}`));
+  const app = join(project, "app.ts");
+  const answers = await compare(app, dll, [...converted, ...missing]);
+  for (const { request, source, target } of answers.slice(0, converted.length)) {
+    expect({ request, ...target }).toEqual({ request, ...source });
+  }
+  // The body of these differs: Express sends an HTML page.
+  for (const { request, source, target } of answers.slice(converted.length)) {
+    expect({ request, status: target.status }).toEqual({ request, status: source.status });
+    expect(source.status).toBe(404);
   }
 });

@@ -34,7 +34,7 @@ function findCause(
 ): Interference | undefined {
   return interferences.find(
     (interference) =>
-      interference.mayAffect(route.path) && mayRunBefore(interference, call, loadedFiles),
+      interference.mayAffect(route) && mayRunBefore(interference, call, loadedFiles),
   );
 }
 

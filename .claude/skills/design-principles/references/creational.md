@@ -18,7 +18,7 @@ export function createPathTest(method: "use" | "get", expected: string): PathTes
 }
 ```
 
-- **Here:** `findPathTest` in `analysis/interference/`.
+- **Here:** `findRouteTest` in `analysis/interference/`.
 - **Not when:** there is one variant. Create the object directly.
 
 The classic form is a method that subclasses replace. Use it only in a class framework that

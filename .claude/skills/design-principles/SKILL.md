@@ -105,7 +105,7 @@ engine uses the pattern or when it may need it, and when not to use it.
 | Now | A usage of Express has several kinds | Discriminated Union |
 | Now | A caller decides how to compare or report | Strategy, as a function |
 | Now | Folders hide their files | Facade, the `index.ts` |
-| V0.2 | `GET` is written in several files, and `POST` would touch each | Registry: one table of methods |
+| Now | Reading, naming and writing depend on the HTTP method | Registry: one table, `HTTP_METHODS` |
 | V0.3 | The generated project gets services | Service Layer and Dependency Injection, in C# |
 | V0.6 | Prisma has its own form for tables and queries | Adapter to the model |
 | V0.8 | Rules are chosen, ordered and may conflict | Registry, Specification, Strategy |

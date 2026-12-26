@@ -1,0 +1,29 @@
+// An old Node.js loads this file too, so it imports no package.
+import { EXIT_CODES, type Outcome, type Problem } from "./outcome.js";
+
+/** Prints how the run ended, and returns the exit code. Results and errors use different outputs. */
+export function showOutcome(outcome: Outcome): number {
+  switch (outcome.kind) {
+    case "success":
+      console.log(outcome.text);
+      break;
+    case "problem":
+    case "wrong-command":
+      console.error(formatProblem(outcome.problem));
+      break;
+    case "stopped":
+      console.error(`Stopped. ${outcome.filesNote}`);
+      break;
+  }
+  return EXIT_CODES[outcome.kind];
+}
+
+function formatProblem({ what, value, next }: Problem): string {
+  return `${colorRed("Error:")} ${what}\n  ${value}\n\n${next}`;
+}
+
+/** Only for a person at a terminal. `hasColors` also says no when NO_COLOR is set. */
+function colorRed(text: string): string {
+  const showsColors = process.stderr.isTTY && process.stderr.hasColors();
+  return showsColors ? `\u001b[31m${text}\u001b[39m` : text;
+}

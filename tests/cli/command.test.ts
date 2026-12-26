@@ -21,6 +21,11 @@ Options:
 This version has no commands yet.
 `;
 
+const PRETEND_TERMINAL = `
+import { WriteStream } from "node:tty";
+const { getColorDepth, hasColors } = WriteStream.prototype;
+Object.assign(process.stderr, { isTTY: true, getColorDepth, hasColors });`;
+
 it.each(["--version", "-v"])("shows the version of the package with %s", (option) => {
   expect(run([option])).toEqual({ code: 0, output: `${version}\n`, errors: "" });
 });
@@ -38,22 +43,52 @@ it.each(["scan", "--verson"])("does not pretend that %s worked", (arg) => {
 });
 
 it.each(["18.20.8", "22.9.0", "22.12.0"])("refuses Node.js %s", (node) => {
-  expect(run(["--version"], node)).toEqual({
+  expect(run(["--version"], { node })).toEqual({
     code: 1,
     output: "",
-    errors:
-      `Error: fmigration needs Node.js 22.13.0 or later, but this is ${node}.\n\n` +
-      "Install a newer version from https://nodejs.org and run the command again.\n",
+    errors: `Error: ${tooOld(node)}`,
   });
 });
 
-it.each(["22.13.0", "22.13.1", "26.0.0", "100.0.0"])("accepts Node.js %s", (node) => {
-  expect(run(["--version"], node).code).toBe(0);
+it("shows the word Error in red at a terminal", () => {
+  const { errors } = run([], { node: "18.20.8", terminal: true });
+
+  expect(errors).toBe(`\u001b[31mError:\u001b[39m ${tooOld("18.20.8")}`);
 });
 
-/** Starts the built command in another folder, as a user does. `node` pretends to be that version. */
-function run(args: readonly string[], node = process.versions.node) {
-  const pretend = `Object.defineProperty(process.versions, "node", { value: "${node}" });`;
+it("shows no colors at a terminal when NO_COLOR is set", () => {
+  const { errors } = run([], { node: "18.20.8", terminal: true, env: { NO_COLOR: "1" } });
+
+  expect(errors).toBe(`Error: ${tooOld("18.20.8")}`);
+});
+
+it.each(["22.13.0", "22.13.1", "26.0.0", "100.0.0"])("accepts Node.js %s", (node) => {
+  expect(run(["--version"], { node }).code).toBe(0);
+});
+
+function tooOld(node: string): string {
+  return (
+    "fmigration needs Node.js 22.13.0 or later, but this version is older.\n" +
+    `  ${node}\n\n` +
+    "Install a newer version from https://nodejs.org and run the command again.\n"
+  );
+}
+
+interface Situation {
+  /** The version that Node.js pretends to be. */
+  node?: string;
+  /** Pretends that standard error is a terminal. Node.js still decides itself about the colors. */
+  terminal?: boolean;
+  env?: Record<string, string>;
+}
+
+/** Starts the built command in another folder, as a user does. */
+function run(args: readonly string[], situation: Situation = {}) {
+  const { node = process.versions.node, terminal = false, env = {} } = situation;
+  const pretend = [
+    `Object.defineProperty(process.versions, "node", { value: "${node}" });`,
+    terminal ? PRETEND_TERMINAL : "",
+  ].join("\n");
   const started = spawnSync(
     process.execPath,
     [
@@ -61,7 +96,14 @@ function run(args: readonly string[], node = process.versions.node) {
       join(root, bin.fmigration),
       ...args,
     ],
-    { cwd: tmpdir(), encoding: "utf8" },
+    { cwd: tmpdir(), encoding: "utf8", env: { ...withoutColorSettings(), ...env } },
   );
   return { code: started.status, output: started.stdout, errors: started.stderr };
+}
+
+/** The computer that runs the tests may have its own wishes about colors. */
+function withoutColorSettings(): NodeJS.ProcessEnv {
+  const settings = ["NO_COLOR", "NODE_DISABLE_COLORS", "FORCE_COLOR", "CI"];
+  const others = Object.entries(process.env).filter(([name]) => !settings.includes(name));
+  return { ...Object.fromEntries(others), TERM: "xterm-256color" };
 }

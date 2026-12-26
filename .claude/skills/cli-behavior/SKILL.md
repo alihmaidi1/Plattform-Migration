@@ -30,6 +30,11 @@ Did you mean "scan"?
 - Show the full path that was searched when a folder is missing.
 - Do not show a stack trace, unless the user asked for it with `--debug`.
 
+## One place prints
+
+A command returns an `Outcome` from `src/cli/outcome.ts`. Only `showOutcome` prints it and gives the exit code. Do not call `console`
+or write an exit code anywhere else in `src/cli/`. An old Node.js loads `show-outcome.ts` too, so it must not import a package.
+
 ## Results and errors use different outputs
 
 | Output | Gets |

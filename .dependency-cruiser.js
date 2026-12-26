@@ -1,26 +1,52 @@
-// Module boundaries from .claude/skills/engine-architecture/SKILL.md.
+// The layers from .claude/skills/engine-architecture/SKILL.md (D-042).
+// tests/architecture/imports.test.ts proves that each rule refuses what it should.
+
+/** A layer is src/cli, src/engine, or one folder of src/rules. */
+const LAYER = "(?:rules/[^/]+|(?!rules/)[^/]+)";
+const IN_A_LAYER = "^src/(cli|engine|rules/[^/]+)/";
 
 /** @type {import("dependency-cruiser").IConfiguration} */
 export default {
   forbidden: [
     {
-      name: "models-import-nothing",
-      comment: "Models are plain data. They import nothing outside src/models/.",
+      name: "code-stands-in-a-layer",
+      comment: "A file next to the layers would be a way around the rules below.",
       severity: "error",
-      from: { path: "^src/models/" },
-      to: { pathNot: "^src/models/" },
+      from: { path: "^src/", pathNot: IN_A_LAYER },
+      to: { path: "." },
     },
     {
-      name: "analysis-imports-only-models",
+      name: "only-layers-are-used",
       severity: "error",
-      from: { path: "^src/analysis/" },
-      to: { path: "^src/", pathNot: "^src/(analysis|models)/" },
+      from: {},
+      to: { path: "^src/", pathNot: IN_A_LAYER },
     },
     {
-      name: "generation-imports-only-models",
+      name: "cli-uses-only-the-engine",
+      comment: "The command line has no logic. It gives the engine a request and shows the answer.",
       severity: "error",
-      from: { path: "^src/generation/" },
-      to: { path: "^src/", pathNot: "^src/(generation|models)/" },
+      from: { path: "^src/cli/" },
+      to: { path: "^src/", pathNot: "^src/(cli|engine)/" },
+    },
+    {
+      name: "nothing-uses-the-cli",
+      comment: "The engine works without a command line, so it can get another surface one day.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "^src/cli/" },
+      to: { path: "^src/cli/" },
+    },
+    {
+      name: "shared-rules-stand-alone",
+      severity: "error",
+      from: { path: "^src/rules/shared/" },
+      to: { path: "^src/", pathNot: "^src/rules/shared/" },
+    },
+    {
+      name: "frameworks-do-not-know-each-other",
+      comment: "The rules of a framework may use the shared rules, and nothing else of src/.",
+      severity: "error",
+      from: { path: "^src/rules/([^/]+)/", pathNot: "^src/rules/shared/" },
+      to: { path: "^src/", pathNot: "^src/rules/($1|shared)/" },
     },
     {
       name: "folders-have-one-door",
@@ -31,70 +57,17 @@ export default {
     },
     {
       name: "inner-folders-are-private",
-      comment: "Another module uses src/analysis/index.ts, not src/analysis/routes/index.ts.",
+      comment: "Another layer uses src/engine/index.ts, not the index.ts of a folder inside it.",
       severity: "error",
-      from: { path: "^src/([^/]+)/" },
-      to: { path: "^src/[^/]+/.+/", pathNot: "^src/$1/" },
+      from: { path: `^src/(${LAYER})/` },
+      to: { path: `^src/${LAYER}/.+/`, pathNot: "^src/$1/" },
     },
     {
-      name: "analysis-base-folders-stand-alone",
+      name: "rules-do-not-use-the-disk",
+      comment: "A rule gets data and returns a result.",
       severity: "error",
-      from: { path: "^src/analysis/(comments|problems|project|syntax)/" },
-      to: { path: "^src/analysis/", pathNot: "^src/analysis/$1/" },
-    },
-    {
-      name: "lists-use-only-base-folders",
-      severity: "error",
-      from: { path: "^src/analysis/lists/" },
-      to: {
-        path: "^src/analysis/",
-        pathNot: "^src/analysis/(comments|express|lists|problems|project|syntax)/",
-      },
-    },
-    {
-      name: "express-uses-only-problems",
-      severity: "error",
-      from: { path: "^src/analysis/express/" },
-      to: { path: "^src/analysis/", pathNot: "^src/analysis/(express|problems)/" },
-    },
-    {
-      name: "cli-errors-stand-alone",
-      severity: "error",
-      from: { path: "^src/cli/errors/" },
-      to: { path: "^src/", pathNot: "^src/cli/errors/" },
-    },
-    {
-      name: "cli-files-use-only-errors",
-      severity: "error",
-      from: { path: "^src/cli/files/" },
-      to: { path: "^src/cli/", pathNot: "^src/cli/(errors|files)/" },
-    },
-    {
-      name: "tests-use-the-door",
-      comment: "src/cli/index.ts starts the program, so tests import program.ts instead.",
-      severity: "error",
-      from: { path: "^tests/" },
-      to: { path: "^src/", pathNot: ["^src/(?!cli/)[^/]+/index\\.ts$", "^src/cli/program\\.ts$"] },
-    },
-    {
-      name: "disk-only-in-fixed-folders",
-      comment: "ESLint also stops src/analysis/ from writing: the source project is read only.",
-      severity: "error",
-      from: { path: "^src/", pathNot: "^src/(cli|analysis/project|generation/templates)/" },
+      from: { path: "^src/rules/" },
       to: { path: "^(node:)?fs(/promises)?$" },
-    },
-    {
-      name: "typescript-only-in-analysis",
-      comment: "D-003: a later move to another compiler API stays in one folder.",
-      severity: "error",
-      from: { path: "^src/", pathNot: "^src/analysis/" },
-      to: { path: "(^|/)node_modules/typescript/" },
-    },
-    {
-      name: "commander-only-in-cli",
-      severity: "error",
-      from: { path: "^src/", pathNot: "^src/cli/" },
-      to: { path: "(^|/)node_modules/commander/" },
     },
     {
       name: "src-uses-only-runtime-dependencies",
@@ -107,7 +80,7 @@ export default {
       name: "src-does-not-import-tests",
       severity: "error",
       from: { path: "^src/" },
-      to: { path: "^(tests|fixtures)/" },
+      to: { path: "^tests/" },
     },
     {
       name: "no-circular",
@@ -127,5 +100,9 @@ export default {
     // Also checks type-only imports, which disappear when compiled.
     tsPreCompilationDeps: true,
     tsConfig: { fileName: "tsconfig.json" },
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["import", "node", "default", "types"],
+    },
   },
 };

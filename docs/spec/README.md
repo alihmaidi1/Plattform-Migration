@@ -8,16 +8,18 @@ Read only the sections a task needs.
   lists, tables and indentation in examples.
 - These files are the baseline. Do not edit them to match the code. Record a
   deviation in [decisions.md](../decisions.md).
+- The release order of `releases/` and of sections 39 and 40, and the commands of section 18, are older than the
+  current plan. The [roadmap](../roadmap.md) and D-041 count.
 - The PDF has no section 41. Its place holds the release pages, which are in
   `releases/`.
-- The later sections refine the earlier ones. Sections 39 to 43 say what to
-  build now; sections 1 to 38 describe the full product.
+- The later sections refine the earlier ones. Sections 39 to 43 say how
+  to build it in steps; sections 1 to 38 describe the full product.
 
 ## What to read
 
 | Task | Read |
 | --- | --- |
-| Any feature | The current release file, then sections 26 and 42 |
+| Any feature | The release in the [roadmap](../roadmap.md), then sections 26 and 42 |
 | Source analysis | Sections 4, 29 and 30 |
 | C# generation | Section 11 |
 | Tests and comparison with the source | Sections 13, 31 and 43 |

@@ -1,15 +1,8 @@
 # Patterns for the generated C# project
 
-The generated project gets a pattern only when the Express source has the same separation, or
-when a release of this tool adds it. Showing what .NET can do is no reason. `aspnet-generation`
-says which answers may differ from the source (D-036).
-
-| Release | What it may bring |
-| --- | --- |
-| V0.2 | Middleware |
-| V0.3 | Service Layer, Dependency Injection, DTO |
-| V0.6 | Entity Framework, which already is a Repository and a Unit of Work |
-| V1.7 | Transactions |
+The generated project gets a pattern when the source has the same separation, or when the shape that the developer
+chose asks for it (D-047). Showing what .NET can do is no reason. The [roadmap](../../../../docs/roadmap.md) says which release
+brings what.
 
 The other patterns are here to recognize them in a source project, and to answer questions.
 
@@ -67,7 +60,7 @@ public sealed class PriceController(DiscountService discounts) : ControllerBase
 }
 ```
 
-- **Not when:** the service would only pass the call on, as for the static JSON of V0.1.
+- **Not when:** the service would only pass the call on, as for a fixed answer.
 
 ## DTO
 
@@ -85,7 +78,7 @@ public sealed class Student
 public sealed record StudentDto(int Id, string Name);
 ```
 
-- **Not when:** the shape is used once and never read again, as the anonymous objects of V0.1.
+- **Not when:** the shape is used once and never read again, as an anonymous object in one answer.
 
 ## Mapper
 
@@ -304,8 +297,7 @@ public sealed class TimingMiddleware(RequestDelegate next, ILogger<TimingMiddlew
 }
 ```
 
-- This is what `app.use(fn)` is in Express. The order matters in both. The engine writes one
-  helper, `Support/Middleware.cs`, that asks a function for each `app.use(fn)` (D-032).
+- This is what `app.use(fn)` is in Express. The order matters in both.
 - **Not when:** only some actions need it. Use a filter or an attribute.
 
 ## CQRS and Mediator

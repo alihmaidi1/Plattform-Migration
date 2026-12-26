@@ -18,7 +18,6 @@ export function createPathTest(method: "use" | "get", expected: string): PathTes
 }
 ```
 
-- **Here:** `findRouteTest` in `analysis/interference/`.
 - **Not when:** there is one variant. Create the object directly.
 
 The classic form is a method that subclasses replace. Use it only in a class framework that
@@ -49,7 +48,6 @@ export function chooseFramework(name: "express" | "fastify"): SourceFramework {
 }
 ```
 
-- **Here:** not used. A second source framework comes in V2.0.
 - **Not when:** there is one family, which is today.
 
 ## Builder
@@ -79,7 +77,6 @@ class ControllerBuilder {
 export const code = new ControllerBuilder("HelloController").addAction("Get").build();
 ```
 
-- **Here:** not used. `writeController` gets all parts at once and fills a template.
 - **In the generated code:** `WebApplication.CreateBuilder(args)` is one.
 - **Not when:** an object literal with optional fields says the same.
 
@@ -102,7 +99,6 @@ export const around: Interference = { ...found, timing: "around-app" };
 export const separate = structuredClone(found);
 ```
 
-- **Here:** `interferenceAround` copies the result of `interferenceAt`.
 - **Not when:** the copy shares an inner array that somebody changes. Use `structuredClone`.
 
 ## Singleton
@@ -114,7 +110,6 @@ export const separate = structuredClone(found);
 export const KEYWORDS: ReadonlySet<string> = new Set(["class", "namespace"]);
 ```
 
-- **Here:** constants such as `KEYWORDS` in `generation/csharp/`.
 - **Not when:** the value changes. Shared changing state makes one test depend on another, and
   breaks rule 5 of `clean-code`. Pass the value as an argument.
 - **In the generated code:** `AddSingleton` lets the container keep one object. See

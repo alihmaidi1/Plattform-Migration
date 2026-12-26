@@ -3,6 +3,10 @@
 What this project took from others, what waits and what does not fit (D-013). The rules
 themselves are in the skills. Read "Waits for a later release" when that release starts.
 
+The four projects below were read for the old tool (D-040). Its code, such as `find-route-test.ts`, is on the branch `old-tool`, and
+the numbers under "Tried on this engine" are about that code. A release named here, such as "V0.8, the rule engine", is one of the old
+plan: go by the subject and find its release in the [roadmap](roadmap.md).
+
 To add a project: read its architecture and contribution documents, then its core code and
 the tools that check it. Try each idea on this engine before writing it down. Take ideas, not
 code.
@@ -18,7 +22,7 @@ patterns and reports them with their line.
 | Idea in ESLint | Where it is now |
 | --- | --- |
 | Shared helpers treat `a.b`, `a["b"]`, `a?.b` and TypeScript wrappers as one thing (`lib/rules/utils/ast-utils.js`) | The table of forms in `typescript-ast` |
-| `RuleTester` checks the exact number of errors, not only that one exists | "Cases for every new pattern" in `migration-testing` |
+| `RuleTester` checks the exact number of errors, not only that one exists | "Cases for everything new" in `migration-testing` |
 | Every bug fix has a test that fails without it, and a tool shrinks the failing code | "Fixing a bug" in `migration-testing` |
 | A fuzzer runs the rules on random code (`tools/eslint-fuzzer.js`) | "Random values" in `migration-testing` |
 | Comments next to a check list the exact code that it is for (`lib/rules/no-dupe-keys.js`) | Rule 9 in `clean-code` |
@@ -131,7 +135,7 @@ from one. Ali agreed to what is taken here before it was written.
 | Idea in oclif | Where it is now |
 | --- | --- |
 | Errors carry a suggestion and point to the help (`src/errors/`, `src/parser/errors.ts`) | "An error says what to do next" in `cli-behavior` |
-| Each kind of failure has an exit code (`src/errors/handle.ts`) | "Exit codes" in `cli-behavior`, with two codes for failures |
+| Each kind of failure has an exit code (`src/errors/handle.ts`) | "Exit codes" in `cli-behavior` |
 | A closed output is not a failure (`src/command.ts`) | "The reader may leave early" in `cli-behavior` |
 | Tests run on Linux and Windows (`.github/workflows/test.yml`) | "Windows" in `migration-testing` |
 | Integration tests start the real program | "The built command" in `migration-testing` |
@@ -168,10 +172,10 @@ C#. Ali agreed to what is taken here before it was written.
 
 | Idea in Prettier | Where it is now |
 | --- | --- |
-| It stops when a comment was not printed (`src/main/comments/print.js`) | "Comments are not nodes" in `typescript-ast`, "Comments of the source" in `aspnet-generation`, D-015 |
+| It stops when a comment was not printed (`src/main/comments/print.js`) | "Comments are not nodes" in `typescript-ast` and in `aspnet-generation` |
 | Tests format each file again with other line endings and a byte order mark (`tests/config/format-test/`) | "Changes that must not change the result" in `migration-testing` |
-| Formatting the output again changes nothing | `dotnet format --verify-no-changes` in `migration-testing` |
-| A list stays on one line only while it fits (`src/language-js/print/array.js`) | "Long lines" in `aspnet-generation` |
+| Formatting the output again changes nothing | `dotnet format --verify-no-changes` in `aspnet-generation` |
+| A list stays on one line only while it fits (`src/language-js/print/array.js`) | For the writer of V0.11: break a list that is longer than the line |
 | Each change is described with its input and the output before and after (`changelog_unreleased/TEMPLATE.md`) | "Pull requests that change the output" in `project-docs` |
 
 ### Already here

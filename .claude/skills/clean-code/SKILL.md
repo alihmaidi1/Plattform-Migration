@@ -1,12 +1,12 @@
 ---
 name: clean-code
-description: How to write and refactor TypeScript in the migration engine so that it stays small, typed and easy to test. Use when writing, changing, reviewing or refactoring code under src/ or tests/, or when a lint, formatting or module boundary check fails.
+description: How to write and refactor TypeScript in fmigration so that it stays small, typed and easy to test. Use when writing, changing, reviewing or refactoring code under src/ or tests/, or when a lint, formatting or module boundary check fails.
 ---
 
-# Clean code in the engine
+# Clean code in fmigration
 
 The goal is that a new reader understands a file on the first read. Passing the
-linter does not prove that.
+linter does not prove that. The examples show the idea; the functions in them do not have to exist.
 
 ## The ten rules
 
@@ -18,12 +18,12 @@ explains rules 3 and 4.
 | 1 | One folder per part, one file per step | Review |
 | 2 | The file name says what the file does | Review |
 | 3 | A folder has one door, its `index.ts` | `npm run lint` |
-| 4 | Reading knows no C#, generation knows no Express; they meet in `models` | `npm run lint` for imports, review for names |
+| 4 | Each framework stays in its own layer, and shared rules name none | `npm run lint` |
 | 5 | The disk is used in fixed places; other functions take data and return a result | `npm run lint` for the disk, review for changed arguments and kept state |
 | 6 | A main function reads as a list of steps | Review |
 | 7 | A function searches, decides or reports, not several of these | Review |
 | 8 | Success and failure have one shape, `Result` | Review |
-| 9 | One word per idea, and all messages in `problems/` | Review |
+| 9 | One word per idea, and the messages of a part in one place | Review |
 | 10 | No interface or layer before two real uses | Review |
 
 `spec-reviewer` checks the review rules before a pull request is opened.
@@ -36,7 +36,7 @@ because a part has its own meaning and name, not to satisfy a line count:
 
 ```
 Wrong                         Right
-analysis/                     analysis/routes/
+reading/                      reading/routes/
   routes.ts   path, handler,    read-route.ts    puts the steps together
               status and body   read-path.ts     the path
                                 read-handler.ts  the handler
@@ -55,9 +55,9 @@ Right: read-path.ts, find-usages.ts, locate.ts
 
 ### 5. Data in, result out
 
-Analysis and generation do not print, write, end the process, change their
-arguments or keep state between calls. Only `src/cli/` writes to the disk, and only
-`src/cli/`, `src/analysis/project/` and `src/generation/templates/` read from it.
+The engine and the rules do not print, end the process, change their arguments or
+keep state between calls. The rules do not touch the disk at all: the engine reads, and
+hands them the data. Nothing writes to the disk until a release has to.
 
 ```ts
 // Wrong: a test needs a disk, and the CLI cannot look for conflicts first.
@@ -129,7 +129,8 @@ type Result<T> = { ok: true; value: T } | { ok: false; problem: Problem };
 ```
 
 An unsupported pattern is an expected outcome, so it is a `Result`, not an
-exception. Throw only when the whole run must stop, such as for a missing folder.
+exception. So is a mistake of the user, such
+as a missing folder. Throw only for a fault of the tool itself.
 
 ```ts
 // Wrong: the route disappears and nobody learns why.
@@ -146,11 +147,9 @@ function readPath(node: ts.Expression): Result<string> {
 
 - `undefined` has one meaning: a search found nothing, and that is fine. The caller
   then decides whether it is a problem.
-- Do not add a second result type, such as `{ ok: false; node }`. Only the analysis
-  needs `Result` today, so it lives in `src/analysis/problems/`. When generation
-  needs it too, move the shape to `src/models/` instead of writing another one.
-- In a `catch`, handle only the error that you expect and throw every other one again, as
-  `src/cli/program.ts` does. An error message names the file or folder that it is about.
+- Do not add a second result type, such as `{ ok: false; node }`. The shape has one home, and every
+  part uses it from there.
+- In a `catch`, handle only the error that you expect and throw every other one again. An error message names the file or folder that it is about.
 - Never write an empty `catch`, and never return `null` or a default value to hide
   a case that is not handled.
 
@@ -170,13 +169,10 @@ The first word of a function tells what it returns:
 Other verbs are fine when they name the result, such as `loadProject` or
 `buildReport`. Avoid `process`, `handle`, `manage` and `doWork`.
 
-Use the words of the specification: route, handler, diagnostic, fixture. A
-`Problem` is what the analysis cannot convert. It becomes a `Diagnostic`, with a file
-and line, only in the final report.
+Use the words of the specification, such as route, handler and fixture.
 
-Every message of the analysis is written in `src/analysis/problems/`, so the logic
-stays readable and the wording stays consistent. Another module that reports problems
-gets its own `problems/`. Only the message of an exception that stops the run stays
+The messages of a part stand together in one place, so the logic stays readable and the
+wording stays consistent. Only the message of an exception that stops the run stays
 next to its `throw`.
 
 ```ts
@@ -253,7 +249,7 @@ if (!hasVersion(data)) throw new Error("package.json has no version");
 // Wrong: the call does not say what true means, and a third case has no place.
 interferenceAt(node, true);
 
-// Right: the type lists the cases, as in find-interferences.ts.
+// Right: the type lists the cases.
 type Timing = "in-place" | "any-time" | "around-app";
 ```
 
@@ -264,9 +260,9 @@ type Timing = "in-place" | "any-time" | "around-app";
 
 | Tool | Checks | Configuration |
 | --- | --- | --- |
-| ESLint | `any`, unsafe types, unused code, size and complexity limits, console and disk writes outside `src/cli/` | `eslint.config.js` |
+| ESLint | `any`, unsafe types, unused code, size and complexity limits, printing outside `src/cli/`, disk writes, words of frameworks and trial projects (D-042, D-044) | `eslint.config.js` |
 | Prettier | Formatting | `.prettierrc.json` |
-| dependency-cruiser | Rules 3, 4 and 5: imports between folders, who may use the disk, `typescript` and `commander`, circular imports | `.dependency-cruiser.js` |
+| dependency-cruiser | Rules 3, 4 and 5: imports between layers and folders, rules that use the disk, circular imports | `.dependency-cruiser.js` |
 
 When a check fails, change the code. Do not raise a limit, add an ignore entry
 or write a disable comment to get past it. If a rule is wrong for a real case,

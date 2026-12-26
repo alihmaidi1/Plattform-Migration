@@ -1,6 +1,6 @@
 ---
 name: release-check
-description: Checklist for finishing and publishing a release of the migration tool. Use when preparing, checking or publishing a version such as V0.1, writing the changelog, setting the version number, or reviewing the skills at the end of a release.
+description: Checklist for finishing and publishing a release of fmigration. Use when preparing, checking or publishing a version such as V0.1, writing the changelog, setting the version number, or reviewing the skills at the end of a release.
 ---
 
 # Checking a release
@@ -18,15 +18,15 @@ Start from an up to date `main` with no open pull request that belongs to the re
 
 | Gate | How it is checked |
 | --- | --- |
-| Acceptance criteria | Open `docs/spec/releases/`. Name the test or command that proves each one. Do not reword a criterion |
-| All tests, old and new | The four check commands in `CLAUDE.md`, and the checks of the commit on GitHub |
-| No test was loosened | `git diff <last tag> -- tests fixtures`. Read every removed line, every new `skip` and every new entry in `accepted-differences.ts`, which D-036 has to allow |
-| Every supported version of Express | `npm run test:e2e` tests the version in the fixture. For each other one, copy the repository to a temporary folder, install that version in every fixture there, run `npm run build` and then `npx vitest run --project e2e`. With Express 4, only the two requests of `body-values.ts` with an unfinished content type may differ; `docs/supported-patterns.md` lists them |
+| Acceptance criteria | Take them from the plans of the release. Name the test or command that proves each one. Do not reword a criterion |
+| All tests, old and new | The check commands in `CLAUDE.md`, and the checks of the commit on GitHub |
+| No test was loosened | `git diff <last tag> -- tests`. Read every removed line and every new `skip`. For the first release, compare with the commit of the base |
 | Lines that no test reaches | "Finding what no test reaches" in `migration-testing` |
 | Dependencies | "Vulnerabilities" in `dependency-management` |
-| The README works | In a fresh clone, run the commands of "Try it" exactly as written, and call one converted route |
+| The README works | Follow it exactly as written in an empty folder, on Linux and Windows |
+| Both trial projects | Run the release on each and show both results (D-044) |
 | The source is unchanged | Compare hashes of the source folder before and after that run |
-| Limits are documented | `docs/supported-patterns.md` has every code in `src/models/diagnostic.ts` and each known difference |
+| Limits are documented | The README says what the release does not do yet. From V0.3 on, `docs/supported-patterns.md` has every limit |
 | Open decisions | List each decision that is still `Proposed` for Ali, in plain words. Publishing it makes users depend on it |
 
 When a gate fails, fix the cause in its own pull request first, then check again. Say which
@@ -38,7 +38,7 @@ Go through every folder in `.claude/skills/` and the agents. Compare each with t
 with your memory of it:
 
 1. Does every path, function, command and code that it names still exist?
-2. Does it copy code that lives in `src/`, `templates/` or `tests/`? Replace the copy with a
+2. Does it copy code that lives in `src/` or `tests/`? Replace the copy with a
    link, and keep the reason. Copies drift without anybody noticing.
 3. Does another skill give the same rule, or the opposite one? Keep it in one place.
 4. Was anything in it wrong or missing while this release was built?
@@ -51,15 +51,15 @@ A skill that this release did not use stays, as long as it is right.
 Merging it publishes the version, so say that in the pull request and to Ali, and do not merge
 it before Ali agrees to publish.
 
-- **Version:** V0.2 is `0.2.0` (D-019). Change it with
+- **Version:** V0.2 is `0.2.0` (D-019). The numbers `0.1.0` and `0.2.0` are taken by the old tool, and the job then publishes
+  nothing. `docs/publishing-plan.md` has the ways out, and Ali decides before the first release. Change it with
   `npm version <version> --no-git-tag-version`, which also updates the lockfile.
 - **`CHANGELOG.md`:** a new entry at the top, with the date of publishing.
-- **`README.md`, `docs/status.md`:** as in `project-docs`. `CLAUDE.md` and `docs/roadmap.md` also name the current release.
+- **`README.md`, `docs/status.md`:** as in `project-docs`. `CLAUDE.md` also names the current release.
 - **"Skills still due" in `docs/status.md`:** add what is due before the next release starts.
 - **`docs/publishing-plan.md`:** read all of it and ask whether each step, date and condition is
   still right after what this release changed or showed. Update it in this pull request, and tell
-  Ali what changed, or that nothing did. When it happens and what comes first are Ali's choices
-  (D-022): propose a change to them and wait for the answer.
+  Ali what changed, or that nothing did.
 
 ### The changelog entry
 
@@ -84,8 +84,8 @@ pull request.
    `node .github/scripts/release-notes.mjs <version> alihmaidi1/Plattform-Migration`.
 2. Merge, and wait until the job `Release` on `main` has passed. Sessions cannot create a
    release themselves.
-3. Clone the tag into an empty folder, build it and run `--version` and one conversion.
+3. Install the published version in an empty folder and run it.
 4. Send Ali the link.
 
 Never move or delete a published tag. A mistake is fixed with a new version, such as `0.1.1`.
-Nothing is published to npm before V0.6 is released. Then follow `docs/publishing-plan.md` (D-022).
+Every release also goes to npm (D-043). Follow `docs/publishing-plan.md`.

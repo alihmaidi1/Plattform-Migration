@@ -7,7 +7,7 @@ description: Rules for the GitHub Actions workflow that checks every pull reques
 
 Every pull request runs `.github/workflows/ci.yml`, and `main` accepts it only when the
 required checks pass. On `main`, the job `Release` then publishes a new version; `release-check`
-says how.
+says how. The version `0.0.0` is never published.
 
 ## The same command everywhere
 
@@ -32,7 +32,7 @@ repeated on a computer, and the rule has one place.
 - The active LTS line of Node.js.
 - Windows, because users work there.
 
-When the promised version changes, change `package.json`, the workflow, `README.md` and the
+The check `Node 22` runs on exactly the oldest version (D-046). When the promised version changes, change `package.json`, the workflow, `README.md` and the
 decision together.
 
 ## The name of a check

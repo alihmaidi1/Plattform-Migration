@@ -4,7 +4,7 @@ import { showOutcome } from "../../src/cli/show-outcome.js";
 
 const problem: Problem = {
   what: "the folder does not exist.",
-  value: "C:\\work\\100% shop",
+  values: ["C:\\work\\100% shop"],
   next: "Check the path and run the command again.",
 };
 const PROBLEM_TEXT =
@@ -29,6 +29,22 @@ it.each([
   expect(show({ kind, problem })).toEqual({ code, output: [], errors: [PROBLEM_TEXT] });
 });
 
+it("prints every value on its own line", () => {
+  const { errors } = show({ kind: "problem", problem: { ...problem, values: ["./a", "./b"] } });
+
+  expect(errors).toEqual([
+    "Error: the folder does not exist.\n  ./a\n  ./b\n\nCheck the path and run the command again.",
+  ]);
+});
+
+it("prints the next step right below the problem when there is no value", () => {
+  const { errors } = show({ kind: "problem", problem: { ...problem, values: [] } });
+
+  expect(errors).toEqual([
+    "Error: the folder does not exist.\nCheck the path and run the command again.",
+  ]);
+});
+
 it("says what happened to the files after a stop and ends with 130", () => {
   expect(show({ kind: "stopped", filesNote: "Nothing was written." })).toEqual({
     code: 130,
@@ -40,7 +56,7 @@ it("says what happened to the files after a stop and ends with 130", () => {
 it("has no type for a problem without a next step", () => {
   // `npm run typecheck` fails here as soon as `next` may be left out.
   // @ts-expect-error -- `next` is missing on purpose.
-  const incomplete: Problem = { what: "the folder does not exist.", value: "./shpo" };
+  const incomplete: Problem = { what: "the folder does not exist.", values: ["./shpo"] };
 
   expect(incomplete).not.toHaveProperty("next");
 });

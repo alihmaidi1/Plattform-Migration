@@ -34,12 +34,16 @@ it.each([[["--help"]], [["-h"]], [[]]])("shows the help with %j", (args) => {
   expect(run(args)).toEqual({ code: 0, output: HELP, errors: "" });
 });
 
-it.each(["scan", "--verson"])("does not pretend that %s worked", (arg) => {
-  const { code, output, errors } = run([arg]);
-
-  expect(code).not.toBe(0);
-  expect(output).toBe("");
-  expect(errors).not.toBe("");
+it.each([
+  [["scan"], 'unknown command "scan".\nThis version has no commands yet.\n\n  fmigration --help'],
+  [
+    ["scna", "./shop"],
+    'unknown command "scna".\nThis version has no commands yet.\n\n  fmigration --help',
+  ],
+  [["--verson"], 'unknown option "--verson".\nDid you mean "--version"?\n\n  fmigration --version'],
+  [["-x"], 'unknown option "-x".\nThe help lists every option:\n\n  fmigration --help'],
+])("does not pretend that %j worked", (args, message) => {
+  expect(run(args)).toEqual({ code: 2, output: "", errors: `Error: ${message}\n` });
 });
 
 it.each(["18.20.8", "22.9.0", "22.12.0"])("refuses Node.js %s", (node) => {

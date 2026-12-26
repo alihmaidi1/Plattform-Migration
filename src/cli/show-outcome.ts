@@ -18,8 +18,9 @@ export function showOutcome(outcome: Outcome): number {
   return EXIT_CODES[outcome.kind];
 }
 
-function formatProblem({ what, value, next }: Problem): string {
-  return `${colorRed("Error:")} ${what}\n  ${value}\n\n${next}`;
+function formatProblem({ what, values, next }: Problem): string {
+  const details = values.length === 0 ? "" : `${values.map((value) => `  ${value}\n`).join("")}\n`;
+  return `${colorRed("Error:")} ${what}\n${details}${next}`;
 }
 
 /** Only for a person at a terminal. `hasColors` also says no when NO_COLOR is set. */

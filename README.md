@@ -35,7 +35,17 @@ Error: fmigration needs Node.js 22.13.0 or later, but this version is older.
 Install a newer version from https://nodejs.org and run the command again.
 ```
 
-A command that is written wrong does not have this form yet.
+A command that is written wrong does nothing. The tool names the mistake, helps to correct it and ends with exit code 2:
+
+```
+> fmigration --verson
+Error: unknown option "--verson".
+Did you mean "--version"?
+
+  fmigration --version
+```
+
+The exit code tells a script what happened: `0` for success, `1` for a problem, `2` for a command that is written wrong.
 
 ## What it will do
 
@@ -56,7 +66,7 @@ line, never guessed.
 | Release | Adds | State |
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
-| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version and one form for errors work |
+| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version, one form for errors and the answer to a wrong command work |
 
 The [roadmap](docs/roadmap.md) lists what follows, and [status](docs/status.md) says what comes next.
 

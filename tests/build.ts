@@ -1,11 +1,31 @@
 import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import type { TestProject } from "vitest/node";
 
-const root = resolve(import.meta.dirname, "..");
+declare module "vitest" {
+  interface ProvidedContext {
+    /** The file that `npm publish` would send. */
+    packedFile: string;
+  }
+}
 
-/** Builds the command once before the tests. TypeScript is started without npm, so this also works on Windows. */
-export default function build(): void {
-  const args = [resolve(root, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.build.json"];
-  const run = spawnSync(process.execPath, args, { cwd: root, encoding: "utf8" });
-  if (run.status !== 0) throw new Error(`The build failed:\n${run.stdout}${run.stderr}`);
+/** Packs the tool once before the tests, as publishing does. This also builds the command. */
+export default function build(project: TestProject): () => void {
+  const folder = mkdtempSync(join(tmpdir(), "packed-"));
+  // One text with a shell, because npm is a script on Windows. The build is a script too, which a user of npm can turn off.
+  const run = spawnSync(`npm pack --ignore-scripts=false --pack-destination "${folder}"`, {
+    cwd: resolve(import.meta.dirname, ".."),
+    encoding: "utf8",
+    shell: true,
+  });
+  const [file] = readdirSync(folder);
+  if (run.status !== 0 || file === undefined) {
+    throw new Error(`Packing the tool failed:\n${run.stdout}${run.stderr}`);
+  }
+  project.provide("packedFile", join(folder, file));
+  return () => {
+    rmSync(folder, { recursive: true, force: true });
+  };
 }

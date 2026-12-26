@@ -33,6 +33,8 @@ npm publish
 The dry run shows the files and publishes nothing. Without the build npm warns that it finds no "bin file", although it builds one before it
 publishes. Never put a password, code or token into a chat, an issue or a file. None of these steps needs that.
 
+`0.1.1` goes the same way, because the connection with GitHub below is not set up yet.
+
 ## Publish the later versions from GitHub
 
 This is due with the release of V0.2:

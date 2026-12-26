@@ -30,6 +30,7 @@ It is not on npm yet. The README says how to run it from this repository.
 - `scan` looks only at `package.json` and for a `tsconfig.json`. A project in JavaScript that has one of these for its tools
   counts as TypeScript until V0.2 reads the files. A TypeScript project that has neither, such as a part of a monorepo with both in the root,
   is refused, and the message says what was looked for.
+- The message for a folder or file without permission is proven on Linux only. The account of the checks on Windows may read everything.
 - A monorepo is not searched. The folder of the Express part has to be given.
 - A command that also asks for the help or the version gets that, with code 0, and hears nothing about the mistake. Examples are
   `fmigration scna --help` and `fmigration -verson`, which Commander reads as `-v`. No command runs in these cases.

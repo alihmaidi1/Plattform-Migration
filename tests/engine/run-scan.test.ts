@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   mkdirSync,
@@ -14,7 +13,9 @@ import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { runScan } from "../../src/engine/index.js";
 
-const onWindows = process.platform === "win32";
+// Nothing can be forbidden to root. The checks on Windows run as an administrator, who could still read a folder and
+// a file that icacls had denied to everyone.
+const readsEverything = process.platform === "win32" || process.getuid?.() === 0;
 const folders: string[] = [];
 
 afterEach(() => {
@@ -191,27 +192,32 @@ it("reports a project without a sign of TypeScript", () => {
   });
 });
 
-// The user root may read everything, so nothing can be forbidden there.
-it.skipIf(process.getuid?.() === 0)("reports a folder that may not be read (not as root)", () => {
-  const source = createFolder({ "package.json": JSON.stringify(PROJECT) });
-  forbidReading(source);
-  try {
-    expect(runScan({ source })).toEqual(noPermission("folder", source));
-  } finally {
-    allowReading(source);
-  }
-});
+it.skipIf(readsEverything)(
+  "reports a folder that may not be read (not as root or on Windows)",
+  () => {
+    const source = createFolder({ "package.json": JSON.stringify(PROJECT) });
+    chmodSync(source, 0o000);
+    try {
+      expect(runScan({ source })).toEqual(noPermission("folder", source));
+    } finally {
+      chmodSync(source, 0o700);
+    }
+  },
+);
 
-it.skipIf(process.getuid?.() === 0)("reports a file that may not be read (not as root)", () => {
-  const source = createFolder({ "package.json": JSON.stringify(PROJECT) });
-  const file = join(source, "package.json");
-  forbidReading(file);
-  try {
-    expect(runScan({ source })).toEqual(noPermission("file", file));
-  } finally {
-    allowReading(file);
-  }
-});
+it.skipIf(readsEverything)(
+  "reports a file that may not be read (not as root or on Windows)",
+  () => {
+    const source = createFolder({ "package.json": JSON.stringify(PROJECT) });
+    const file = join(source, "package.json");
+    chmodSync(file, 0o000);
+    try {
+      expect(runScan({ source })).toEqual(noPermission("file", file));
+    } finally {
+      chmodSync(file, 0o600);
+    }
+  },
+);
 
 function noPackage(source: string) {
   return {
@@ -256,20 +262,4 @@ function describeFolder(folder: string) {
     const found = statSync(path);
     return [name, found.mtimeMs, found.isFile() ? readFileSync(path, "utf8") : "folder"];
   });
-}
-
-function forbidReading(path: string): void {
-  // S-1-1-0 is "everyone" in every language of Windows, and RD is the right to read the content.
-  if (onWindows) changeRights(path, "/deny", "*S-1-1-0:(RD)");
-  else chmodSync(path, 0o000);
-}
-
-function allowReading(path: string): void {
-  if (onWindows) changeRights(path, "/remove:d", "*S-1-1-0");
-  else chmodSync(path, 0o700);
-}
-
-function changeRights(path: string, ...change: string[]): void {
-  const run = spawnSync("icacls", [path, ...change], { encoding: "utf8" });
-  if (run.status !== 0) throw new Error(`icacls failed: ${run.stdout}${run.stderr}`);
 }

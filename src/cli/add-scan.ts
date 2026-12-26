@@ -1,16 +1,17 @@
 import { resolve } from "node:path";
 import { type Command, InvalidArgumentError } from "commander";
-import { runScan } from "../engine/index.js";
 import { formatScanReport } from "./format-scan-report.js";
 import type { Outcome } from "./outcome.js";
 import type { End } from "./run-command.js";
+import { runEngine } from "./run-engine.js";
 
 export function addScan(program: Command, end: End): void {
   program
     .command("scan")
-    .description("check that a folder is an Express + TypeScript project")
+    .description("check for an Express + TypeScript project")
     .argument("<folder>", "the folder that holds package.json", refuseEmpty)
-    .action((folder: string) => end(scan(folder)));
+    .option("--debug", "show the technical details of a fault")
+    .action(async (folder: string) => end(await scan(folder)));
 }
 
 /** An empty variable in a script gives "", which would mean the current folder. */
@@ -19,8 +20,9 @@ function refuseEmpty(folder: string): string {
   return folder;
 }
 
-function scan(folder: string): Outcome {
-  const result = runScan({ source: resolve(folder) });
+async function scan(folder: string): Promise<Outcome> {
+  const result = await runEngine({ source: resolve(folder) });
+  if (result === "stopped") return { kind: "stopped", filesNote: "Nothing was written." };
   return result.ok
     ? { kind: "success", text: formatScanReport(result.value) }
     : { kind: "problem", problem: result.problem };

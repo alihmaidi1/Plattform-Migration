@@ -40,7 +40,7 @@ If one path has a space in it, put it in quotes:
 - A suggestion is never run by itself.
 - Say what happened to the files. That is what the user wants to know first.
 - Show the full path that was searched when a folder is missing.
-- Do not show a stack trace, unless the user asked for it with `--debug`.
+- Do not show a stack trace, unless the user asked for it with `--debug`. Every command that uses the engine has this option.
 
 ## One place prints
 
@@ -77,9 +77,13 @@ Colors disappear when the output is no terminal, or when the user turns them off
 ## The reader may leave early
 
 In `fmigration scan ./shop | head -1`, `head` closes the pipe before the report ends. Writing then fails with `EPIPE`. That is no
-error of the tool, so ignore this one code on standard output and throw every other error again.
+error of the tool, so `index.ts` ignores this one code on standard output. Every other one, such as a full disk, is a problem with code 1.
+`console.log` hides both, so without that listener a lost report would look like a success.
 
 ## A stopped run leaves no half result
+
+A command calls the engine only through `run-engine.ts`, which runs it in a process of its own (D-048). In the same process, Ctrl+C would
+wait until the engine is done.
 
 When writing stops, remove the files that this run has written, and never a file that it did not create. This starts with the first
 command that writes.

@@ -10,14 +10,18 @@ Latest release: none. Next: V0.1, the command line alone, in progress
 - An older Node.js than the promised one gets a message with both versions, and exit code 1. The tests
   pretend to be an older version. Node.js 16.20 and 18.20 were tried by hand on Linux.
 - One place, `src/cli/show-outcome.ts`, shows the results and errors and gives the exit code of D-041. An error says what
-  is wrong, with the values, and gives the next step. The word `Error:` is red at a terminal, and never in a file or with `NO_COLOR`. Code 130
-  is ready and tested, but nothing the user does leads to it before plan 5.
+  is wrong, with the values, and gives the next step. The word `Error:` is red at a terminal, and never in a file or with `NO_COLOR`.
 - A command that is written wrong runs nothing, gets help and ends with 2. The built command proves it for an unknown command or option,
   a missing folder and too many folders. Several suggestions are tested in `tests/cli/run-command.test.ts` with commands that exist only there.
 - `fmigration scan <folder>` says whether the folder is an Express project written in TypeScript, and shows both versions as `package.json`
   writes them. Otherwise it gives the reason, the full path and exit code 1: a missing folder, a file, no `package.json`, a broken one, no
   `express`, no TypeScript, or no permission. `tests/engine/` proves each case without a command line, and that the project stays unchanged.
 - `scan` was tried on both trial projects of the [roadmap](roadmap.md): Express `~4.18.1` with TypeScript `~5.2.2`, and `^4.18.2` with `^4.9.4`.
+- Ctrl+C stops `scan` at once with `Stopped. Nothing was written.` and code 130, even while the disk does not answer, because the engine runs in a
+  process of its own (D-048). `tests/cli/ending.test.ts` stops the built command on Linux and Windows.
+- A fault of the tool gets a message that it is not the user's mistake, with the page to report it, and code 1. `--debug` after `scan` adds the
+  technical details.
+- A reader that closes the output early is no error. An output that cannot be written, such as on a full disk, is one, with code 1.
 - The base (D-040): the checks run on Node.js 22.13 and 26 on Linux, and on Node.js 26 on Windows, for every pull request.
 - `npm run lint` refuses an import between layers that D-042 does not allow, a framework named in a shared rule, and
   a word of a trial project under `src/` (D-044). `tests/architecture/` proves each of these.
@@ -34,7 +38,9 @@ It is not on npm yet. The README says how to run it from this repository.
 - A monorepo is not searched. The folder of the Express part has to be given.
 - A command that also asks for the help or the version gets that, with code 0, and hears nothing about the mistake. Examples are
   `fmigration scna --help` and `fmigration -verson`, which Commander reads as `-v`. No command runs in these cases.
-- A fault of the tool itself still ends with the technical details of Node.js. Plan 5 brings a message.
+- `scan` ends in a moment, so Ctrl+C can hardly be tried by hand, except on a drive that does not answer. The test holds the engine still.
+- Ctrl+C in the first moment, before the engine is started, ends the tool without a message.
+- The message for an output that cannot be written is proven on Linux only.
 
 ## Next
 
@@ -43,14 +49,15 @@ The plans of V0.1, one at a time. Ali tries and approves each one before the nex
 1. Skeleton: `--version` and `--help`. Done.
 2. One place for messages and exit codes. Done.
 3. A command that is written wrong. Done.
-4. The first step of `scan`: is this folder a suitable project? Built, and waits for Ali to try it.
-5. Ctrl+C and faults of the tool.
+4. The first step of `scan`: is this folder a suitable project? Done.
+5. Ctrl+C and faults of the tool. Built, and waits for Ali to try it.
 6. Windows and npm.
 
 ## To decide
 
 | Question | Needed |
 | --- | --- |
+| Does the engine keep a process of its own (D-048)? | With the merge of plan 5 |
 | Licence. MIT is proposed | Before V0.1 is published |
 | npm account with two-factor authentication | Before V0.1 is published |
 | Package name. `fmigration` is proposed, and was free on 2026-12-26 | Before V0.1 is published |

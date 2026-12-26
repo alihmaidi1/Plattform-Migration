@@ -12,14 +12,17 @@ interface Caught {
 }
 
 /** Lets Commander read what the user typed. When it is written wrong, no command runs. */
-export function runCommand(createProgram: (end: End) => Command, args: readonly string[]): Outcome {
+export async function runCommand(
+  createProgram: (end: End) => Command,
+  args: readonly string[],
+): Promise<Outcome> {
   const caught: Caught = { text: "", stoppedAt: undefined, outcome: undefined };
   const program = createProgram((outcome) => {
     caught.outcome = outcome;
   });
   catchOutput(program, caught);
   try {
-    program.parse(args, { from: "user" });
+    await program.parseAsync(args, { from: "user" });
   } catch (error) {
     if (!(error instanceof CommanderError)) throw error;
     if (showsText(error)) return { kind: "success", text: caught.text.trimEnd() };

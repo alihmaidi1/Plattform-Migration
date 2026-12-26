@@ -28,7 +28,7 @@ A folder exists only when it has code. Create `src/rules/aspnet/` with its first
 If the tool gets a web page one day, only `src/cli/` is replaced. So the engine never prints, never reads arguments and never
 knows that a terminal exists.
 
-Between the two go plain values. The engine gets a request and returns one of three things:
+Between the two go plain values, because the engine runs in a process of its own (D-048). The engine gets a request and returns one of three things:
 
 | Kind | Holds | The command line |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ Questions start with V0.7. Do not build them earlier.
 if (!packageJson.dependencies.express) print("This is not an Express project.");
 
 // Right: the engine decides, and the command line shows the answer.
-const result = runScan({ source: resolve(folder) });
+const result = await runEngine({ source: resolve(folder) });
 ```
 
 ## Each framework stays in its own layer
@@ -116,6 +116,7 @@ says where its files go is written with that release. The form of the Canonical 
 | The tool does not understand a part of the source | An entry in the report, and the work goes on | File, line and reason |
 | The work cannot be done, such as a missing folder | The engine returns a problem | One message with the next step, exit code 1 |
 | The command is written wrong | The command line finds it, and the engine never runs | One message with a right example, exit code 2 |
+| The system cannot read a file, for a reason that nobody expected | The engine returns a problem with the message of the system | The path and the reason, exit code 1 |
 | The tool has a fault | `throw new Error(...)`, and only `src/cli/` catches it | "This is not your mistake", exit code 1 |
 
 - The deeper a function is, the less it knows about the user. It returns or throws.

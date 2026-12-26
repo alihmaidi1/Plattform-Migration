@@ -325,3 +325,17 @@ These decisions were about code that is no longer here. Their full text is in th
 
 - Reason: The default is what the source does, because the developer knows it.
 - Consequence: Details such as the default shape are still open and wait for their release.
+
+## D-048: The engine runs in a process of its own
+
+- Date: 2026-12-26
+- Status: Proposed
+- Context: The engine works without a pause, and so does the TypeScript Compiler API that it will use. Node.js notices Ctrl+C only between two
+  pieces of work, so the tool could not say `Stopped.` before the work had ended.
+- Decision: The command line reads the command, starts the engine in a second process, sends it the request and gets the answer back. Ctrl+C ends
+  this process at once.
+- Reason: A thread in the same process was tried on Linux and rejected. While it waited for a file that did not answer, neither ending the
+  thread nor `process.exit` ended the tool. Leaving Ctrl+C to Node.js was rejected, because it gives no message, and no 130 on Windows.
+- Consequence: Requests and answers have to be plain values, which D-042 already asks for. A command that needs the engine starts a second
+  Node.js, which took about 30 ms on Linux. Help, version and wrong commands do not. From V0.11 on the command line has to know which files a stopped
+  run has written.

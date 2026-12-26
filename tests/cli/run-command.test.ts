@@ -84,18 +84,21 @@ it.each<[string[], Problem]>([
       next: 'If one path has a space in it, put it in quotes:\n  fmigration scan "./my shop"',
     },
   ],
-])("explains %j and runs nothing", (args, problem) => {
-  expect(runSample(args)).toEqual({ outcome: { kind: "wrong-command", problem }, folders: [] });
+])("explains %j and runs nothing", async (args, problem) => {
+  expect(await runSample(args)).toEqual({
+    outcome: { kind: "wrong-command", problem },
+    folders: [],
+  });
 });
 
-it("runs a command that is written right", () => {
-  const { outcome, folders } = runSample(["scan", "./my shop"]);
+it("runs a command that is written right", async () => {
+  const { outcome, folders } = await runSample(["scan", "./my shop"]);
 
   expect(outcome).toEqual({ kind: "success", text: "ran" });
   expect(folders).toEqual(["./my shop"]);
 });
 
-it("passes on the problem of a command", () => {
+it("passes on the problem of a command", async () => {
   const problem = { what: "folder not found.", values: ["./shpo"], next: "Check the path." };
   const createProgram = (end: End) => {
     const program = new Command("fmigration");
@@ -103,17 +106,17 @@ it("passes on the problem of a command", () => {
     return program;
   };
 
-  expect(runCommand(createProgram, ["scan"])).toEqual({ kind: "problem", problem });
+  expect(await runCommand(createProgram, ["scan"])).toEqual({ kind: "problem", problem });
 });
 
-it("does not take a command that says nothing for a success", () => {
+it("does not take a command that says nothing for a success", async () => {
   const createProgram = () => {
     const program = new Command("fmigration");
     program.command("scan").action(() => undefined);
     return program;
   };
 
-  expect(() => runCommand(createProgram, ["scan"])).toThrow("did not say how it ended");
+  await expect(runCommand(createProgram, ["scan"])).rejects.toThrow("did not say how it ended");
 });
 
 // The messages above tell the user to type these.
@@ -122,21 +125,21 @@ it.each([
   [["--version"]],
   [["scan", "./shop", "--help"]],
   [["scan", "./shop", "--version"]],
-])("accepts %j", (args) => {
-  expect(runSample(args).outcome.kind).toBe("success");
+])("accepts %j", async (args) => {
+  expect((await runSample(args)).outcome.kind).toBe("success");
 });
 
-it("does not hide a fault inside a command", () => {
+it("does not hide a fault inside a command", async () => {
   const program = new Command("fmigration");
   program.command("scan").action(() => {
     throw new Error("fault");
   });
 
-  expect(() => runCommand(() => program, ["scan"])).toThrow("fault");
+  await expect(runCommand(() => program, ["scan"])).rejects.toThrow("fault");
 });
 
 /** These commands have forms that the tool does not have yet. `folders` shows which ones really ran. */
-function runSample(args: readonly string[]) {
+async function runSample(args: readonly string[]) {
   const folders: string[] = [];
   const createProgram = (end: End) => {
     const save = (folder: string) => {
@@ -148,5 +151,5 @@ function runSample(args: readonly string[]) {
     program.command("plan <folder>").option("--deep").option("--deer").action(save);
     return program;
   };
-  return { outcome: runCommand(createProgram, args), folders };
+  return { outcome: await runCommand(createProgram, args), folders };
 }

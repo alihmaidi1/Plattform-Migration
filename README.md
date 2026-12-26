@@ -66,7 +66,17 @@ Did you mean "--version"?
   fmigration --version
 ```
 
-The exit code tells a script what happened: `0` for success, `1` for a problem, `2` for a command that is written wrong.
+Ctrl+C stops the tool at once, even while the disk or a network drive does not answer:
+
+```
+Stopped. Nothing was written.
+```
+
+When something inside the tool breaks, it says that this is not your mistake and where to report it. `--debug` after the command, as in
+`fmigration scan ./shop --debug`, also shows the technical details.
+
+The exit code tells a script what happened: `0` for success, `1` for a problem, `2` for a command that is written wrong, `130` for a
+stop with Ctrl+C.
 
 ## What it will do
 
@@ -87,7 +97,7 @@ line, never guessed.
 | Release | Adds | State |
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
-| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version, one form for errors, the answer to a wrong command and `scan` work |
+| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version, one form for errors, the answer to a wrong command, `scan`, and the stop with Ctrl+C work |
 
 The [roadmap](docs/roadmap.md) lists what follows, and [status](docs/status.md) says what comes next.
 

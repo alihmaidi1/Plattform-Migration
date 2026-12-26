@@ -9,22 +9,19 @@ ASP.NET Core + C# project that does the same, the way a .NET developer would wri
 An older tool, which converted small Express projects, is kept whole on the branch
 [`old-tool`](https://github.com/alihmaidi1/Plattform-Migration/tree/old-tool), with its own README. It is not developed any further.
 
-## Try it
+## Install and try it
 
-It needs [Node.js](https://nodejs.org) 22.13 or later, and runs on Windows and Linux. It is not on npm yet. In a clone of this repository, these
-commands make the package that npm will get, and install it:
+It needs [Node.js](https://nodejs.org) 22.13 or later, and runs on Windows and Linux.
 
 ```
-npm ci
-npm pack
-npm install -g ./fmigration-0.0.0.tgz
+npm install -g fmigration
 ```
 
 The command `fmigration` then works in every folder. `npm uninstall -g fmigration` removes it again.
 
 | Command | Shows |
 | --- | --- |
-| `fmigration --version` | The version. It stays `0.0.0` until the first release |
+| `fmigration --version` | The version |
 | `fmigration --help` | What can be typed. `fmigration` alone shows the same |
 | `fmigration scan <folder>` | Whether the folder is an Express project written in TypeScript |
 
@@ -98,7 +95,7 @@ line, never guessed.
 | Release | Adds | State |
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
-| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version, one form for errors, the answer to a wrong command, `scan`, the stop with Ctrl+C and the package for npm work. It is not published yet |
+| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | Ready, version 0.1.0 |
 
 The [roadmap](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/roadmap.md) lists what follows, and [status](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/status.md) says what comes next.
 

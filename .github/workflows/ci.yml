@@ -61,10 +61,10 @@ jobs:
             echo "Nothing to publish yet."
             exit 0
           fi
-          tag=$(git ls-remote --tags origin "refs/tags/v$version")
-          if [ -n "$tag" ]; then
+          tag="fmigration-v$version" # The old tool has v0.1.0 and v0.2.0 (D-050).
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
             echo "Version $version is already published."
             exit 0
           fi
           node .github/scripts/release-notes.mjs "$version" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "V$version" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "fmigration $version" --latest --notes-file "$RUNNER_TEMP/notes.md"

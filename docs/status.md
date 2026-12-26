@@ -1,7 +1,7 @@
 # Status
 
 Updated: 2026-12-26
-Latest release: none. Next: V0.1, the command line alone, in progress
+Latest release: V0.1, version 0.1.0, the command line alone. Next: V0.2, not started
 
 ## Works now
 
@@ -30,7 +30,7 @@ Latest release: none. Next: V0.1, the command line alone, in progress
 - The package that npm would get is made, installed and started by `tests/package/` on Linux and Windows, in a folder with a space and Arabic
   letters, and it scans such folders. It holds the built command, the README, the changelog and the licence, and no tests or documents.
 
-It is not on npm yet. The README says how to install it from this repository.
+The first version on npm is published by hand after the GitHub release, see the [publishing plan](publishing-plan.md).
 
 ## Known gaps
 
@@ -50,21 +50,14 @@ It is not on npm yet. The README says how to install it from this repository.
 
 ## Next
 
-The plans of V0.1, one at a time. Ali tries and approves each one before the next starts:
-
-1. Skeleton: `--version` and `--help`. Done.
-2. One place for messages and exit codes. Done.
-3. A command that is written wrong. Done.
-4. The first step of `scan`: is this folder a suitable project? Done.
-5. Ctrl+C and faults of the tool. Done.
-6. Windows and npm. The package is done. Publishing waits for the answers below and for a yes of its own.
+1. Publish 0.1.0 on npm, then install it from there on Linux and Windows by following only the README.
+2. V0.2, a map of the whole project. It starts with a review of the project and with Ali's word.
 
 ## To decide
 
 | Question | Needed |
 | --- | --- |
 | npm account with two-factor authentication | Before V0.1 is published |
-| How the tags are named, because `v0.1.0` and `v0.2.0` belong to the old tool, see the [publishing plan](publishing-plan.md) | Before V0.1 is published |
 | The form of the Canonical Model | Before V0.4 |
 | The releases after V0.1 | Before V0.2 |
 

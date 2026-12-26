@@ -179,7 +179,7 @@ These decisions were about code that is no longer here. Their full text is in th
 ## D-019: A release is a Git tag and a GitHub release, and V0.1 is version 0.1.0
 
 - Date: 2026-12-23
-- Status: Accepted, partly replaced by D-043
+- Status: Accepted, partly replaced by D-043 and D-050
 - Context: The specification asks for a Git tag and a changelog (section 39.3) and names
   releases V0.1 to V2.0. npm versions have three numbers.
 - Decision: V0.1 is `0.1.0` in `package.json` and the tag `v0.1.0`. A fix after it is `0.1.1`.
@@ -350,3 +350,14 @@ These decisions were about code that is no longer here. Their full text is in th
   protection around patents, with a longer text.
 - Consequence: A version that is published keeps this licence. A package that users install with the tool needs a licence that fits it, see
   `dependency-management`.
+
+## D-050: The tags of the new tool start with `fmigration-v`
+
+- Date: 2026-12-26
+- Status: Accepted
+- Context: V0.1 is `0.1.0` (D-019), which is free on npm. On GitHub the old tool has the tags `v0.1.0` and `v0.2.0`, and the job `Release` publishes only
+  a version without a tag.
+- Decision: The tag of a release is `fmigration-v` and the version, such as `fmigration-v0.1.0`. The old tags and releases stay as they are.
+- Reason: The version then matches the name of the release everywhere. Renaming the old tags was rejected, because they are public. Starting with
+  `0.3.0` was rejected, because the versions would never match the releases again.
+- Consequence: The repository has two forms of tags. This replaces the form of the tag in D-019.

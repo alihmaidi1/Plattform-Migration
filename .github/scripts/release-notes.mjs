@@ -10,7 +10,7 @@ const entry = changelog.split(/^## /m).find((text) => text.startsWith(`${version
 if (!entry) throw new Error(`CHANGELOG.md has no entry for ${version}`);
 
 const [, ...lines] = entry.split("\n");
-const files = `https://github.com/${repository}/blob/v${version}/`;
+const files = `https://github.com/${repository}/blob/fmigration-v${version}/`;
 console.log(joinLines(lines.join("\n")).replaceAll("](docs/", `](${files}docs/`).trim());
 
 /** GitHub shows each line break of a release, so a paragraph has to be one line. Code stays. */

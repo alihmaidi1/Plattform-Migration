@@ -3,7 +3,7 @@
 A command line tool that will read an Express.js + TypeScript project and write an ASP.NET Core + C# project that does
 the same, by the rules of ASP.NET Core.
 
-**The tool started from zero on 2026-12-26 (D-040).** Only the base exists: no command yet. **Next: V0.1**, the command line
+**The tool started from zero on 2026-12-26 (D-040).** Only `--help` and `--version` work. **In progress: V0.1**, the command line
 alone. The old tool is on the branch `old-tool`. Learn from it, but take no code from it.
 
 ## Start here
@@ -60,14 +60,14 @@ When you start or finish a slice or release, add what is due without asking.
 | Command | Does |
 | --- | --- |
 | `npm ci` | Installs dependencies; run it first in a fresh clone |
+| `npm run build` | Builds the command into `dist/` |
 | `npm run typecheck` | Checks types in `src/` and `tests/` |
 | `npm run lint` | Runs ESLint, the check of the layers and the format check |
 | `npm run format` | Formats code with Prettier |
-| `npm test` | Runs all tests |
-| `npx vitest run <file>` | Runs one test file |
+| `npm test` | Builds the command and runs all tests |
+| `npx vitest run <file>` | Builds the command and runs one test file |
 
 Run `npm run typecheck`, `npm run lint` and `npm test` yourself before you commit. GitHub runs them for every pull request.
-The first plan of V0.1 adds the build and the command.
 
 `.claude/settings.json` works only when Claude Code is started in this
 repository. There, a hook also runs the type check and the tests after each Edit

@@ -79,7 +79,7 @@ import { readPath } from "./routes/read-path.js";
 import { readRoutes } from "./routes/index.js";
 ```
 
-`src/cli/index.ts` starts the program, so tests import `src/cli/program.ts` instead.
+`src/cli/index.ts` starts the program, so tests start the built command or import `src/cli/run-program.ts`.
 
 ## One question, one owner
 

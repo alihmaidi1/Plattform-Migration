@@ -3,11 +3,28 @@
 The goal is a command line tool that reads an Express.js + TypeScript project and writes an
 ASP.NET Core + C# project that does the same, the way a .NET developer would write it.
 
-**Today it does nothing yet.** The tool was started again from zero on 2026-12-26. This repository holds the
-base for it: the layers of the code, the checks that guard them, the documents and the plan. There is no command to run.
+**Today it only shows its help and its version.** It cannot read or convert a project yet. The tool was started again from zero on
+2026-12-26, and it grows in small steps.
 
 An older tool, which converted small Express projects, is kept whole on the branch
 [`old-tool`](https://github.com/alihmaidi1/Plattform-Migration/tree/old-tool), with its own README. It is not developed any further.
+
+## Try it
+
+It is not on npm yet, so it runs from this repository. It needs [Node.js](https://nodejs.org) 22.13 or later.
+
+```
+npm ci
+npm run build
+npm link
+```
+
+`npm link` makes the command `fmigration` available in every folder. `npm uninstall -g fmigration` removes it again.
+
+| Command | Shows |
+| --- | --- |
+| `fmigration --version` | The version. It stays `0.0.0` until the first release |
+| `fmigration --help` | What can be typed. `fmigration` alone shows the same |
 
 ## What it will do
 
@@ -28,20 +45,19 @@ line, never guessed.
 | Release | Adds | State |
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
-| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | Not started |
+| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help and version work |
 
 The [roadmap](docs/roadmap.md) lists what follows, and [status](docs/status.md) says what comes next.
 
 ## Development
 
-Requires [Node.js](https://nodejs.org) 22.13 or later.
-
 | Command | Does |
 | --- | --- |
 | `npm ci` | Installs the dependencies; run it first |
+| `npm run build` | Builds the command into `dist/` |
 | `npm run typecheck` | Checks the types |
 | `npm run lint` | Checks the code rules, the layers and the formatting |
-| `npm test` | Runs the tests |
+| `npm test` | Builds the command and runs the tests |
 | `npm run format` | Formats the code |
 
 [`src/README.md`](src/README.md) shows the layers of the code.

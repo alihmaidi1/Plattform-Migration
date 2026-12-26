@@ -4,14 +4,21 @@
   "description": "Reads an Express.js + TypeScript project and generates an ASP.NET Core project that does the same",
   "private": true,
   "type": "module",
+  "bin": {
+    "fmigration": "dist/cli/index.js"
+  },
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "lint": "eslint . && depcruise src tests && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "commander": "^15.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

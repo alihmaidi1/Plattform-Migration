@@ -20,7 +20,8 @@ Write most cases at the engine level.
 
 ## The built command
 
-A test that calls functions does not see what happens to a real process. Start the built command with `spawn` for these cases:
+A test that calls functions does not see what happens to a real process. `tests/build.ts` builds the command before every
+run of the tests, so it is never an old one. Start it with `spawn` for these cases:
 
 - Standard output that is closed early.
 - Ctrl+C, and its exit code.

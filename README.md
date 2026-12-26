@@ -11,15 +11,16 @@ An older tool, which converted small Express projects, is kept whole on the bran
 
 ## Try it
 
-It is not on npm yet, so it runs from this repository. It needs [Node.js](https://nodejs.org) 22.13 or later.
+It needs [Node.js](https://nodejs.org) 22.13 or later, and runs on Windows and Linux. It is not on npm yet. In a clone of this repository, these
+commands make the package that npm will get, and install it:
 
 ```
 npm ci
-npm run build
-npm link
+npm pack
+npm install -g ./fmigration-0.0.0.tgz
 ```
 
-`npm link` makes the command `fmigration` available in every folder. `npm uninstall -g fmigration` removes it again.
+The command `fmigration` then works in every folder. `npm uninstall -g fmigration` removes it again.
 
 | Command | Shows |
 | --- | --- |
@@ -97,9 +98,9 @@ line, never guessed.
 | Release | Adds | State |
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
-| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version, one form for errors, the answer to a wrong command, `scan`, and the stop with Ctrl+C work |
+| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version, one form for errors, the answer to a wrong command, `scan`, the stop with Ctrl+C and the package for npm work. It is not published yet |
 
-The [roadmap](docs/roadmap.md) lists what follows, and [status](docs/status.md) says what comes next.
+The [roadmap](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/roadmap.md) lists what follows, and [status](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/status.md) says what comes next.
 
 ## Development
 
@@ -109,7 +110,8 @@ The [roadmap](docs/roadmap.md) lists what follows, and [status](docs/status.md) 
 | `npm run build` | Builds the command into `dist/` |
 | `npm run typecheck` | Checks the types |
 | `npm run lint` | Checks the code rules, the layers and the formatting |
-| `npm test` | Builds the command and runs the tests |
+| `npm link` | Makes the built command available in every folder, instead of installing it |
+| `npm test` | Builds and packs the command and runs the tests |
 | `npm run format` | Formats the code |
 
-[`src/README.md`](src/README.md) shows the layers of the code.
+[`src/README.md`](https://github.com/alihmaidi1/Plattform-Migration/blob/main/src/README.md) shows the layers of the code.

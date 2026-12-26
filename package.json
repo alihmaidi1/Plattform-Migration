@@ -1,17 +1,26 @@
 {
   "name": "fmigration",
   "version": "0.0.0",
-  "description": "Reads an Express.js + TypeScript project and generates an ASP.NET Core project that does the same",
+  "description": "Will turn an Express.js + TypeScript project into an ASP.NET Core project. This version only checks whether a folder holds such a project",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alihmaidi1/Plattform-Migration.git"
+  },
   "type": "module",
   "bin": {
     "fmigration": "dist/cli/index.js"
   },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node --eval \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "typecheck": "tsc",
     "lint": "eslint . && depcruise src tests && prettier --check .",
     "format": "prettier --write .",

@@ -1,0 +1,42 @@
+name: Report a problem
+description: The tool failed, or its answer is wrong
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. **Do not post passwords, keys or private code**, and check the output for them too.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `fmigration --version` shows
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and Node.js
+      description: For example Windows 11, and what `node --version` shows
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: What you typed
+      placeholder: fmigration scan ./shop
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Everything the tool showed. After a fault of the tool, run the command again with `--debug`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Small example
+      description: The few lines that show the problem, such as a part of `package.json`. Write them new instead of copying private code

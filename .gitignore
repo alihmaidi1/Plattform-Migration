@@ -3,6 +3,7 @@ dist/
 coverage/
 *.tsbuildinfo
 *.log
+*.tgz
 .env
 .env.*
 !.env.example

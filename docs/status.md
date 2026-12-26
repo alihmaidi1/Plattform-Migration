@@ -27,7 +27,10 @@ Latest release: none. Next: V0.1, the command line alone, in progress
   a word of a trial project under `src/` (D-044). `tests/architecture/` proves each of these.
 - The old tool is complete on the branch `old-tool`.
 
-It is not on npm yet. The README says how to run it from this repository.
+- The package that npm would get is made, installed and started by `tests/package/` on Linux and Windows, in a folder with a space and Arabic
+  letters, and it scans such folders. It holds the built command, the README and the changelog, and no tests or documents.
+
+It is not on npm yet. The README says how to install it from this repository.
 
 ## Known gaps
 
@@ -41,6 +44,9 @@ It is not on npm yet. The README says how to run it from this repository.
 - `scan` ends in a moment, so Ctrl+C can hardly be tried by hand, except on a drive that does not answer. The test holds the engine still.
 - Ctrl+C in the first moment, before the engine is started, ends the tool without a message.
 - The message for an output that cannot be written is proven on Linux only.
+- `npm test` installs the package, so it may need a connection to npm.
+- On Windows the installed command is tested in `cmd`, not in PowerShell. Ctrl+C is tested on the command itself, not on the small script that npm
+  puts in front of it.
 
 ## Next
 
@@ -50,18 +56,16 @@ The plans of V0.1, one at a time. Ali tries and approves each one before the nex
 2. One place for messages and exit codes. Done.
 3. A command that is written wrong. Done.
 4. The first step of `scan`: is this folder a suitable project? Done.
-5. Ctrl+C and faults of the tool. Built, and waits for Ali to try it.
-6. Windows and npm.
+5. Ctrl+C and faults of the tool. Done.
+6. Windows and npm. The package is ready and waits for Ali to try it. Publishing waits for the answers below and for a yes of its own.
 
 ## To decide
 
 | Question | Needed |
 | --- | --- |
-| Does the engine keep a process of its own (D-048)? | With the merge of plan 5 |
 | Licence. MIT is proposed | Before V0.1 is published |
 | npm account with two-factor authentication | Before V0.1 is published |
-| Package name. `fmigration` is proposed, and was free on 2026-12-26 | Before V0.1 is published |
-| Version numbers: the tags `v0.1.0` and `v0.2.0` belong to the old tool, see the [publishing plan](publishing-plan.md) | Before V0.1 is published |
+| How the tags are named, because `v0.1.0` and `v0.2.0` belong to the old tool, see the [publishing plan](publishing-plan.md) | Before V0.1 is published |
 | The form of the Canonical Model | Before V0.4 |
 | The releases after V0.1 | Before V0.2 |
 

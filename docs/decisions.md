@@ -329,7 +329,7 @@ These decisions were about code that is no longer here. Their full text is in th
 ## D-048: The engine runs in a process of its own
 
 - Date: 2026-12-26
-- Status: Proposed
+- Status: Accepted
 - Context: The engine works without a pause, and so does the TypeScript Compiler API that it will use. Node.js notices Ctrl+C only between two
   pieces of work, so the tool could not say `Stopped.` before the work had ended.
 - Decision: The command line reads the command, starts the engine in a second process, sends it the request and gets the answer back. Ctrl+C ends

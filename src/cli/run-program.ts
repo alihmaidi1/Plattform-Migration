@@ -1,5 +1,5 @@
 import { Command } from "commander";
-import { addScan } from "./add-scan.js";
+import { addCommands } from "./add-commands.js";
 import type { Outcome } from "./outcome.js";
 import { type End, runCommand } from "./run-command.js";
 
@@ -18,6 +18,6 @@ function createProgram(version: string, end: End): Command {
     .helpOption("-h, --help", "show this help")
     .helpCommand(false)
     .addHelpText("after", "\nExample:\n  fmigration scan ./shop");
-  addScan(program, end);
+  addCommands(program, end);
   return program;
 }

@@ -10,7 +10,11 @@ product and are tested like it. The command line has no logic of its own; `engin
 
 ## Commands (D-041)
 
-`scan`, `describe`, `plan` and `convert`, in this order, and no others. The help lists only commands that work.
+`scan`, `describe`, `plan` and `convert`, in this order, and no others. All four can be typed since D-051, although not all of them work.
+
+A command whose work is not built says so and never invents a result. The engine checks the folder first, so a wrong folder gets its own message.
+Then `run-request.ts` answers that the step is not ready, nothing is written, and the code is 1. The help says "(not ready yet)" behind it.
+The release that builds the work removes both.
 
 ## An error says what to do next
 
@@ -44,7 +48,7 @@ If one path has a space in it, put it in quotes:
 
 ## One place prints
 
-A command passes an `Outcome` from `src/cli/outcome.ts` to `end`, see `add-scan.ts`. Only `showOutcome` prints it and gives the exit code. Do not call `console`
+A command passes an `Outcome` from `src/cli/outcome.ts` to `end`, see `add-commands.ts` and `run-step.ts`. Only `showOutcome` prints it and gives the exit code. Do not call `console`
 or write an exit code anywhere else in `src/cli/`. An old Node.js loads `show-outcome.ts` too, so it must not import a package.
 
 ## Results and errors use different outputs
@@ -90,8 +94,8 @@ command that writes.
 
 ## Before adding a command or an option
 
-- Commands for later releases wait. The [roadmap](../../../docs/roadmap.md) says when each one comes.
-- An option needs a user who needs it now. A default that is right for everybody is better.
+- A new command needs a decision. The [roadmap](../../../docs/roadmap.md) says when the work behind each of the four comes.
+- An option of work that is not built waits for that work. An option needs a user who needs it now. A default that is right for everybody is better.
 - Describe each argument in the help, and update the README in the same change.
 
 ## Tests

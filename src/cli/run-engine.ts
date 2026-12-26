@@ -1,5 +1,5 @@
 import { fork } from "node:child_process";
-import type { Result, ScanReport, ScanRequest } from "../engine/index.js";
+import type { EngineRequest, Result, ScanReport } from "../engine/index.js";
 import type { EngineAnswer } from "./engine-process.js";
 
 /** What Windows gives as the exit code of a program that Ctrl+C ended. */
@@ -9,7 +9,7 @@ const ENDED_BY_CTRL_C = 0xc000013a;
  * Runs the engine in a process of its own. The engine works without a pause, and in the same process Ctrl+C would
  * only be noticed after its work.
  */
-export function runEngine(request: ScanRequest): Promise<Result<ScanReport> | "stopped"> {
+export function runEngine(request: EngineRequest): Promise<Result<ScanReport> | "stopped"> {
   const engine = fork(new URL("./engine-process.js", import.meta.url), {
     // Carries errors with their stack and cause.
     serialization: "advanced",

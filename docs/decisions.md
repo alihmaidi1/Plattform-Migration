@@ -286,7 +286,7 @@ These decisions were about code that is no longer here. Their full text is in th
 ## D-045: The releases follow the new roadmap, and V0.1 is the command line alone
 
 - Date: 2026-12-26
-- Status: Accepted for V0.1. Ali is still reviewing the later releases
+- Status: Accepted for V0.1, partly replaced by D-051. Ali is still reviewing the later releases
 - Context: The old releases converted from the first one on and grew by kinds of code. Ali asked for small steps with one job each.
 - Decision: V0.1 is only the command line. Its `scan` checks whether the folder is a suitable project and no more. The later releases first map the
   whole project and plan the target, and only then write C#. The [roadmap](roadmap.md) has the list.
@@ -361,3 +361,17 @@ These decisions were about code that is no longer here. Their full text is in th
 - Reason: The version then matches the name of the release everywhere. Renaming the old tags was rejected, because they are public. Starting with
   `0.3.0` was rejected, because the versions would never match the releases again.
 - Consequence: The repository has two forms of tags. This replaces the form of the tag in D-019.
+
+## D-051: All four commands exist before the work behind them is built
+
+- Date: 2026-12-26
+- Status: Accepted. Its details are Proposed until Ali merges them
+- Context: D-045 says that no command appears before it works. Ali asked for all commands in the command line before the map of the project (V0.2)
+  starts.
+- Decision: `scan`, `describe`, `plan` and `convert` can be typed, with their folders, help and messages. `convert` takes the project and the folder
+  for the new one. A command whose work is not built checks the folder as `scan` does, says that it is not ready, writes nothing and ends with 1.
+  The help marks it with "(not ready yet)".
+- Reason: The whole way is visible from the start, and each later release fills a command that is already there. Ending with 0 was rejected, because
+  a script would take it for a success. A new exit code was rejected, because scripts depend on the codes of D-041.
+- Consequence: The release that builds a step removes its mark and its message. Options such as the shape of the new project still wait for the work
+  that needs them. Nothing checks the output folder of `convert` until V0.11 writes to it.

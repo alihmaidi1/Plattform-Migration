@@ -15,21 +15,23 @@ read in its documents on 2026-12-26.
 - The licence is MIT (D-049). The only package that users install with it, Commander, has the same.
 - An issue form asks for what is needed to repeat a problem, and warns not to post secrets or private code.
 
-## Publish the first version by hand
+## The first version
 
-npm connects a package with GitHub only when the package [already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust/). So Ali publishes the
-first version, after a yes for publishing and after the job `Release` has made the tag:
+`0.1.0` is on [npm](https://www.npmjs.com/package/fmigration) since 2026-12-26. Ali published it by hand from a fresh clone of the tag, because npm
+connects a package with GitHub only when the package [already exists](https://docs.npmjs.com/cli/v11/commands/npm-trust/).
 
-1. Create the [account](https://docs.npmjs.com/creating-a-new-npm-user-account/) and turn on
-   [two-factor authentication](https://docs.npmjs.com/configuring-two-factor-authentication/). Windows Hello counts as a security key.
-   The email address becomes public with the package, so choose one for that.
-   Keep the recovery codes away from the computer. A login with one of them blocks publishing for 72 hours.
-2. In a fresh clone of the tag: `npm ci`, `npm run build`, then `npm login`, which opens the browser. Without the build npm warns that it finds
-   no "bin file", although it builds one before it publishes.
-3. `npm publish --dry-run` shows the files and publishes nothing.
-4. `npm publish`, and confirm in the browser.
+Should a version ever have to go by hand again, run this in a fresh clone of its tag, and confirm in the browser:
 
-Never put a password, code or token into a chat, an issue or a file. None of these steps needs that.
+```
+npm ci
+npm run build
+npm login
+npm publish --dry-run
+npm publish
+```
+
+The dry run shows the files and publishes nothing. Without the build npm warns that it finds no "bin file", although it builds one before it
+publishes. Never put a password, code or token into a chat, an issue or a file. None of these steps needs that.
 
 ## Publish the later versions from GitHub
 
@@ -42,7 +44,7 @@ This is due with the release of V0.2:
 - After the first version from GitHub, choose "Require two-factor authentication and disallow tokens" there.
 - Merging the release pull request stays the approval (D-020). It then publishes to both places, and the pull request has to say so.
 
-## Done when
+## A version is done when
 
 - The version from npm works on Linux and Windows, by following only the README.
 

@@ -39,7 +39,7 @@ it("holds only what a user needs", () => {
   // npm puts the packages that the tool needs into node_modules while installing.
   const files = readdirSync(installed).filter((name) => name !== "node_modules");
 
-  expect(files.sort()).toEqual(["CHANGELOG.md", "README.md", "dist", "package.json"]);
+  expect(files.sort()).toEqual(["CHANGELOG.md", "LICENSE", "README.md", "dist", "package.json"]);
 });
 
 it("holds the built form of every source file and nothing older", () => {

@@ -115,3 +115,7 @@ The [roadmap](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/r
 | `npm run format` | Formats the code |
 
 [`src/README.md`](https://github.com/alihmaidi1/Plattform-Migration/blob/main/src/README.md) shows the layers of the code.
+
+## Licence
+
+[MIT](https://github.com/alihmaidi1/Plattform-Migration/blob/main/LICENSE)

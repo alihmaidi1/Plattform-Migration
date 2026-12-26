@@ -28,7 +28,7 @@ Latest release: none. Next: V0.1, the command line alone, in progress
 - The old tool is complete on the branch `old-tool`.
 
 - The package that npm would get is made, installed and started by `tests/package/` on Linux and Windows, in a folder with a space and Arabic
-  letters, and it scans such folders. It holds the built command, the README and the changelog, and no tests or documents.
+  letters, and it scans such folders. It holds the built command, the README, the changelog and the licence, and no tests or documents.
 
 It is not on npm yet. The README says how to install it from this repository.
 
@@ -57,13 +57,12 @@ The plans of V0.1, one at a time. Ali tries and approves each one before the nex
 3. A command that is written wrong. Done.
 4. The first step of `scan`: is this folder a suitable project? Done.
 5. Ctrl+C and faults of the tool. Done.
-6. Windows and npm. The package is ready and waits for Ali to try it. Publishing waits for the answers below and for a yes of its own.
+6. Windows and npm. The package is done. Publishing waits for the answers below and for a yes of its own.
 
 ## To decide
 
 | Question | Needed |
 | --- | --- |
-| Licence. MIT is proposed | Before V0.1 is published |
 | npm account with two-factor authentication | Before V0.1 is published |
 | How the tags are named, because `v0.1.0` and `v0.2.0` belong to the old tool, see the [publishing plan](publishing-plan.md) | Before V0.1 is published |
 | The form of the Canonical Model | Before V0.4 |

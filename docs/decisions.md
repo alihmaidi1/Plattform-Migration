@@ -339,3 +339,14 @@ These decisions were about code that is no longer here. Their full text is in th
 - Consequence: Requests and answers have to be plain values, which D-042 already asks for. A command that needs the engine starts a second
   Node.js, which took about 30 ms on Linux. Help, version and wrong commands do not. From V0.11 on the command line has to know which files a stopped
   run has written.
+
+## D-049: The licence is MIT
+
+- Date: 2026-12-26
+- Status: Accepted
+- Context: Without a licence, others may read the public code but not use it, and the tool comes to npm (D-043).
+- Decision: MIT, in `LICENSE` and in `package.json`.
+- Reason: It is short, widely known, and lets everybody use and change the tool when the notice stays. Apache 2.0 was the alternative. It adds
+  protection around patents, with a longer text.
+- Consequence: A version that is published keeps this licence. A package that users install with the tool needs a licence that fits it, see
+  `dependency-management`.

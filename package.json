@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "description": "Will turn an Express.js + TypeScript project into an ASP.NET Core project. This version only checks whether a folder holds such a project",
   "private": true,
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/alihmaidi1/Plattform-Migration.git"

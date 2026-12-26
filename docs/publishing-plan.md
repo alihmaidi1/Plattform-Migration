@@ -7,7 +7,6 @@ read in its documents on 2026-12-26.
 
 | Choice | What to know |
 | --- | --- |
-| Licence | Without one, others may not use or change the code. MIT is proposed |
 | npm account | The package belongs to the account that publishes it. npm asks for two-factor authentication to publish |
 | Tags on GitHub | See below |
 
@@ -29,13 +28,12 @@ The first way changes the job `Release` and `release-notes.mjs`.
 ## What is ready
 
 - `npm pack` builds from nothing and packs only what `files` in `package.json` lists. `tests/package/` installs the result and runs it.
-- The only package that users install with it, Commander, has the MIT licence.
+- The licence is MIT (D-049). The only package that users install with it, Commander, has the same.
 - An issue form asks for what is needed to repeat a problem, and warns not to post secrets or private code.
 - `private` stays in `package.json` until the release pull request, so that `0.0.0` cannot be published by mistake.
 
 ## The release pull request of V0.1
 
-- Add the `LICENSE` file, `license` in `package.json`, and the file to the list in `tests/package/`.
 - Remove `private`, set the version, write the changelog, and start the README with `npm install -g fmigration`.
 - Follow `release-check`.
 

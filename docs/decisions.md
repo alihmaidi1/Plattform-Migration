@@ -250,7 +250,7 @@ These decisions were about code that is no longer here. Their full text is in th
 ## D-042: The command line, the engine and each framework are layers of their own
 
 - Date: 2026-12-26
-- Status: Accepted. The names of the folders are proposed
+- Status: Accepted
 - Context: The tool may one day convert from any framework to any other. In the old one, the parts knew too much of each other.
 - Decision:
   - The command line has no logic. It gives the engine a plain request and gets a result, a problem or a question back.
@@ -297,7 +297,7 @@ These decisions were about code that is no longer here. Their full text is in th
 ## D-046: Node.js 22.13 is the oldest version
 
 - Date: 2026-12-26
-- Status: Proposed. The base already works this way, so merging it accepts this
+- Status: Accepted
 - Context: D-005 promised 22.12, but ESLint needs 22.13. The checks therefore needed a second Node.js in one job.
 - Decision: Promise 22.13, and let the check `Node 22` run on exactly that version.
 - Reason: Every check then runs on the oldest version. Keeping 22.12 was rejected, because it is one small update away.

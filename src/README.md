@@ -1,6 +1,6 @@
 # Layers
 
-No code yet. Each folder is created with its first file.
+Only `cli/` exists so far. Each other folder is created with its first file.
 
 ```
 src/

@@ -120,6 +120,24 @@ it("reports a folder with the name package.json as a missing file", () => {
   expect(scan(source)).toEqual(noPackage(source));
 });
 
+it("reports a path that the system refuses with the reason", () => {
+  // Linux finds the name too long. Windows only says that there is no such folder.
+  const source = join(createFolder({}), "a".repeat(300));
+  const result = runScan({ source });
+  if (process.platform === "win32") {
+    expect(result).toMatchObject({ ok: false, problem: { what: "folder not found." } });
+    return;
+  }
+  expect(result).toEqual({
+    ok: false,
+    problem: {
+      what: "the system could not read this folder.",
+      values: [source, `ENAMETOOLONG: name too long, stat '${source}'`],
+      next: "Check the path and the disk, and try again.",
+    },
+  });
+});
+
 it.each([
   ["", ""],
   ["const name = 1;", ""],

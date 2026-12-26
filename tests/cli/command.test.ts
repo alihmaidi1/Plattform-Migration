@@ -16,11 +16,11 @@ Will turn an Express.js + TypeScript project into an ASP.NET Core project.
 This version only checks whether a folder holds such a project.
 
 Options:
-  -v, --version  show the version
-  -h, --help     show this help
+  -v, --version            show the version
+  -h, --help               show this help
 
 Commands:
-  scan <folder>  check that a folder is an Express + TypeScript project
+  scan [options] <folder>  check for an Express + TypeScript project
 
 Example:
   fmigration scan ./shop
@@ -28,12 +28,13 @@ Example:
 
 const SCAN_HELP = `Usage: fmigration scan [options] <folder>
 
-check that a folder is an Express + TypeScript project
+check for an Express + TypeScript project
 
 Arguments:
   folder      the folder that holds package.json
 
 Options:
+  --debug     show the technical details of a fault
   -h, --help  show this help
 `;
 

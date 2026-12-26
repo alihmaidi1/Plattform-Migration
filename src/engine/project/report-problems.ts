@@ -18,6 +18,14 @@ export function reportNoPermission(kind: "file" | "folder", path: string): Probl
   };
 }
 
+export function reportDiskError(kind: "file" | "folder", path: string, error: Error): Problem {
+  return {
+    what: `the system could not read this ${kind}.`,
+    values: [path, error.message],
+    next: "Check the path and the disk, and try again.",
+  };
+}
+
 export function reportNoPackage(folder: string): Problem {
   return {
     what: "there is no package.json in this folder.",

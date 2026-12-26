@@ -1,11 +1,11 @@
 import { Command } from "commander";
 import { addScan } from "./add-scan.js";
+import type { Outcome } from "./outcome.js";
 import { type End, runCommand } from "./run-command.js";
-import { showOutcome } from "./show-outcome.js";
 
-/** Runs what the user typed after the name of the tool, and returns the exit code. */
-export function runProgram(version: string, args: readonly string[]): number {
-  return showOutcome(runCommand((end) => createProgram(version, end), args));
+/** Runs what the user typed after the name of the tool. */
+export function runProgram(version: string, args: readonly string[]): Promise<Outcome> {
+  return runCommand((end) => createProgram(version, end), args);
 }
 
 function createProgram(version: string, end: End): Command {

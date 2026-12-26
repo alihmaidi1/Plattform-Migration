@@ -1,6 +1,6 @@
 # Layers
 
-Only `cli/` exists so far. Each other folder is created with its first file.
+`cli/`, `engine/`, `rules/shared/` and `rules/express/` exist so far. Each other folder is created with its first file.
 
 ```
 src/

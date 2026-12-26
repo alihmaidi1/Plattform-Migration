@@ -3,7 +3,7 @@
 The goal is a command line tool that reads an Express.js + TypeScript project and writes an
 ASP.NET Core + C# project that does the same, the way a .NET developer would write it.
 
-**Today it only shows its help and its version.** It cannot read or convert a project yet. The tool was started again from zero on
+**Today it only checks whether a folder is an Express project written in TypeScript.** It cannot convert a project yet. The tool was started again from zero on
 2026-12-26, and it grows in small steps.
 
 An older tool, which converted small Express projects, is kept whole on the branch
@@ -25,6 +25,27 @@ npm link
 | --- | --- |
 | `fmigration --version` | The version. It stays `0.0.0` until the first release |
 | `fmigration --help` | What can be typed. `fmigration` alone shows the same |
+| `fmigration scan <folder>` | Whether the folder is an Express project written in TypeScript |
+
+Give `scan` the folder that holds the `package.json` of the project:
+
+```
+> fmigration scan ./shop
+Express project, written in TypeScript.
+  express     ^5.1.0
+  typescript  ~5.9.2
+```
+
+The versions are shown as `package.json` writes them. `scan` reads nothing else yet, and it never changes the project. When the folder does
+not fit, it says why and ends with exit code 1:
+
+```
+> fmigration scan ./shpo
+Error: folder not found.
+  /home/me/shpo
+
+Check the path and try again.
+```
 
 An error says what is wrong, which value it is about, and what to do next. With an old Node.js, for example:
 
@@ -49,7 +70,7 @@ The exit code tells a script what happened: `0` for success, `1` for a problem, 
 
 ## What it will do
 
-Four commands, one for each step. None of them works yet:
+Four commands, one for each step. Only the first check of `scan` works so far:
 
 | Command | Answers |
 | --- | --- |
@@ -66,7 +87,7 @@ line, never guessed.
 | Release | Adds | State |
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
-| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version, one form for errors and the answer to a wrong command work |
+| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version, one form for errors, the answer to a wrong command and `scan` work |
 
 The [roadmap](docs/roadmap.md) lists what follows, and [status](docs/status.md) says what comes next.
 

@@ -1,8 +1,6 @@
 import type { Command, CommanderError } from "commander";
-import type { Problem } from "./outcome.js";
+import type { Problem } from "../engine/index.js";
 import { extractUnknownOption, findSuggestions } from "./read-commander-message.js";
-
-export const NO_COMMANDS_YET = "This version has no commands yet.";
 
 /** Puts what Commander found into our own words. `command` is the one that Commander was reading. */
 export function reportWrongCommand(error: CommanderError, command: Command): Problem {
@@ -12,13 +10,10 @@ export function reportWrongCommand(error: CommanderError, command: Command): Pro
     case "commander.unknownOption":
       return reportUnknownOption(command, extractUnknownOption(error), findSuggestions(error));
     case "commander.missingArgument":
-      return reportMissingFolder(command);
+    case "commander.invalidArgument":
+      return reportNoFolderGiven(command);
     case "commander.excessArguments":
-      // Without a parent it is the tool itself. Commander reports `fmigration scna` like this only while no
-      // command exists, so plan 4 removes this case.
-      return command.parent === null
-        ? reportUnknownCommand(command, error)
-        : reportExtraFolders(command);
+      return reportExtraFolders(command);
     default:
       throw error;
   }
@@ -52,7 +47,7 @@ function reportUnknownOption(
   return { what, values: [], next: addExample(advice, `${startExample(command)} --help`) };
 }
 
-function reportMissingFolder(command: Command): Problem {
+function reportNoFolderGiven(command: Command): Problem {
   return {
     what: `"${command.name()}" needs a folder.`,
     values: [],
@@ -69,8 +64,7 @@ function reportExtraFolders(command: Command): Problem {
 }
 
 function listCommands(program: Command): string {
-  const names = program.commands.map((command) => command.name());
-  return names.length === 0 ? NO_COMMANDS_YET : `The commands are: ${names.join(", ")}.`;
+  return `The commands are: ${program.commands.map((command) => command.name()).join(", ")}.`;
 }
 
 function askAbout(suggestions: readonly string[]): string {

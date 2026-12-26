@@ -21,7 +21,7 @@ framework to any other, so no part may know more than it needs (D-042).
 proves that the checks refuse what they should. When a folder or a border is added, change the check and its test in the same
 pull request.
 
-A folder exists only when it has code. Create `src/rules/express/` with its first rule, not before.
+A folder exists only when it has code. Create `src/rules/aspnet/` with its first rule, not before.
 
 ## The command line has no logic
 
@@ -43,7 +43,7 @@ Questions start with V0.7. Do not build them earlier.
 if (!packageJson.dependencies.express) print("This is not an Express project.");
 
 // Right: the engine decides, and the command line shows the answer.
-const answer = runScan({ source: folder });
+const result = runScan({ source: resolve(folder) });
 ```
 
 ## Each framework stays in its own layer

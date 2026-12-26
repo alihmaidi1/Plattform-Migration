@@ -22,7 +22,7 @@ patterns and reports them with their line.
 | Idea in ESLint | Where it is now |
 | --- | --- |
 | Shared helpers treat `a.b`, `a["b"]`, `a?.b` and TypeScript wrappers as one thing (`lib/rules/utils/ast-utils.js`) | The table of forms in `typescript-ast` |
-| `RuleTester` checks the exact number of errors, not only that one exists | "Cases for every new pattern" in `migration-testing` |
+| `RuleTester` checks the exact number of errors, not only that one exists | "Cases for everything new" in `migration-testing` |
 | Every bug fix has a test that fails without it, and a tool shrinks the failing code | "Fixing a bug" in `migration-testing` |
 | A fuzzer runs the rules on random code (`tools/eslint-fuzzer.js`) | "Random values" in `migration-testing` |
 | Comments next to a check list the exact code that it is for (`lib/rules/no-dupe-keys.js`) | Rule 9 in `clean-code` |
@@ -174,8 +174,8 @@ C#. Ali agreed to what is taken here before it was written.
 | --- | --- |
 | It stops when a comment was not printed (`src/main/comments/print.js`) | "Comments are not nodes" in `typescript-ast` and in `aspnet-generation` |
 | Tests format each file again with other line endings and a byte order mark (`tests/config/format-test/`) | "Changes that must not change the result" in `migration-testing` |
-| Formatting the output again changes nothing | `dotnet format --verify-no-changes` in `migration-testing` |
-| A list stays on one line only while it fits (`src/language-js/print/array.js`) | "Long lines" in `aspnet-generation` |
+| Formatting the output again changes nothing | `dotnet format --verify-no-changes` in `aspnet-generation` |
+| A list stays on one line only while it fits (`src/language-js/print/array.js`) | For the writer of V0.11: break a list that is longer than the line |
 | Each change is described with its input and the output before and after (`changelog_unreleased/TEMPLATE.md`) | "Pull requests that change the output" in `project-docs` |
 
 ### Already here

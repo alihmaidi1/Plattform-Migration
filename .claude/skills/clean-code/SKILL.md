@@ -129,7 +129,8 @@ type Result<T> = { ok: true; value: T } | { ok: false; problem: Problem };
 ```
 
 An unsupported pattern is an expected outcome, so it is a `Result`, not an
-exception. Throw only when the whole run must stop, such as for a missing folder.
+exception. So is a mistake of the user, such
+as a missing folder. Throw only for a fault of the tool itself.
 
 ```ts
 // Wrong: the route disappears and nobody learns why.

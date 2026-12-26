@@ -51,7 +51,7 @@ Latest release: <version, or none>. Next: <release>, <not started, or what is in
 ## Next
 - ...
 
-## Open questions
+## To decide
 - <question>, waiting for <whom>
 ```
 
@@ -82,7 +82,7 @@ difference. Skip choices that the code makes obvious and rules that the
 specification already sets.
 
 Mark a decision `Accepted` only when the user made or confirmed it. Otherwise
-it is `Proposed`, and it also goes under "Open questions" in the status file.
+it is `Proposed`, and it also goes under "To decide" in the status file.
 
 ## docs/supported-patterns.md
 

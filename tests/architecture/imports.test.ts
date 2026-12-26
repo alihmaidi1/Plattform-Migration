@@ -22,6 +22,8 @@ const TARGETS = [
   "src/rules/shared/names/index.ts",
   "src/rules/express/index.ts",
   "src/rules/aspnet/index.ts",
+  "src/helpers/index.ts",
+  "tests/index.ts",
 ];
 
 it("lets each layer use what it may use", () => {
@@ -51,24 +53,49 @@ it.each([
   ["src/cli/a.ts", "src/engine/steps/index.ts", "inner-folders-are-private"],
   ["src/engine/a.ts", "src/rules/shared/names/index.ts", "inner-folders-are-private"],
   ["src/rules/express/a.ts", "node:fs", "rules-do-not-use-the-disk"],
+  ["src/rules/index.ts", "src/rules/express/index.ts", "code-stands-in-a-layer"],
+  ["src/engine/a.ts", "src/helpers/index.ts", "only-layers-are-used"],
+  ["src/engine/a.ts", "tests/index.ts", "src-does-not-import-tests"],
+  ["src/engine/a.ts", "dev-tool", "src-uses-only-runtime-dependencies"],
+  ["src/engine/a.ts", "./missing.js", "no-unresolvable"],
 ])("refuses that %s imports %s", (from, to, rule) => {
   expect(check([[from, to]])).toEqual([`${rule}: ${from}`]);
 });
 
+it("refuses two files that import each other", () => {
+  const violations = check([
+    ["src/engine/a.ts", "src/engine/b.ts"],
+    ["src/engine/b.ts", "src/engine/a.ts"],
+  ]);
+
+  expect(violations).toContain("no-circular: src/engine/a.ts");
+});
+
+it("also sees an import of a type", () => {
+  const violations = check([["src/engine/a.ts", "src/cli/index.ts"]], "import type {} from");
+
+  expect(violations).toEqual(["nothing-uses-the-cli: src/engine/a.ts"]);
+});
+
 /** Writes a small project with these imports and runs the real check on it. */
-function check(imports: readonly (readonly [string, string])[]): string[] {
+function check(imports: readonly (readonly [string, string])[], keyword = "import"): string[] {
   const folder = mkdtempSync(join(tmpdir(), "layers-"));
   folders.push(folder);
   cpSync(join(root, "tsconfig.json"), join(folder, "tsconfig.json"));
 
+  write(folder, "package.json", '{ "type": "module", "devDependencies": { "dev-tool": "1.0.0" } }');
+  write(folder, "node_modules/dev-tool/package.json", '{ "name": "dev-tool", "version": "1.0.0" }');
+  write(folder, "node_modules/dev-tool/index.js", "module.exports = 1;");
   for (const target of TARGETS) write(folder, target, "export const part = 1;\n");
   for (const from of new Set(imports.map(([file]) => file))) {
-    const lines = imports.filter(([file]) => file === from).map(([, to]) => writeImport(from, to));
+    const lines = imports
+      .filter(([file]) => file === from)
+      .map(([, to]) => `${keyword} "${findPath(from, to)}";\n`);
     write(folder, from, lines.join(""));
   }
 
   const config = join(root, ".dependency-cruiser.js");
-  const args = [cruiser, "src", "--config", config, "--output-type", "json"];
+  const args = [cruiser, "src", "tests", "--config", config, "--output-type", "json"];
   const run = spawnSync(process.execPath, args, { cwd: folder, encoding: "utf8" });
   const report = JSON.parse(run.stdout) as Report;
   // Without this, a sample that is not read at all would look like one without mistakes.
@@ -80,10 +107,10 @@ interface Report {
   summary: { totalCruised: number; violations: { rule: { name: string }; from: string }[] };
 }
 
-function writeImport(from: string, to: string): string {
-  if (!to.startsWith("src/")) return `import "${to}";\n`;
+function findPath(from: string, to: string): string {
+  if (!/^(src|tests)\//.test(to)) return to;
   const up = "../".repeat(from.split("/").length - 1);
-  return `import "${up}${to.replace(/\.ts$/, ".js")}";\n`;
+  return `${up}${to.replace(/\.ts$/, ".js")}`;
 }
 
 function write(folder: string, file: string, text: string): void {

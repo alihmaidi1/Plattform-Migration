@@ -19,12 +19,12 @@ Start from an up to date `main` with no open pull request that belongs to the re
 | Gate | How it is checked |
 | --- | --- |
 | Acceptance criteria | Take them from the plans of the release. Name the test or command that proves each one. Do not reword a criterion |
-| All tests, old and new | The four check commands in `CLAUDE.md`, and the checks of the commit on GitHub |
+| All tests, old and new | The check commands in `CLAUDE.md`, and the checks of the commit on GitHub |
 | No test was loosened | `git diff <last tag> -- tests`. Read every removed line and every new `skip`. For the first release, compare with the commit of the base |
 | Lines that no test reaches | "Finding what no test reaches" in `migration-testing` |
 | Dependencies | "Vulnerabilities" in `dependency-management` |
 | The README works | Follow it exactly as written in an empty folder, on Linux and Windows |
-| Both trial projects | From V0.2 on, run the release on each and show both results (D-044) |
+| Both trial projects | Run the release on each and show both results (D-044) |
 | The source is unchanged | Compare hashes of the source folder before and after that run |
 | Limits are documented | The README says what the release does not do yet. From V0.3 on, `docs/supported-patterns.md` has every limit |
 | Open decisions | List each decision that is still `Proposed` for Ali, in plain words. Publishing it makes users depend on it |

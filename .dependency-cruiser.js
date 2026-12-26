@@ -3,10 +3,24 @@
 
 /** A layer is src/cli, src/engine, or one folder of src/rules. */
 const LAYER = "(?:rules/[^/]+|(?!rules/)[^/]+)";
+const IN_A_LAYER = "^src/(cli|engine|rules/[^/]+)/";
 
 /** @type {import("dependency-cruiser").IConfiguration} */
 export default {
   forbidden: [
+    {
+      name: "code-stands-in-a-layer",
+      comment: "A file next to the layers would be a way around the rules below.",
+      severity: "error",
+      from: { path: "^src/", pathNot: IN_A_LAYER },
+      to: { path: "." },
+    },
+    {
+      name: "only-layers-are-used",
+      severity: "error",
+      from: {},
+      to: { path: "^src/", pathNot: IN_A_LAYER },
+    },
     {
       name: "cli-uses-only-the-engine",
       comment: "The command line has no logic. It gives the engine a request and shows the answer.",

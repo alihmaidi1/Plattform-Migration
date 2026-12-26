@@ -31,7 +31,7 @@ Name a thing after its meaning, not after the word of one language:
 
 ## Lessons from the old tool
 
-- A description of whole purposes, such as "a CRUD route", fits few routes. Small steps fit many.
+- A description of whole purposes, such as "a CRUD route", fits few routes. That is an observation, not a decided form.
 - Free text in the description is where guesses slip in.
 - Habits of the source get into the description unnoticed, such as how JavaScript reads `0x3` as a number. Ask for each entry whether the
   developer meant it or the language did it.

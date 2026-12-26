@@ -84,7 +84,7 @@ These decisions were about code that is no longer here. Their full text is in th
 ## D-006: ESLint, Prettier and dependency-cruiser check every pull request
 
 - Date: 2026-12-23
-- Status: Accepted
+- Status: Accepted, partly replaced by D-046
 - Context: The code is written over many sessions. Rules that exist only in a
   skill can be missed, and the engine has almost no code yet to bring in line.
 - Decision: `npm run lint` runs the three tools, and pull requests run it. The
@@ -297,7 +297,7 @@ These decisions were about code that is no longer here. Their full text is in th
 ## D-046: Node.js 22.13 is the oldest version
 
 - Date: 2026-12-26
-- Status: Proposed
+- Status: Proposed. The base already works this way, so merging it accepts this
 - Context: D-005 promised 22.12, but ESLint needs 22.13. The checks therefore needed a second Node.js in one job.
 - Decision: Promise 22.13, and let the check `Node 22` run on exactly that version.
 - Reason: Every check then runs on the oldest version. Keeping 22.12 was rejected, because it is one small update away.

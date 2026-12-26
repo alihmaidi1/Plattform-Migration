@@ -2,14 +2,21 @@ import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
-// "Expression" is a word of every language, so only "express" on its own counts.
-const FRAMEWORKS = "/express(?!i)|asp\\.?net|prisma|entity\\s?framework|mediatr|fastapi|nestjs/i";
+// "Expression" is a word of every language, so it does not count.
+const FRAMEWORKS = "/express(?!ion)|asp\\.?net|prisma|entity\\s?framework|mediatr|fastapi|nestjs/i";
 // Words of the projects that the tool is tried on (D-044).
 const TRIAL_PROJECTS = "/article|slug|realworld/i";
 
 const tooClose = "The tool must not lean on a project that it is tried on (D-044).";
 const notShared =
   "Shared rules do not name a framework or library. Put this in its own layer (D-042).";
+
+/** ESLint keeps only the last list for a file, so each block names all that count there. */
+const EVERYWHERE = [
+  ...refuseWords(TRIAL_PROJECTS, tooClose),
+  refuseLoading("/^(node:)?fs(\\/promises)?$/", "Import node:fs at the top of the file."),
+];
+const OUTSIDE_CLI = [refuseLoading("/^(node:)?process$/", "Only src/cli/ uses the process.")];
 
 export default defineConfig(
   globalIgnores(["dist/", "coverage/"]),
@@ -36,19 +43,9 @@ export default defineConfig(
       "max-params": ["error", 4],
       // A type guard checks the value. `as` only claims a type.
       "@typescript-eslint/no-unsafe-type-assertion": "error",
-      "no-restricted-syntax": ["error", ...refuseWords(TRIAL_PROJECTS, tooClose)],
+      "no-restricted-syntax": ["error", ...EVERYWHERE],
       // The source project is read only, and no release writes files yet.
       "no-restricted-imports": ["error", { paths: refuseWriting() }],
-    },
-  },
-  {
-    files: ["src/rules/shared/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        ...refuseWords(TRIAL_PROJECTS, tooClose),
-        ...refuseWords(FRAMEWORKS, notShared),
-      ],
     },
   },
   {
@@ -57,8 +54,20 @@ export default defineConfig(
     ignores: ["src/cli/**"],
     rules: {
       "no-console": "error",
+      "no-restricted-syntax": ["error", ...EVERYWHERE, ...OUTSIDE_CLI],
       "no-restricted-globals": ["error", "process"],
       "no-restricted-imports": ["error", { paths: [...refuseWriting(), ...refuseProcess()] }],
+    },
+  },
+  {
+    files: ["src/rules/shared/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...EVERYWHERE,
+        ...OUTSIDE_CLI,
+        ...refuseWords(FRAMEWORKS, notShared),
+      ],
     },
   },
   {
@@ -72,8 +81,14 @@ function refuseWords(words, message) {
   return [
     `Identifier[name=${words}]`,
     `Literal[value=${words}]`,
+    `Literal[regex.pattern=${words}]`,
     `TemplateElement[value.raw=${words}]`,
   ].map((selector) => ({ selector, message }));
+}
+
+/** `await import(...)` gets past no-restricted-imports. */
+function refuseLoading(modules, message) {
+  return { selector: `ImportExpression[source.value=${modules}]`, message };
 }
 
 function refuseWriting() {

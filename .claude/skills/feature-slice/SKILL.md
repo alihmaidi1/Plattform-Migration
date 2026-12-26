@@ -42,7 +42,7 @@ Follow `engine-architecture` for where code goes and `clean-code` for how it is 
 
 1. The new tests pass, at the levels the slice touches, and so does `npm run lint`.
 2. Every earlier test passes.
-3. From V0.2 on, the slice was tried on both trial projects, and both results are shown (D-044).
+3. A slice that reads a project was tried on both trial projects, and both results are shown (D-044).
 4. The source folder is unchanged.
 
 If a step cannot run, for example because a tool is missing, say so. Do

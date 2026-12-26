@@ -24,7 +24,8 @@ Start from an up to date `main` with no open pull request that belongs to the re
 | Lines that no test reaches | "Finding what no test reaches" in `migration-testing` |
 | Dependencies | "Vulnerabilities" in `dependency-management` |
 | The README works | Follow it exactly as written in an empty folder, on Linux and Windows |
-| Both trial projects | Run the release on each and show both results (D-044) |
+| The package | `npm publish --dry-run` lists only the built command, README, changelog, licence and `package.json`, and publishes nothing |
+| Both trial projects | Install what `npm pack` makes, run it on each and show both results (D-044) |
 | The source is unchanged | Compare hashes of the source folder before and after that run |
 | Limits are documented | The README says what the release does not do yet. From V0.3 on, `docs/supported-patterns.md` has every limit |
 | Open decisions | List each decision that is still `Proposed` for Ali, in plain words. Publishing it makes users depend on it |
@@ -51,8 +52,7 @@ A skill that this release did not use stays, as long as it is right.
 Merging it publishes the version, so say that in the pull request and to Ali, and do not merge
 it before Ali agrees to publish.
 
-- **Version:** V0.2 is `0.2.0` (D-019). The numbers `0.1.0` and `0.2.0` are taken by the old tool, and the job then publishes
-  nothing. `docs/publishing-plan.md` has the ways out, and Ali decides before the first release. Change it with
+- **Version:** V0.2 is `0.2.0` (D-019), and its tag is `fmigration-v0.2.0`, because the old tool has `v0.2.0` (D-050). Change it with
   `npm version <version> --no-git-tag-version`, which also updates the lockfile.
 - **`CHANGELOG.md`:** a new entry at the top, with the date of publishing.
 - **`README.md`, `docs/status.md`:** as in `project-docs`. `CLAUDE.md` also names the current release.
@@ -84,8 +84,11 @@ pull request.
    `node .github/scripts/release-notes.mjs <version> alihmaidi1/Plattform-Migration`.
 2. Merge, and wait until the job `Release` on `main` has passed. Sessions cannot create a
    release themselves.
-3. Install the published version in an empty folder and run it.
-4. Send Ali the link.
+3. Clone the new tag into an empty folder and pack it there. The list of files has to be the one from step 1.
+4. Bring it to npm as `docs/publishing-plan.md` says. Only Ali can publish a version by hand. Send the commands for Windows, and never
+   ask for a password, code or token.
+5. Install the version from npm in an empty folder, by following only the README, and run it.
+6. Send Ali the links.
 
 Never move or delete a published tag. A mistake is fixed with a new version, such as `0.1.1`.
-Every release also goes to npm (D-043). Follow `docs/publishing-plan.md`.
+A number that was once on npm can never be used again, even when that version is deleted (D-043).

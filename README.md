@@ -11,7 +11,8 @@ An older tool, which converted small Express projects, is kept whole on the bran
 
 ## Install and try it
 
-It needs [Node.js](https://nodejs.org) 22.13 or later, and runs on Windows and Linux.
+It needs [Node.js](https://nodejs.org) 22.13 or later, and runs on Windows and Linux. Install it from
+[npm](https://www.npmjs.com/package/fmigration):
 
 ```
 npm install -g fmigration
@@ -95,7 +96,7 @@ line, never guessed.
 | Release | Adds | State |
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
-| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | Ready, version 0.1.0 |
+| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | Published as [0.1.0](https://www.npmjs.com/package/fmigration) |
 
 The [roadmap](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/roadmap.md) lists what follows, and [status](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/status.md) says what comes next.
 

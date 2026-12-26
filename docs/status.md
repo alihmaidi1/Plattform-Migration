@@ -1,7 +1,7 @@
 # Status
 
 Updated: 2026-12-26
-Latest release: V0.1, version 0.1.0, the command line alone. Next: V0.2, not started
+Latest release: V0.1, version 0.1.0, the command line alone, on GitHub and npm. Next: V0.2, not started
 
 ## Works now
 
@@ -26,11 +26,10 @@ Latest release: V0.1, version 0.1.0, the command line alone. Next: V0.2, not sta
 - `npm run lint` refuses an import between layers that D-042 does not allow, a framework named in a shared rule, and
   a word of a trial project under `src/` (D-044). `tests/architecture/` proves each of these.
 - The old tool is complete on the branch `old-tool`.
-
-- The package that npm would get is made, installed and started by `tests/package/` on Linux and Windows, in a folder with a space and Arabic
+- The package for npm is made, installed and started by `tests/package/` on Linux and Windows, in a folder with a space and Arabic
   letters, and it scans such folders. It holds the built command, the README, the changelog and the licence, and no tests or documents.
-
-The first version on npm is published by hand after the GitHub release, see the [publishing plan](publishing-plan.md).
+- `npm install -g fmigration` installs 0.1.0. That was tried with the version from npm on Windows and Linux. On Linux it also scanned both trial
+  projects, and its files are the same as those built from the tag.
 
 ## Known gaps
 
@@ -50,14 +49,12 @@ The first version on npm is published by hand after the GitHub release, see the 
 
 ## Next
 
-1. Publish 0.1.0 on npm, then install it from there on Linux and Windows by following only the README.
-2. V0.2, a map of the whole project. It starts with a review of the project and with Ali's word.
+V0.2, a map of the whole project. It starts with a review of the project and with Ali's word.
 
 ## To decide
 
 | Question | Needed |
 | --- | --- |
-| npm account with two-factor authentication | Before V0.1 is published |
 | The form of the Canonical Model | Before V0.4 |
 | The releases after V0.1 | Before V0.2 |
 

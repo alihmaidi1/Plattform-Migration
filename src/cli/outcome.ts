@@ -7,8 +7,9 @@ export type Outcome =
 /** Every part is required, so no error can leave the user without a next step. */
 export interface Problem {
   what: string;
-  /** What the user gave or has, such as the folder that was not found. */
-  value: string;
+  /** What the user gave or has, one per line. Empty when `what` already names it. */
+  values: readonly string[];
+  /** Stands right below `what` when there are no values. */
   next: string;
 }
 

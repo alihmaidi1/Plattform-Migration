@@ -23,8 +23,20 @@ Did you mean "scan"?
   fmigration scan ./shop
 ```
 
+One value stands inside the first line. Longer ones, such as paths, and several of them get a line each, and then an empty line follows:
+
+```
+Error: "scan" takes one folder, but got 2.
+  ./shop
+  ./photos
+
+If one path has a space in it, put it in quotes:
+  fmigration scan "./my shop"
+```
+
 - Messages are in English, in plain words.
 - Let Commander find wrong commands, options and arguments. Do not write your own check for what it already finds.
+  `report-wrong-command.ts` puts what it found into our words.
 - A suggestion is never run by itself.
 - Say what happened to the files. That is what the user wants to know first.
 - Show the full path that was searched when a folder is missing.
@@ -57,7 +69,7 @@ Colors disappear when the output is no terminal, or when the user turns them off
 | 130 | The user stopped it with Ctrl+C | |
 
 - A fault of the tool says that it is not the user's mistake and how to report it.
-- Commander ends with 1 for a wrong command. `exitOverride` turns that into 2. Help and version stay 0.
+- Commander ends with 1 for a wrong command. `run-command.ts` turns that into 2. Help and version stay 0.
 - Set 130 in the code. The code that Node.js gives by itself does not hold on Windows.
 - Set `process.exitCode` and let the program end. `process.exit()` can cut off output that is not written yet.
 - A new code needs a decision, because scripts depend on it.

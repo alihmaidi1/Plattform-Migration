@@ -19,7 +19,6 @@ const status = readStatus("503");
 export const line = status.ok ? `Status ${String(status.value)}` : status.problem;
 ```
 
-- **Here:** all of `analysis/routes/`. Rule 8 of `clean-code` has the details.
 - **Not when:** nobody can do anything about the failure. Throw.
 
 ## Discriminated Union
@@ -39,7 +38,6 @@ export function describe(usage: Usage): string {
 }
 ```
 
-- **Here:** `ExpressUsage`. The linter reports a `switch` that misses a kind.
 - **Not when:** the kinds share all their data. A field with a literal union is enough.
 
 ## Parse at the Edge
@@ -61,7 +59,6 @@ export function parseSettings(text: string): Settings {
 }
 ```
 
-- **Here:** "Types carry the rules" in `clean-code`. V0.4 adds JSON Schema and Ajv for models.
 - **Not when:** the value was made by our own code. Its type is already true.
 
 ## Pipeline
@@ -80,8 +77,6 @@ export function convert(source: string): string {
 }
 ```
 
-- **Here:** `analyzeProject` and `convert`. Rule 6 of `clean-code` says how such a function
-  reads.
 - **Not when:** a later step has to change an earlier result. Then the steps are cut wrongly.
 
 ## Functional Core
@@ -105,7 +100,6 @@ export function save(
 }
 ```
 
-- **Here:** `src/generation/` is core and `src/cli/` is shell (rule 5 of `clean-code`).
 - **Not when:** the whole job is one effect, such as copying a file.
 
 ## Registry
@@ -130,8 +124,6 @@ export const writeAttribute = (method: MethodName, path: string) =>
   `[${METHODS[method].attribute}("${path}")]`;
 ```
 
-- **Here:** `HTTP_METHODS` in `src/models/`, a plain list. Each side keeps its own columns: the C# names belong
-  to `generation/`, where `nameMethod` derives them.
 - **Not when:** the cases need different logic and not different values. Use a `switch`.
 
 A registry that parts add themselves to while the program runs is a plugin system. Section 16
@@ -158,7 +150,6 @@ const isError: Spec<Route> = ({ status }) => status >= 400;
 export const workingApi = [{ path: "/api/a", status: 200 }].filter(both(isApi, not(isError)));
 ```
 
-- **Here:** a plain form, such as `allowsBody`. V0.8 needs it to match rules.
 - **Not when:** the condition is used once. A named function with `&&` is clearer.
 
 ## Null Object
@@ -178,8 +169,6 @@ export function explain(question: string, assistant: Assistant = noAssistant): s
 }
 ```
 
-- **Here:** `() => true` for code that may affect every path. V1.0 has to work without an AI
-  provider.
 - **Not when:** the user should know that something is missing. Silence is a bug here.
 
 ## Branded Type
@@ -198,7 +187,6 @@ export const isSame = (a: NormalPath, b: NormalPath) => a === b;
 export const same = isSame(normalize("/A/"), normalize("/a"));
 ```
 
-- **Here:** not used. `normalizePath` returns a plain `string`.
 - **Not when:** no such mix-up is likely. It also needs an `as`, which the linter reports in
   `src/`, so it needs a decision first.
 
@@ -215,7 +203,6 @@ export function writeHeader(name: string, now: () => Date): string {
 export const header = writeHeader("Report", () => new Date());
 ```
 
-- **Here:** function arguments, such as `checker`. No container (`engine-architecture`).
 - **In the generated code:** ASP.NET Core has a container. See `dotnet.md`.
 - **Not when:** nothing replaces the part. Import it.
 
@@ -235,7 +222,6 @@ export function memoize<Key, Value>(compute: (key: Key) => Value): (key: Key) =>
 }
 ```
 
-- **Here:** not used. The compiler keeps its own answers.
 - **Not when:** nobody measured the time, or the answer can change. Use a `WeakMap` when the
   keys are nodes, so that they can be freed.
 
@@ -255,7 +241,6 @@ export function findFreeName(name: string, taken: ReadonlySet<string>): string {
 }
 ```
 
-- **Here:** `findFreeName` uses a plain `for` loop for this, which is shorter.
 - **Not when:** the whole list is needed anyway.
 
 ## Two Phases
@@ -270,7 +255,6 @@ export function convertable(files: { apps: number; routes: string[] }[]): string
 }
 ```
 
-- **Here:** `scanProject`, then `collectRoutes`. Compilers work in the same way.
 - **Not when:** each item can be decided alone.
 
 ## Retry
@@ -291,7 +275,5 @@ export async function retry<T>(call: () => Promise<T>, attempts: number, wait: n
 }
 ```
 
-- **Here:** only the tests, which wait until a server answers. V1.0 needs limits for an AI
-  provider.
 - **Not when:** the failure will come again, such as a wrong argument, or when doing it twice
   does harm. See Idempotency Key in `dotnet.md`.

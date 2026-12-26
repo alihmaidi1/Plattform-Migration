@@ -23,9 +23,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest supported line and the active LTS line of Node.js, and Windows.
+        # The oldest promised version and the active LTS line of Node.js, and Windows.
         include:
-          - { name: Node 22, os: ubuntu-latest, node: 22 }
+          - { name: Node 22, os: ubuntu-latest, node: 22.13.0 }
           - { name: Node 26, os: ubuntu-latest, node: 26 }
           - { name: Windows, os: windows-latest, node: 26 }
     steps:
@@ -38,30 +38,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-      - name: Build the generated projects and compare them with Express
-        run: npm run test:e2e
-      - run: npm run build
-      - name: Run the built command
-        run: |
-          node dist/cli/index.js --version
-          node dist/cli/index.js convert fixtures/hello-api "$RUNNER_TEMP/hello-output"
-      # The steps above need tools that no longer support this version (D-006).
-      - uses: actions/setup-node@v7
-        if: matrix.name == 'Node 22'
-        with:
-          node-version: 22.12.0
-      - name: Run the tests and the command on the oldest promised version of Node.js
-        if: matrix.name == 'Node 22'
-        run: |
-          node --version
-          npm test
-          node dist/cli/index.js convert fixtures/hello-api "$RUNNER_TEMP/oldest-node-output"
 
   # Publishes a version when main has one without a tag, so merging a release pull request is
   # what publishes it (D-020). It starts only after every check above has passed.
+  # Version 0.0.0 stands for "nothing released yet" (D-040).
   release:
     name: Release
     needs: check
@@ -77,6 +57,10 @@ jobs:
       - name: Publish the version if it has no tag yet
         run: |
           version=$(node -p 'JSON.parse(fs.readFileSync("package.json", "utf8")).version')
+          if [ "$version" = "0.0.0" ]; then
+            echo "Nothing to publish yet."
+            exit 0
+          fi
           tag=$(git ls-remote --tags origin "refs/tags/v$version")
           if [ -n "$tag" ]; then
             echo "Version $version is already published."

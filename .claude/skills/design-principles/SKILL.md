@@ -31,10 +31,10 @@ Write a decision (`project-docs`) when the choice binds later work.
 | Principle | Means here | Example | Do not |
 | --- | --- | --- | --- |
 | Single responsibility | A file has one reason to change | `read-path.ts` changes only when the supported paths change | Split a clear function because of its length |
-| Open and closed | A new case is a new entry or step, and the old ones stay as they are | A new message is a new function in `problems/` | Add an extension point that nobody uses yet |
+| Open and closed | A new case is a new entry or step, and the old ones stay as they are | A new framework is a new folder in `src/rules/` | Add an extension point that nobody uses yet |
 | Liskov substitution | Whoever gets a value may use it by its type alone | Each `Result` is either a value or a problem, and no caller asks where it came from | Inherit to share code. Inherit only when every use of the parent stays right |
-| Interface segregation | A function asks for the fields it uses | `collectRoutes` takes the calls and the app count, not the whole project | Pass a large object "because it is there" |
-| Dependency inversion | Both sides depend on a plain model, and details stay at the edge | Analysis and generation meet only in `src/models/` | Add an interface with one implementation |
+| Interface segregation | A function asks for the fields it uses | `readPath` takes the path, not the whole project | Pass a large object "because it is there" |
+| Dependency inversion | Both sides depend on a plain model, and details stay at the edge | The command line and the engine exchange plain requests and results | Add an interface with one implementation |
 
 In TypeScript a function type is already an interface with one method, so most of these need
 no class:
@@ -84,8 +84,8 @@ do not build for a release that has not started (rule 10 of `clean-code`).
 
 ## Which pattern for which problem
 
-Find the problem first, then read only that file. Each entry has an example, says where the
-engine uses the pattern or when it may need it, and when not to use it.
+Find the problem first, then read only that file. Each entry has an example and says
+when not to use the pattern.
 
 | Problem | Patterns | File in `references/` |
 | --- | --- | --- |
@@ -96,22 +96,18 @@ engine uses the pattern or when it may need it, and when not to use it.
 | The C# project that is generated, its data and its requests | Dependency Injection, Service Layer, DTO, Mapper, Repository, Unit of Work, Specification, Entity and Value Object, Aggregate, Domain Event, Options, Middleware, CQRS and Mediator, Optimistic Concurrency, Cache-Aside, Resilience, Background Queue, Outbox, Idempotency Key | `dotnet.md` |
 | The shape of a whole program or system | Layers, Hexagonal, Clean, Vertical Slice, Pipes and Filters, Microkernel, MVC, Modular Monolith, Microservices, Event-Driven, Event Sourcing, Saga, Strangler Fig, Anti-Corruption Layer, API Gateway | `architecture.md` |
 
-### What the engine uses and what comes next
+### Where the tool may need one
 
 | Release | Problem | Pattern |
 | --- | --- | --- |
-| Now | Read, then write, then save | Pipeline, Functional Core |
-| Now | An unsupported pattern is a normal outcome | Result |
-| Now | A usage of Express has several kinds | Discriminated Union |
-| Now | A caller decides how to compare or report | Strategy, as a function |
-| Now | Folders hide their files | Facade, the `index.ts` |
-| Now | Reading, naming and writing depend on the HTTP method | Registry: one table, `HTTP_METHODS` |
-| V0.3 | The generated project gets services | Service Layer and Dependency Injection, in C# |
-| V0.6 | Prisma has its own form for tables and queries | Adapter to the model |
-| V0.8 | Rules are chosen, ordered and may conflict | Registry, Specification, Strategy |
-| V1.0 | An interrupted migration continues | Memento |
-| V1.0 | An AI provider can be replaced or missing | Adapter, Null Object, Retry |
-| V2.0 | A second source framework | Abstract Factory, or a plain table of two functions |
+| V0.1 | The command line is replaced without touching the engine | Hexagonal, with plain data as the port |
+| V0.1 | A problem is a normal outcome | Result |
+| V0.1 | Folders hide their files | Facade, the `index.ts` |
+| V0.2 | Read, then decide, then write | Pipeline, Functional Core |
+| V0.3 | Rules are chosen, ordered and may conflict | Registry, Specification, Strategy |
+| V0.7 | The engine needs an answer from the developer | The same request again with the answer, as plain data |
+| V0.8 | An AI provider can be replaced or missing | Adapter, Null Object, Retry |
+| V0.26 | A second target framework | A plain table of functions, or Abstract Factory |
 
 A row for a later release is an idea, not a plan. Decide again when the release starts, with
 the real code in front of you.

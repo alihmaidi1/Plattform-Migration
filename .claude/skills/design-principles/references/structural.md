@@ -29,8 +29,6 @@ export function toTable({ dbName, name, fields }: LibraryModel): Table {
 }
 ```
 
-- **Here:** `buildReport` turns nodes of the compiler into plain routes and lines. V0.6 needs
-  the same for Prisma, and V1.0 for an AI provider.
 - **Not when:** the shapes are the same. A copy of each field only adds a place to forget one.
 
 ## Bridge
@@ -55,7 +53,6 @@ const writeProblems = (output: Output, problems: string[]) =>
 export const report = writeRoutes(plain, ["GET /a"]) + writeProblems(markdown, ["app.ts:3"]);
 ```
 
-- **Here:** not used. The report has one form.
 - **Not when:** only one side varies. That is Strategy.
 
 ## Composite
@@ -72,8 +69,6 @@ export function measureDepth(value: Json): number {
 }
 ```
 
-- **Here:** `JsonValue` in `src/models/`, with `writeValue` and `measureDepth`. A syntax tree is
-  one too.
 - **Not when:** the nesting has a fixed depth. Two plain types are clearer.
 
 ## Decorator
@@ -95,7 +90,6 @@ export function namingTheFile(read: Read): Read {
 }
 ```
 
-- **Here:** the compiler host in `load-project.ts` is wrapped in this way.
 - **In the generated code:** middleware wraps the next step. See `dotnet.md`.
 - **Not when:** several layers hide where something happens. Call the steps one after the
   other.
@@ -140,7 +134,6 @@ export function createPosition(file: string, line: number): Position {
 }
 ```
 
-- **Here:** not used. Projects are small, and the compiler shares its own objects.
 - **Not when:** nobody measured the memory. The shared map is state that never empties.
 
 ## Proxy
@@ -166,8 +159,6 @@ export function protectSource(files: Files, source: string): Files {
 }
 ```
 
-- **Here:** not used. The rule is enforced earlier: only `src/cli/` may write, and it checks
-  the folders first.
 - **In the generated code:** Entity Framework can load related data late through proxies.
 - **Not when:** a check in one place is enough. A Decorator adds something; a Proxy decides
   whether the call goes through.

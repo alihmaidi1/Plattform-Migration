@@ -3,17 +3,10 @@
 They give a whole program or system its shape. Changing one later is expensive, so record the
 choice in `docs/decisions.md`.
 
-## What this engine is
+## What this tool is
 
-Pipes and Filters outside, with a Functional Core. It is a command that reads, transforms and
-writes, like a compiler:
-
-```
-source files -> analysis -> models -> generation -> files in memory -> cli writes
-```
-
-`engine-architecture` has the rules. The generated project is MVC without views, because it has
-controllers (D-009).
+A command line around an engine that knows nothing of it, like the inside and outside of Hexagonal. The engine reads, decides
+and writes in steps, like a compiler. `engine-architecture` has the rules.
 
 ## Inside one program
 
@@ -49,7 +42,7 @@ export function createMemoryStore(): RouteStore & { paths: string[] } {
 }
 ```
 
-In this engine, `src/models/` has the role of the port: plain data instead of an interface.
+In this tool, the plain request and answer between the command line and the engine have the role of the port.
 
 ### Vertical Slice in folders
 
@@ -60,8 +53,8 @@ Services/OrderService           Orders/CancelOrder.cs
 Repositories/OrderRepository    Students/RenameStudent.cs
 ```
 
-Our work is cut in the same way, by source pattern and not by layer (`feature-slice`). The
-code is cut by layers, because analysis and generation must not know each other.
+Our work is cut in the same way, by what a developer can do and not by layer (`feature-slice`). The
+code is cut by layers, because the frameworks must not know each other.
 
 ## Between several programs
 
@@ -116,7 +109,7 @@ export async function runSaga(steps: readonly Step[]): Promise<void> {
 }
 ```
 
-`src/cli/files/write-files.ts` needs the same idea on a small scale: files that were written are
+A command that writes files needs the same idea on a small scale: files that were written are
 removed when a later one fails (`cli-behavior`).
 
 ### Strangler Fig and this tool
@@ -130,5 +123,4 @@ still missing. The tool does not set up the proxy.
 1. Start with one program and clear modules. Every other shape can grow out of it.
 2. Split where a change would otherwise touch both sides, not where a diagram looks tidy.
 3. Prefer the shape that the next reader already knows.
-4. For a generated project, take the shape of the source. Moving to another framework and to
-   another architecture at once makes it impossible to say where a difference comes from.
+4. For a generated project, the developer who uses the tool chooses the shape (D-047).

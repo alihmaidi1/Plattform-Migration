@@ -57,8 +57,8 @@ that was rejected. For a tool that only developers use, the pull request says wh
 - A major update gets its own pull request, with nothing else in it. Read its list of
   breaking changes first, and name in the pull request the ones that concern us.
 - Smaller updates can go together in one pull request.
-- Run every check, also `npm run test:e2e`. An update of `typescript` can change what is
-  read, so compare the report and the output as well.
+- Run every check. Once the tool reads projects, an update of `typescript` can change what is
+  read, so compare the report as well.
 - Do not take a version in its first days unless it fixes a vulnerability. Bad releases are
   usually found and removed quickly.
 - `npm outdated` lists what is behind. Being behind is not a problem by itself. TypeScript

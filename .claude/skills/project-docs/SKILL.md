@@ -1,6 +1,6 @@
 ---
 name: project-docs
-description: When and how to update the README, decision log, current status and supported patterns list. Use when finishing or pausing work, making a technical decision, changing what the engine supports, or picking up where an earlier session stopped.
+description: When and how to update the README, decision log, current status and roadmap. Use when finishing or pausing work, making a technical decision, changing what the tool does, or picking up where an earlier session stopped.
 ---
 
 # Project documents
@@ -14,7 +14,7 @@ a new session continue without asking again. Create each one the first time ther
 | `docs/status.md` | Where are we, and what is next? | A slice ends or work pauses |
 | `docs/roadmap.md` | Which release brings what? | Ali changes the order, or work moves to another release |
 | `docs/decisions.md` | Why is it done this way? | A choice is made that later work must follow |
-| `docs/supported-patterns.md` | What does the engine convert? | A pattern becomes supported, or a limitation is found |
+| `docs/supported-patterns.md` | What does the tool understand and convert? Not there yet; V0.3 creates it | A pattern becomes supported, or a limitation is found |
 | `CHANGELOG.md` | What changed for users in each version? | A release is prepared, see `release-check` |
 | `docs/publishing-plan.md` | How and when does the tool come to npm? | A step or a choice in it changes. Every release checks it, see `release-check` |
 | `docs/open-source-lessons.md` | What did we learn from other projects? | Ali names a project to learn from, or a postponed idea is used |
@@ -37,7 +37,7 @@ holds the history.
 # Status
 
 Updated: YYYY-MM-DD
-Latest release: V0.1. Next: V0.2, <not started, or what is in progress>
+Latest release: <version, or none>. Next: <release>, <not started, or what is in progress>
 
 ## Works now
 - ...
@@ -60,7 +60,8 @@ failing or was not run.
 
 ## docs/decisions.md
 
-Add new entries at the end. Do not edit or delete an accepted entry. If a
+Add new entries at the end. Do not edit or delete an accepted entry. Those
+about the old tool were closed once, with D-040. If a
 decision changes, add a new entry and set the old one's status to
 `Replaced by D-NNN`, or to `Accepted, partly replaced by D-NNN` when a part of it still holds.
 
@@ -103,16 +104,16 @@ it is `Proposed`, and it also goes under "Open questions" in the status file.
 ```
 
 - A supported row needs a fixture with a passing test.
-- Diagnostic codes must match the ones in the code.
+- Codes must match the ones in the code.
 - A difference is a change in observable behavior. Link its decision, or say that it has
   none yet. A difference that is not in the list is a bug.
 
 ## Pull requests that change the output
 
-When the same source now gives other C# code or another report, show it in the description
-with one small example, so that the change can be judged without reading the engine:
+When the same command now gives another report or other files, show it in the description
+with one small example, so that the change can be judged without reading the code:
 
-1. The Express source.
+1. The source or the command.
 2. The result before the change.
 3. The result after it.
 

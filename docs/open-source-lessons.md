@@ -3,6 +3,10 @@
 What this project took from others, what waits and what does not fit (D-013). The rules
 themselves are in the skills. Read "Waits for a later release" when that release starts.
 
+The four projects below were read for the old tool (D-040). Its code, such as `find-route-test.ts`, is on the branch `old-tool`, and
+the numbers under "Tried on this engine" are about that code. A release named here, such as "V0.8, the rule engine", is one of the old
+plan: go by the subject and find its release in the [roadmap](roadmap.md).
+
 To add a project: read its architecture and contribution documents, then its core code and
 the tools that check it. Try each idea on this engine before writing it down. Take ideas, not
 code.
@@ -131,7 +135,7 @@ from one. Ali agreed to what is taken here before it was written.
 | Idea in oclif | Where it is now |
 | --- | --- |
 | Errors carry a suggestion and point to the help (`src/errors/`, `src/parser/errors.ts`) | "An error says what to do next" in `cli-behavior` |
-| Each kind of failure has an exit code (`src/errors/handle.ts`) | "Exit codes" in `cli-behavior`, with two codes for failures |
+| Each kind of failure has an exit code (`src/errors/handle.ts`) | "Exit codes" in `cli-behavior` |
 | A closed output is not a failure (`src/command.ts`) | "The reader may leave early" in `cli-behavior` |
 | Tests run on Linux and Windows (`.github/workflows/test.yml`) | "Windows" in `migration-testing` |
 | Integration tests start the real program | "The built command" in `migration-testing` |
@@ -168,7 +172,7 @@ C#. Ali agreed to what is taken here before it was written.
 
 | Idea in Prettier | Where it is now |
 | --- | --- |
-| It stops when a comment was not printed (`src/main/comments/print.js`) | "Comments are not nodes" in `typescript-ast`, "Comments of the source" in `aspnet-generation`, D-015 |
+| It stops when a comment was not printed (`src/main/comments/print.js`) | "Comments are not nodes" in `typescript-ast` and in `aspnet-generation` |
 | Tests format each file again with other line endings and a byte order mark (`tests/config/format-test/`) | "Changes that must not change the result" in `migration-testing` |
 | Formatting the output again changes nothing | `dotnet format --verify-no-changes` in `migration-testing` |
 | A list stays on one line only while it fits (`src/language-js/print/array.js`) | "Long lines" in `aspnet-generation` |

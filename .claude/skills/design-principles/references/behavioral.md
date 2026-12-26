@@ -21,10 +21,8 @@ export function readNumber(text: string, readers: readonly Reader[] = [readHex, 
 }
 ```
 
-- **Here:** `readValue` is a fixed chain of `if` with early returns, which is easier to read.
-  Express runs its own handlers in this way, which is why earlier code affects a route (D-011).
 - **Not when:** the handlers are known and few. Write the `if` chain. A list of rules from a
-  file (V0.8) is a reason for this form.
+  file is a reason for this form.
 
 ## Command
 
@@ -46,8 +44,6 @@ export function run(actions: readonly Action[], write: (path: string, text: stri
 }
 ```
 
-- **Here:** `GeneratedFile[]` is a list of such actions. Generation returns it and the CLI
-  carries it out, after it looked for conflicts. A dry run (section 7.9) needs nothing more.
 - **Not when:** the action runs at once and nobody looks at it. Call the function.
 
 ## Interpreter
@@ -72,7 +68,6 @@ export function holds(rule: Rule, facts: Record<string, number>): boolean {
 }
 ```
 
-- **Here:** not used. V0.4 describes behavior as data, and V0.8 reads rules from files.
 - **Not when:** only developers write the rules. Then TypeScript is the better language.
 
 ## Iterator
@@ -97,7 +92,6 @@ export function findNode(tree: Tree, name: string): Tree | undefined {
 }
 ```
 
-- **Here:** `findNodes` returns an array, which is simpler and fast enough.
 - **Not when:** an array is small. `map` and `filter` say more.
 
 ## Mediator
@@ -123,8 +117,6 @@ export class Mediator {
 }
 ```
 
-- **Here:** `convert.ts` has this role in a plain form: it calls analysis, generation and
-  writing, and none of them knows the others.
 - **In the generated code:** see CQRS and Mediator in `dotnet.md`.
 - **Not when:** a direct call is possible. "Go to definition" then stops working for nothing.
 
@@ -151,7 +143,6 @@ export function restore(text: string): readonly string[] {
 }
 ```
 
-- **Here:** not used. Continuing an interrupted migration (section 14) comes with V1.0.
 - **Not when:** the work can simply run again, as `convert` does today.
 
 ## Observer
@@ -204,7 +195,6 @@ export function approve(migration: Migration, by: string): Migration {
 }
 ```
 
-- **Here:** not used. Steps with approval come in later releases (section 14).
 - **Not when:** there are two states without data of their own. A `boolean` is enough.
 
 The classic form has a class for each state. The union does the same, and the compiler checks
@@ -227,7 +217,6 @@ export function rejectRoutes(routes: readonly Route[], report: (route: Route) =>
 export const problems = rejectRoutes([{ line: 3 }], ({ line }) => `line ${String(line)}: two apps`);
 ```
 
-- **Here:** `mayAffect` of an `Interference`, which `findRouteTest` chooses.
 - **Not when:** there is one way. A parameter that always has the same value is noise.
 
 ## Template Method
@@ -247,11 +236,9 @@ export function migrate<Model>(source: string, { read, write }: Steps<Model>): s
 }
 ```
 
-- **Here:** `writeBlock` in `generation/csharp/` writes the braces and lets the caller write
-  the items.
 - **Not when:** the base class needs a subclass to understand it. Pass functions, as above.
 
-`templates/aspnet/` holds text templates, which are something else.
+A text template with places to fill in is something else.
 
 ## Visitor
 
@@ -282,8 +269,6 @@ export function print(node: Expression): string {
 }
 ```
 
-- **Here:** `findExpressUsages` visits the syntax tree with `ts.forEachChild`, and
-  `classifyUsage` is the operation. See `typescript-ast`.
 - **Not when:** the kinds change more often than the operations. Then keep the operations with
   each kind, in a table.
 

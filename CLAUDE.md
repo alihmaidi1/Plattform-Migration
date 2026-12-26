@@ -3,7 +3,7 @@
 A command line tool that will read an Express.js + TypeScript project and write an ASP.NET Core + C# project that does
 the same, by the rules of ASP.NET Core.
 
-**The tool started from zero on 2026-12-26 (D-040).** `--help`, `--version` and the folder check of `scan` work. **In progress: V0.1**, the command line
+**The tool started from zero on 2026-12-26 (D-040).** `--help`, `--version` and the folder check of `scan` work. **Latest release: V0.1**, the command line
 alone. The old tool is on the branch `old-tool`. Learn from it, but take no code from it.
 
 ## Start here

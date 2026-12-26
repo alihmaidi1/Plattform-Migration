@@ -3,39 +3,17 @@
 Every release is published on npm, starting with V0.1 (D-043). Developers then install it with one command. The rules of npm below were
 read in its documents on 2026-12-26.
 
-## Ali decides first
+## Decided
 
-| Choice | What to know |
-| --- | --- |
-| npm account | The package belongs to the account that publishes it. npm asks for two-factor authentication to publish |
-| Tags on GitHub | See below |
-
-The package is called `fmigration`, like the command (D-041). The name was free on 2026-12-26 and is only taken by publishing.
-
-### The tags of the old tool
-
-The version `0.1.0` is free on npm. Only the tags `v0.1.0` and `v0.2.0` on GitHub are taken, by the old tool. The job `Release` publishes only a
-version without a tag, so today it would say "already published" and do nothing. The ways out:
-
-| Way | Good | Bad |
-| --- | --- | --- |
-| The new tool tags as `fmigration-v0.1.0` (proposed) | V0.1 is `0.1.0` everywhere, and nothing that is public changes | Two forms of tags in one repository |
-| Rename the old tags, for example to `old-v0.1.0` | One form of tags | Changes tags that are already public |
-| Start with `0.3.0` | Nothing to change | The names of the releases never match the versions again |
-
-The first way changes the job `Release` and `release-notes.mjs`.
+- The package is called `fmigration`, like the command (D-041), and has the MIT licence (D-049).
+- The version on npm and in `package.json` is that of the release: V0.1 is `0.1.0`. The tag on GitHub is `fmigration-v0.1.0` (D-050).
+- The package belongs to Ali's npm account, `alihajhmaidi`.
 
 ## What is ready
 
 - `npm pack` builds from nothing and packs only what `files` in `package.json` lists. `tests/package/` installs the result and runs it.
 - The licence is MIT (D-049). The only package that users install with it, Commander, has the same.
 - An issue form asks for what is needed to repeat a problem, and warns not to post secrets or private code.
-- `private` stays in `package.json` until the release pull request, so that `0.0.0` cannot be published by mistake.
-
-## The release pull request of V0.1
-
-- Remove `private`, set the version, write the changelog, and start the README with `npm install -g fmigration`.
-- Follow `release-check`.
 
 ## Publish the first version by hand
 

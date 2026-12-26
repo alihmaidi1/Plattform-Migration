@@ -1,5 +1,6 @@
 // An old Node.js loads this file too, so it imports no package.
-import { EXIT_CODES, type Outcome, type Problem } from "./outcome.js";
+import type { Problem } from "../engine/index.js";
+import { EXIT_CODES, type Outcome } from "./outcome.js";
 
 /** Prints how the run ended, and returns the exit code. Results and errors use different outputs. */
 export function showOutcome(outcome: Outcome): number {

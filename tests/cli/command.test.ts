@@ -1,8 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 
 const root = resolve(import.meta.dirname, "../..");
 const { version, bin } = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
@@ -10,16 +10,53 @@ const { version, bin } = JSON.parse(readFileSync(join(root, "package.json"), "ut
   bin: { fmigration: string };
 };
 
-const HELP = `Usage: fmigration [options]
+const HELP = `Usage: fmigration [options] [command]
 
-Reads an Express.js + TypeScript project and writes an ASP.NET Core project.
+Will turn an Express.js + TypeScript project into an ASP.NET Core project.
+This version only checks whether a folder holds such a project.
 
 Options:
   -v, --version  show the version
   -h, --help     show this help
 
-This version has no commands yet.
+Commands:
+  scan <folder>  check that a folder is an Express + TypeScript project
+
+Example:
+  fmigration scan ./shop
 `;
+
+const SCAN_HELP = `Usage: fmigration scan [options] <folder>
+
+check that a folder is an Express + TypeScript project
+
+Arguments:
+  folder      the folder that holds package.json
+
+Options:
+  -h, --help  show this help
+`;
+
+let work = "";
+
+beforeAll(() => {
+  // On macOS and Windows the real path can differ from the one of tmpdir().
+  work = realpathSync.native(mkdtempSync(join(tmpdir(), "command-")));
+  const dependencies = { express: "^5.1.0" };
+  const devDependencies = { typescript: "~5.9.2" };
+  mkdirSync(join(work, "my shop"));
+  mkdirSync(join(work, "part"));
+  writeFileSync(
+    join(work, "my shop", "package.json"),
+    JSON.stringify({ dependencies, devDependencies }),
+  );
+  writeFileSync(join(work, "part", "package.json"), JSON.stringify({ dependencies }));
+  writeFileSync(join(work, "part", "tsconfig.json"), "{}");
+});
+
+afterAll(() => {
+  rmSync(work, { recursive: true, force: true });
+});
 
 const PRETEND_TERMINAL = `
 import { WriteStream } from "node:tty";
@@ -34,11 +71,46 @@ it.each([[["--help"]], [["-h"]], [[]]])("shows the help with %j", (args) => {
   expect(run(args)).toEqual({ code: 0, output: HELP, errors: "" });
 });
 
+it("shows the help of scan", () => {
+  expect(run(["scan", "--help"])).toEqual({ code: 0, output: SCAN_HELP, errors: "" });
+});
+
+it("finds the project from the folder where the command is started", () => {
+  expect(run(["scan", "./my shop"], { startIn: work })).toEqual({
+    code: 0,
+    output: "Express project, written in TypeScript.\n  express     ^5.1.0\n  typescript  ~5.9.2\n",
+    errors: "",
+  });
+});
+
+it("says when the version of TypeScript is not in package.json", () => {
+  expect(run(["scan", "./part"], { startIn: work }).output).toBe(
+    "Express project, written in TypeScript.\n" +
+      "  express     ^5.1.0\n  typescript  not in package.json\n",
+  );
+});
+
+it("shows the full path of a missing folder and ends with 1", () => {
+  expect(run(["scan", "./shpo"], { startIn: work })).toEqual({
+    code: 1,
+    output: "",
+    errors: `Error: folder not found.\n  ${join(work, "shpo")}\n\nCheck the path and try again.\n`,
+  });
+});
+
 it.each([
-  [["scan"], 'unknown command "scan".\nThis version has no commands yet.\n\n  fmigration --help'],
+  [["scan"], '"scan" needs a folder.\nWrite it after the command:\n\n  fmigration scan ./shop'],
+  [["scna", "./shop"], 'unknown command "scna".\nDid you mean "scan"?\n\n  fmigration scan ./shop'],
   [
-    ["scna", "./shop"],
-    'unknown command "scna".\nThis version has no commands yet.\n\n  fmigration --help',
+    ["scna", "--debug"],
+    'unknown command "scna".\nDid you mean "scan"?\n\n  fmigration scan ./shop',
+  ],
+  [["scan", ""], '"scan" needs a folder.\nWrite it after the command:\n\n  fmigration scan ./shop'],
+  [["help"], 'unknown command "help".\nThe commands are: scan.\n\n  fmigration --help'],
+  [
+    ["scan", "./my", "shop"],
+    '"scan" takes one folder, but got 2.\n  ./my\n  shop\n\n' +
+      'If one path has a space in it, put it in quotes:\n  fmigration scan "./my shop"',
   ],
   [["--verson"], 'unknown option "--verson".\nDid you mean "--version"?\n\n  fmigration --version'],
   [["-x"], 'unknown option "-x".\nThe help lists every option:\n\n  fmigration --help'],
@@ -79,6 +151,7 @@ function tooOld(node: string): string {
 }
 
 interface Situation {
+  startIn?: string;
   /** The version that Node.js pretends to be. */
   node?: string;
   /** Pretends that standard error is a terminal. Node.js still decides itself about the colors. */
@@ -88,7 +161,12 @@ interface Situation {
 
 /** Starts the built command in another folder, as a user does. */
 function run(args: readonly string[], situation: Situation = {}) {
-  const { node = process.versions.node, terminal = false, env = {} } = situation;
+  const {
+    startIn = tmpdir(),
+    node = process.versions.node,
+    terminal = false,
+    env = {},
+  } = situation;
   const pretend = [
     `Object.defineProperty(process.versions, "node", { value: "${node}" });`,
     terminal ? PRETEND_TERMINAL : "",
@@ -100,7 +178,7 @@ function run(args: readonly string[], situation: Situation = {}) {
       join(root, bin.fmigration),
       ...args,
     ],
-    { cwd: tmpdir(), encoding: "utf8", env: { ...withoutColorSettings(), ...env } },
+    { cwd: startIn, encoding: "utf8", env: { ...withoutColorSettings(), ...env } },
   );
   return { code: started.status, output: started.stdout, errors: started.stderr };
 }

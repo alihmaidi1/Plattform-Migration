@@ -12,9 +12,12 @@ Latest release: none. Next: V0.1, the command line alone, in progress
 - One place, `src/cli/show-outcome.ts`, shows the results and errors and gives the exit code of D-041. An error says what
   is wrong, with the values, and gives the next step. The word `Error:` is red at a terminal, and never in a file or with `NO_COLOR`. Code 130
   is ready and tested, but nothing the user does leads to it before plan 5.
-- A command that is written wrong runs nothing, gets help and ends with 2. With the built command this holds for an unknown command
-  and an unknown option. A suggested command, a missing folder and too many folders are tested in `tests/cli/run-command.test.ts` with commands
-  that exist only there, because the tool has none yet. The user sees these cases from plan 4 on.
+- A command that is written wrong runs nothing, gets help and ends with 2. The built command proves it for an unknown command or option,
+  a missing folder and too many folders. Several suggestions are tested in `tests/cli/run-command.test.ts` with commands that exist only there.
+- `fmigration scan <folder>` says whether the folder is an Express project written in TypeScript, and shows both versions as `package.json`
+  writes them. Otherwise it gives the reason, the full path and exit code 1: a missing folder, a file, no `package.json`, a broken one, no
+  `express`, no TypeScript, or no permission. `tests/engine/` proves each case without a command line, and that the project stays unchanged.
+- `scan` was tried on both trial projects of the [roadmap](roadmap.md): Express `~4.18.1` with TypeScript `~5.2.2`, and `^4.18.2` with `^4.9.4`.
 - The base (D-040): the checks run on Node.js 22.13 and 26 on Linux, and on Node.js 26 on Windows, for every pull request.
 - `npm run lint` refuses an import between layers that D-042 does not allow, a framework named in a shared rule, and
   a word of a trial project under `src/` (D-044). `tests/architecture/` proves each of these.
@@ -24,7 +27,11 @@ It is not on npm yet. The README says how to run it from this repository.
 
 ## Known gaps
 
-- Until the first command exists, a wrong command together with a wrong option, such as `fmigration scna --debug`, is told about the option first.
+- `scan` looks only at `package.json` and for a `tsconfig.json`. A project in JavaScript that has one of these for its tools
+  counts as TypeScript until V0.2 reads the files. A TypeScript project that has neither, such as a part of a monorepo with both in the root,
+  is refused, and the message says what was looked for.
+- The message for a folder or file without permission is proven on Linux only. The account of the checks on Windows may read everything.
+- A monorepo is not searched. The folder of the Express part has to be given.
 - A command that also asks for the help or the version gets that, with code 0, and hears nothing about the mistake. Examples are
   `fmigration scna --help` and `fmigration -verson`, which Commander reads as `-v`. No command runs in these cases.
 - A fault of the tool itself still ends with the technical details of Node.js. Plan 5 brings a message.
@@ -35,11 +42,8 @@ The plans of V0.1, one at a time. Ali tries and approves each one before the nex
 
 1. Skeleton: `--version` and `--help`. Done.
 2. One place for messages and exit codes. Done.
-3. A command that is written wrong. Built, and waits for Ali to try it.
-4. The first step of `scan`: is this folder a suitable project? With this first command, `createProgram` loses its own action and the sentence
-   "This version has no commands yet.", the case without a parent leaves `report-wrong-command.ts`,
-   and the `help` command that Commander adds is turned off (D-041). `fmigration` alone must still show the
-   help with code 0.
+3. A command that is written wrong. Done.
+4. The first step of `scan`: is this folder a suitable project? Built, and waits for Ali to try it.
 5. Ctrl+C and faults of the tool.
 6. Windows and npm.
 

@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import type { Outcome, Problem } from "../../src/cli/outcome.js";
+import type { Outcome } from "../../src/cli/outcome.js";
 import { showOutcome } from "../../src/cli/show-outcome.js";
+import type { Problem } from "../../src/engine/index.js";
 
 const problem: Problem = {
   what: "the folder does not exist.",

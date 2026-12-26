@@ -1,5 +1,5 @@
-// An old Node.js loads this file, so it imports no package.
-import type { Problem } from "./outcome.js";
+// An old Node.js loads this file, so it imports only a type.
+import type { Problem } from "../engine/index.js";
 
 export function reportOldNode(currentNode: string, oldestNode: string): Problem {
   return {

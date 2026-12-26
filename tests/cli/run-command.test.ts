@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { expect, it } from "vitest";
-import type { Problem } from "../../src/cli/outcome.js";
-import { runCommand } from "../../src/cli/run-command.js";
+import { type End, runCommand } from "../../src/cli/run-command.js";
+import type { Problem } from "../../src/engine/index.js";
 
 it.each<[string[], Problem]>([
   [
@@ -91,8 +91,29 @@ it.each<[string[], Problem]>([
 it("runs a command that is written right", () => {
   const { outcome, folders } = runSample(["scan", "./my shop"]);
 
-  expect(outcome.kind).toBe("success");
+  expect(outcome).toEqual({ kind: "success", text: "ran" });
   expect(folders).toEqual(["./my shop"]);
+});
+
+it("passes on the problem of a command", () => {
+  const problem = { what: "folder not found.", values: ["./shpo"], next: "Check the path." };
+  const createProgram = (end: End) => {
+    const program = new Command("fmigration");
+    program.command("scan").action(() => end({ kind: "problem", problem }));
+    return program;
+  };
+
+  expect(runCommand(createProgram, ["scan"])).toEqual({ kind: "problem", problem });
+});
+
+it("does not take a command that says nothing for a success", () => {
+  const createProgram = () => {
+    const program = new Command("fmigration");
+    program.command("scan").action(() => undefined);
+    return program;
+  };
+
+  expect(() => runCommand(createProgram, ["scan"])).toThrow("did not say how it ended");
 });
 
 // The messages above tell the user to type these.
@@ -111,17 +132,21 @@ it("does not hide a fault inside a command", () => {
     throw new Error("fault");
   });
 
-  expect(() => runCommand(program, ["scan"])).toThrow("fault");
+  expect(() => runCommand(() => program, ["scan"])).toThrow("fault");
 });
 
-/** The tool has no command yet, so these exist only here. `folders` shows which ones really ran. */
+/** These commands have forms that the tool does not have yet. `folders` shows which ones really ran. */
 function runSample(args: readonly string[]) {
   const folders: string[] = [];
-  const save = (folder: string) => {
-    folders.push(folder);
+  const createProgram = (end: End) => {
+    const save = (folder: string) => {
+      folders.push(folder);
+      end({ kind: "success", text: "ran" });
+    };
+    const program = new Command("fmigration").version("1.2.3").helpCommand(false);
+    program.command("scan <folder>").action(save);
+    program.command("plan <folder>").option("--deep").option("--deer").action(save);
+    return program;
   };
-  const program = new Command("fmigration").version("1.2.3").helpCommand(false);
-  program.command("scan <folder>").action(save);
-  program.command("plan <folder>").option("--deep").option("--deer").action(save);
-  return { outcome: runCommand(program, args), folders };
+  return { outcome: runCommand(createProgram, args), folders };
 }

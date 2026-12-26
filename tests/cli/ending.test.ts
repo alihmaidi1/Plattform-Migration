@@ -58,21 +58,18 @@ it.skipIf(process.platform === "win32")(
 async function expectStop(receiver: Receiver): Promise<void> {
   // The engine never comes back from reading the folder, as with a network drive that does not answer.
   const marker = join(shop, `reading-${receiver}`);
-  const started = start(
-    `fs.readdirSync = () => {
-      fs.writeFileSync(${JSON.stringify(marker)}, String(process.pid));
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
-    };`,
-  );
-  const engineId = await vi.waitFor(() => readProcessId(marker), { timeout: 20_000 });
+  const hang = `fs.readdirSync = () => {
+    fs.writeFileSync(${JSON.stringify(marker)}, String(process.pid));
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
+  };`;
 
-  pressCtrlC(started.program, receiver);
+  const ended =
+    process.platform === "win32"
+      ? await stopOnWindows(hang, marker)
+      : await stopOnLinux(hang, marker, receiver);
 
-  expect(await started.end).toEqual({
-    code: 130,
-    output: "",
-    errors: "Stopped. Nothing was written.\n",
-  });
+  expect(ended).toEqual({ code: 130, output: "", errors: "Stopped. Nothing was written.\n" });
+  const engineId = readProcessId(marker);
   await vi.waitFor(() => expect(isRunning(engineId)).toBe(false), { timeout: 5_000 });
 }
 
@@ -156,30 +153,52 @@ const BREAK_ENGINE = `fs.readdirSync = () => {
   throw new TypeError("the shelf is empty", { cause: new Error("nobody filled it") });
 };`;
 
-/** Starts `scan` of the built command. `change` first replaces functions of the disk, also in the process of the engine. */
+/** Starts `scan` of the built command. */
 function start(change: string, options: readonly string[] = []) {
+  const program = spawn(process.execPath, listArguments(change, options), {
+    stdio: ["ignore", "pipe", "pipe"],
+    // A group of its own, so that Ctrl+C can reach both processes of the command without the tests.
+    detached: process.platform !== "win32",
+  });
+  return { program, end: waitForEnd(program) };
+}
+
+/** `change` first replaces functions of the disk, also in the process of the engine. */
+function listArguments(change: string, options: readonly string[]): string[] {
   const prepare = `
     import fs from "node:fs";
     import { syncBuiltinESMExports } from "node:module";
     ${change}
     syncBuiltinESMExports();`;
-  const program = spawn(
-    process.execPath,
-    [
-      `--import=data:text/javascript,${encodeURIComponent(prepare)}`,
-      command,
-      "scan",
-      shop,
-      ...options,
-    ],
-    {
-      stdio: ["ignore", "pipe", "pipe"],
-      // Both keep Ctrl+C away from the tests: a group of its own on Linux, a hidden console of its own on Windows.
-      detached: process.platform !== "win32",
-      windowsHide: true,
+  const preload = `--import=data:text/javascript,${encodeURIComponent(prepare)}`;
+  return [preload, command, "scan", shop, ...options];
+}
+
+async function stopOnLinux(change: string, marker: string, receiver: Receiver) {
+  const { program, end } = start(change);
+  await vi.waitFor(() => readProcessId(marker), { timeout: 20_000 });
+  if (program.pid === undefined) throw new Error("The command did not start");
+  process.kill(receiver === "everyone" ? -program.pid : program.pid, "SIGINT");
+  return end;
+}
+
+/** Node.js cannot press Ctrl+C on Windows. There, `kill` ends a program without asking it. */
+async function stopOnWindows(change: string, marker: string) {
+  const script = join(import.meta.dirname, "press-ctrl-c.ps1");
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, marker];
+  const program = spawn("powershell.exe", args, {
+    stdio: ["ignore", "pipe", "pipe"],
+    env: {
+      ...process.env,
+      NODE_PROGRAM: process.execPath,
+      NODE_ARGUMENTS: listArguments(change, [])
+        .map((argument) => `"${argument}"`)
+        .join(" "),
     },
-  );
-  return { program, end: waitForEnd(program) };
+    // Gives it a console of its own, so that Ctrl+C does not reach the tests.
+    windowsHide: true,
+  });
+  return waitForEnd(program);
 }
 
 async function waitForEnd(program: ChildProcess) {
@@ -189,18 +208,6 @@ async function waitForEnd(program: ChildProcess) {
   program.stderr?.setEncoding("utf8").on("data", (part: string) => (errors += part));
   const code = await new Promise<number | null>((done) => program.once("close", done));
   return { code, output, errors };
-}
-
-function pressCtrlC({ pid }: ChildProcess, receiver: Receiver): void {
-  if (pid === undefined) throw new Error("The command did not start");
-  if (process.platform !== "win32") {
-    process.kill(receiver === "everyone" ? -pid : pid, "SIGINT");
-    return;
-  }
-  const script = join(import.meta.dirname, "press-ctrl-c.ps1");
-  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, String(pid)];
-  const run = spawnSync("powershell.exe", args, { encoding: "utf8", windowsHide: true });
-  if (run.status !== 0) throw new Error(`Ctrl+C failed: ${String(run.status)} ${run.stderr}`);
 }
 
 function readProcessId(marker: string): number {

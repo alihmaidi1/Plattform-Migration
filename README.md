@@ -26,6 +26,17 @@ npm link
 | `fmigration --version` | The version. It stays `0.0.0` until the first release |
 | `fmigration --help` | What can be typed. `fmigration` alone shows the same |
 
+An error says what is wrong, which value it is about, and what to do next. With an old Node.js, for example:
+
+```
+Error: fmigration needs Node.js 22.13.0 or later, but this version is older.
+  18.20.8
+
+Install a newer version from https://nodejs.org and run the command again.
+```
+
+A command that is written wrong does not have this form yet.
+
 ## What it will do
 
 Four commands, one for each step. None of them works yet:
@@ -45,7 +56,7 @@ line, never guessed.
 | Release | Adds | State |
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
-| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help and version work |
+| V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | In progress: help, version and one form for errors work |
 
 The [roadmap](docs/roadmap.md) lists what follows, and [status](docs/status.md) says what comes next.
 

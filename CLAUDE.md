@@ -4,7 +4,7 @@ A command line tool that will read an Express.js + TypeScript project and write 
 the same, by the rules of ASP.NET Core.
 
 **The tool started from zero on 2026-12-26 (D-040).** `--help`, `--version` and the folder check of `scan` work. `describe`, `plan` and
-`convert` exist, but only say that they are not ready (D-051). **Latest release: V0.1**, the command line
+`convert` exist, but only say that they are not ready (D-051). **Latest release: 0.1.1**, the command line
 alone. The old tool is on the branch `old-tool`. Learn from it, but take no code from it.
 
 ## Start here

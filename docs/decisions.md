@@ -365,7 +365,7 @@ These decisions were about code that is no longer here. Their full text is in th
 ## D-051: All four commands exist before the work behind them is built
 
 - Date: 2026-12-26
-- Status: Accepted. Its details are Proposed until Ali merges them
+- Status: Accepted
 - Context: D-045 says that no command appears before it works. Ali asked for all commands in the command line before the map of the project (V0.2)
   starts.
 - Decision: `scan`, `describe`, `plan` and `convert` can be typed, with their folders, help and messages. `convert` takes the project and the folder

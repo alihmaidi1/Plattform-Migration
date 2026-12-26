@@ -1,8 +1,7 @@
 # Status
 
 Updated: 2026-12-26
-Latest release: V0.1, version 0.1.0, the command line alone, on GitHub and npm. Next: V0.2, not started.
-On `main` and not released: all four commands can be typed
+Latest release: 0.1.1, the command line of V0.1 with all four commands. Next: V0.2, not started
 
 ## Works now
 
@@ -19,7 +18,8 @@ On `main` and not released: all four commands can be typed
   `express`, no TypeScript, or no permission. `tests/engine/` proves each case without a command line, and that the project stays unchanged.
 - `fmigration describe <folder>`, `plan <folder>` and `convert <folder> <output>` can be typed and have their own help (D-051). Their work is not built:
   they check the folder as `scan` does, say that they are not ready, write nothing and end with 1. `tests/cli/` and `tests/engine/` prove it.
-- `scan` was tried on both trial projects of the [roadmap](roadmap.md): Express `~4.18.1` with TypeScript `~5.2.2`, and `^4.18.2` with `^4.9.4`.
+- All four commands were tried on both trial projects of the [roadmap](roadmap.md), which stayed unchanged. `scan` finds Express `~4.18.1` with
+  TypeScript `~5.2.2`, and `^4.18.2` with `^4.9.4`.
 - Ctrl+C stops `scan` at once with `Stopped. Nothing was written.` and code 130, even while the disk does not answer, because the engine runs in a
   process of its own (D-048). `tests/cli/ending.test.ts` stops the built command on Linux and Windows.
 - A fault of the tool gets a message that it is not the user's mistake, with the page to report it, and code 1. `--debug` after `scan` adds the
@@ -31,7 +31,7 @@ On `main` and not released: all four commands can be typed
 - The old tool is complete on the branch `old-tool`.
 - The package for npm is made, installed and started by `tests/package/` on Linux and Windows, in a folder with a space and Arabic
   letters, and it scans such folders. It holds the built command, the README, the changelog and the licence, and no tests or documents.
-- `npm install -g fmigration` installs 0.1.0. That was tried with the version from npm on Windows and Linux. On Linux it also scanned both trial
+- Installing with `npm install -g fmigration` was tried with 0.1.0. That was the version from npm, on Windows and Linux. On Linux it also scanned both trial
   projects, and its files are the same as those built from the tag.
 
 ## Known gaps
@@ -39,7 +39,7 @@ On `main` and not released: all four commands can be typed
 - `convert` does not look at its output folder yet, not even when it is the project itself. It writes nothing, so nothing can be lost. V0.11 has to
   check it before it writes.
 - An empty folder, such as from an unset variable in a script, gets the message of a missing one. For `convert` it does not say which of the two.
-- 0.1.0 on npm knows only `scan`, and the version on `main` has the same number until the next release.
+- 0.1.1 goes to npm by hand after its release on GitHub. Until then, npm has 0.1.0, which knows only `scan`.
 - `scan` looks only at `package.json` and for a `tsconfig.json`. A project in JavaScript that has one of these for its tools
   counts as TypeScript until V0.2 reads the files. A TypeScript project that has neither, such as a part of a monorepo with both in the root,
   is refused, and the message says what was looked for.

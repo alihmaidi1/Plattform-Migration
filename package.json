@@ -1,6 +1,6 @@
 {
   "name": "fmigration",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Will turn an Express.js + TypeScript project into an ASP.NET Core project. This version only checks whether a folder holds such a project",
   "license": "MIT",
   "repository": {

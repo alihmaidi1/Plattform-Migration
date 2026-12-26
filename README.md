@@ -30,7 +30,7 @@ The command `fmigration` then works in every folder. `npm uninstall -g fmigratio
 | `fmigration plan <folder>` | Not ready yet |
 | `fmigration convert <folder> <output>` | Not ready yet |
 
-Version 0.1.0 on npm knows only `scan`. The other three come with the next release. Until then, [build the tool](#development) to see them.
+`describe`, `plan` and `convert` came with version 0.1.1. `npm install -g fmigration` also updates an older version.
 
 Give `scan` the folder that holds the `package.json` of the project:
 
@@ -113,7 +113,7 @@ line, never guessed.
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
 | V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | Published as [0.1.0](https://www.npmjs.com/package/fmigration) |
-| Before V0.2 | All four commands can be typed. Three of them say that they are not ready | Ready, not published |
+| 0.1.1 | All four commands can be typed. Three of them say that they are not ready | [Released](https://github.com/alihmaidi1/Plattform-Migration/releases/tag/fmigration-v0.1.1) |
 
 The [roadmap](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/roadmap.md) lists what follows, and [status](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/status.md) says what comes next.
 

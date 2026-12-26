@@ -5,8 +5,9 @@ description: Steps for delivering one capability of fmigration from scope to tes
 
 # Delivering a feature slice
 
-A slice is the smallest change that gives a developer something to try, from the command to a tested result. In V0.1 each plan in
-`docs/status.md` is one slice. Work on one at a time, and start the next only after Ali has tried and approved the last.
+A slice is the smallest change that gives a developer something to try, from the command to a tested result. A release is cut into
+slices, and `docs/status.md` lists them. Work on one at a time, and start the next only after Ali has tried and approved the last. Give Ali the
+commands for Windows and the output to expect. Trying a branch starts with `npm ci`, `npm run build` and `npm link`.
 
 ## 1. Set the scope
 

@@ -15,18 +15,23 @@ Nothing works until a test or a command showed it. The part about comparing the 
 | Engine | A request gives the expected result or problem, without a command line | `tests/engine/`, from V0.1 on |
 | Command | The command prints and ends as `cli-behavior` says | `tests/cli/`, from V0.1 on |
 | Built command | The same, as a real process | A few tests, because each one starts Node.js |
+| Installed package | What users get from npm holds the right files, installs and runs | `tests/package/` |
 
 Write most cases at the engine level.
 
 ## The built command
 
-A test that calls functions does not see what happens to a real process. `tests/build.ts` builds the command before every
-run of the tests, so it is never an old one. Start it with `spawn` for these cases:
+A test that calls functions does not see what happens to a real process. `tests/build.ts` packs the tool as publishing does before
+every run of the tests. This also builds the command, so it is never an old one. Start it with `spawn` for these cases:
 
 - Standard output that is closed early.
 - Ctrl+C, and its exit code.
 - An unexpected exception, with its exit code.
-- The version, to prove that the package holds what it needs.
+
+`tests/package/` installs the packed file and starts the command that npm puts in the path. Use it for what depends on the package:
+
+- A file that is started by its path and not imported, such as `engine-process.js`. No import shows that it is missing.
+- A new file that users need. Add it to `files` in `package.json` and to the list in the test.
 
 ## Windows
 
@@ -100,6 +105,9 @@ the start of a file, other indentation and quotes, a trailing comma.
 npm install --no-save @vitest/coverage-v8@<version of vitest>
 npx vitest run --coverage --coverage.include='src/**'
 ```
+
+The count does not see the built command, which runs as its own process, so most of `src/cli/` shows 0. Tests about missing permissions are skipped
+for an administrator.
 
 Read the list of lines, not the percentage. For each line decide: add the missing case, or delete code that cannot be reached.
 

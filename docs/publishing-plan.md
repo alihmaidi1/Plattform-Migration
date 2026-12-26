@@ -24,7 +24,8 @@ first version, after a yes for publishing and after the job `Release` has made t
    [two-factor authentication](https://docs.npmjs.com/configuring-two-factor-authentication/). Windows Hello counts as a security key.
    The email address becomes public with the package, so choose one for that.
    Keep the recovery codes away from the computer. A login with one of them blocks publishing for 72 hours.
-2. In a fresh clone of the tag: `npm ci`, then `npm login`, which opens the browser.
+2. In a fresh clone of the tag: `npm ci`, `npm run build`, then `npm login`, which opens the browser. Without the build npm warns that it finds
+   no "bin file", although it builds one before it publishes.
 3. `npm publish --dry-run` shows the files and publishes nothing.
 4. `npm publish`, and confirm in the browser.
 

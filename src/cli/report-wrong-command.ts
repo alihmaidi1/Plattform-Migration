@@ -11,7 +11,7 @@ export function reportWrongCommand(error: CommanderError, command: Command): Pro
       return reportUnknownOption(command, extractUnknownOption(error), findSuggestions(error));
     case "commander.missingArgument":
     case "commander.invalidArgument":
-      return reportNoFolderGiven(command);
+      return reportMissingFolder(command);
     case "commander.excessArguments":
       return reportExtraFolders(command);
     default:
@@ -28,7 +28,9 @@ function reportUnknownCommand(program: Command, error: CommanderError): Problem 
   if (suggestion === undefined) {
     return { what, values: [], next: addExample(listCommands(program), "fmigration --help") };
   }
-  const example = suggestions.length === 1 ? writeExample(suggestion) : "fmigration --help";
+  const suggested = program.commands.find((command) => command.name() === suggestion);
+  const example =
+    suggestions.length === 1 && suggested ? writeExample(suggested) : "fmigration --help";
   return { what, values: [], next: addExample(askAbout(suggestions), example) };
 }
 
@@ -47,19 +49,24 @@ function reportUnknownOption(
   return { what, values: [], next: addExample(advice, `${startExample(command)} --help`) };
 }
 
-function reportNoFolderGiven(command: Command): Problem {
+function reportMissingFolder(command: Command): Problem {
+  const [needs, advice] = takesTwoFolders(command)
+    ? ["two folders", "Write the project first, and then the folder for the new one:"]
+    : ["a folder", "Write it after the command:"];
   return {
-    what: `"${command.name()}" needs a folder.`,
+    what: `"${command.name()}" needs ${needs}.`,
     values: [],
-    next: addExample("Write it after the command:", writeExample(command.name())),
+    next: addExample(advice, writeExample(command)),
   };
 }
 
 function reportExtraFolders(command: Command): Problem {
+  const count = takesTwoFolders(command) ? "two folders" : "one folder";
+  const example = writeExample(command, '"./my shop"');
   return {
-    what: `"${command.name()}" takes one folder, but got ${String(command.args.length)}.`,
+    what: `"${command.name()}" takes ${count}, but got ${String(command.args.length)}.`,
     values: command.args,
-    next: `If one path has a space in it, put it in quotes:\n  fmigration ${command.name()} "./my shop"`,
+    next: `If one path has a space in it, put it in quotes:\n  ${example}`,
   };
 }
 
@@ -76,10 +83,15 @@ function addExample(advice: string, example: string): string {
 }
 
 function startExample(command: Command): string {
-  return command.parent === null ? "fmigration" : writeExample(command.name());
+  return command.parent === null ? "fmigration" : writeExample(command);
 }
 
-/** One folder is right for every command but `convert`, which takes two. It also needs its own `reportExtraFolders`. */
-function writeExample(commandName: string): string {
-  return `fmigration ${commandName} ./shop`;
+function writeExample(command: Command, folder = "./shop"): string {
+  const output = takesTwoFolders(command) ? " ./shop-net" : "";
+  return `fmigration ${command.name()} ${folder}${output}`;
+}
+
+/** Only `convert` does. The second folder is for the new project. */
+function takesTwoFolders(command: Command): boolean {
+  return command.registeredArguments.length === 2;
 }

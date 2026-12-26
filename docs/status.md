@@ -1,7 +1,8 @@
 # Status
 
 Updated: 2026-12-26
-Latest release: V0.1, version 0.1.0, the command line alone, on GitHub and npm. Next: V0.2, not started
+Latest release: V0.1, version 0.1.0, the command line alone, on GitHub and npm. Next: V0.2, not started.
+On `main` and not released: all four commands can be typed
 
 ## Works now
 
@@ -12,10 +13,12 @@ Latest release: V0.1, version 0.1.0, the command line alone, on GitHub and npm. 
 - One place, `src/cli/show-outcome.ts`, shows the results and errors and gives the exit code of D-041. An error says what
   is wrong, with the values, and gives the next step. The word `Error:` is red at a terminal, and never in a file or with `NO_COLOR`.
 - A command that is written wrong runs nothing, gets help and ends with 2. The built command proves it for an unknown command or option,
-  a missing folder and too many folders. Several suggestions are tested in `tests/cli/run-command.test.ts` with commands that exist only there.
+  a missing folder and too many folders. Several suggestions are tested in `tests/cli/run-command.test.ts` with options that exist only there.
 - `fmigration scan <folder>` says whether the folder is an Express project written in TypeScript, and shows both versions as `package.json`
   writes them. Otherwise it gives the reason, the full path and exit code 1: a missing folder, a file, no `package.json`, a broken one, no
   `express`, no TypeScript, or no permission. `tests/engine/` proves each case without a command line, and that the project stays unchanged.
+- `fmigration describe <folder>`, `plan <folder>` and `convert <folder> <output>` can be typed and have their own help (D-051). Their work is not built:
+  they check the folder as `scan` does, say that they are not ready, write nothing and end with 1. `tests/cli/` and `tests/engine/` prove it.
 - `scan` was tried on both trial projects of the [roadmap](roadmap.md): Express `~4.18.1` with TypeScript `~5.2.2`, and `^4.18.2` with `^4.9.4`.
 - Ctrl+C stops `scan` at once with `Stopped. Nothing was written.` and code 130, even while the disk does not answer, because the engine runs in a
   process of its own (D-048). `tests/cli/ending.test.ts` stops the built command on Linux and Windows.
@@ -33,6 +36,10 @@ Latest release: V0.1, version 0.1.0, the command line alone, on GitHub and npm. 
 
 ## Known gaps
 
+- `convert` does not look at its output folder yet, not even when it is the project itself. It writes nothing, so nothing can be lost. V0.11 has to
+  check it before it writes.
+- An empty folder, such as from an unset variable in a script, gets the message of a missing one. For `convert` it does not say which of the two.
+- 0.1.0 on npm knows only `scan`, and the version on `main` has the same number until the next release.
 - `scan` looks only at `package.json` and for a `tsconfig.json`. A project in JavaScript that has one of these for its tools
   counts as TypeScript until V0.2 reads the files. A TypeScript project that has neither, such as a part of a monorepo with both in the root,
   is refused, and the message says what was looked for.

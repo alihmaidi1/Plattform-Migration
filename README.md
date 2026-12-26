@@ -3,7 +3,8 @@
 The goal is a command line tool that reads an Express.js + TypeScript project and writes an
 ASP.NET Core + C# project that does the same, the way a .NET developer would write it.
 
-**Today it only checks whether a folder is an Express project written in TypeScript.** It cannot convert a project yet. The tool was started again from zero on
+**Today it only checks whether a folder is an Express project written in TypeScript.** Its four commands can all be typed, but
+`describe`, `plan` and `convert` only say that they are not ready. It cannot convert a project yet. The tool was started again from zero on
 2026-12-26, and it grows in small steps.
 
 An older tool, which converted small Express projects, is kept whole on the branch
@@ -25,6 +26,11 @@ The command `fmigration` then works in every folder. `npm uninstall -g fmigratio
 | `fmigration --version` | The version |
 | `fmigration --help` | What can be typed. `fmigration` alone shows the same |
 | `fmigration scan <folder>` | Whether the folder is an Express project written in TypeScript |
+| `fmigration describe <folder>` | Not ready yet |
+| `fmigration plan <folder>` | Not ready yet |
+| `fmigration convert <folder> <output>` | Not ready yet |
+
+Version 0.1.0 on npm knows only `scan`. The other three come with the next release. Until then, [build the tool](#development) to see them.
 
 Give `scan` the folder that holds the `package.json` of the project:
 
@@ -44,6 +50,16 @@ Error: folder not found.
   /home/me/shpo
 
 Check the path and try again.
+```
+
+A command that is not ready checks the folder as `scan` does. When the folder fits, it says so, writes nothing and ends with exit code 1:
+
+```
+> fmigration convert ./shop ./shop-net
+Error: "convert" is not ready in this version yet.
+The folder is a suitable project, and nothing was written. Only the check of the
+folder works so far. The roadmap shows what comes next:
+  https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/roadmap.md
 ```
 
 An error says what is wrong, which value it is about, and what to do next. With an old Node.js, for example:
@@ -79,7 +95,7 @@ stop with Ctrl+C.
 
 ## What it will do
 
-Four commands, one for each step. Only the first check of `scan` works so far:
+Four commands, one for each step. Only the check of the folder works so far:
 
 | Command | Answers |
 | --- | --- |
@@ -97,6 +113,7 @@ line, never guessed.
 | --- | --- | --- |
 | Base | Layers, checks and documents, without a command | Ready |
 | V0.1 | The command line alone. `scan` only checks whether the folder is a suitable project | Published as [0.1.0](https://www.npmjs.com/package/fmigration) |
+| Before V0.2 | All four commands can be typed. Three of them say that they are not ready | Ready, not published |
 
 The [roadmap](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/roadmap.md) lists what follows, and [status](https://github.com/alihmaidi1/Plattform-Migration/blob/main/docs/status.md) says what comes next.
 

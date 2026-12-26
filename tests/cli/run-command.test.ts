@@ -33,7 +33,7 @@ it.each<[string[], Problem]>([
     {
       what: 'unknown command "./shop".',
       values: [],
-      next: "The commands are: scan, plan.\n\n  fmigration --help",
+      next: "The commands are: scan, plan, convert.\n\n  fmigration --help",
     },
   ],
   [
@@ -82,6 +82,42 @@ it.each<[string[], Problem]>([
       what: '"scan" takes one folder, but got 2.',
       values: ["./my", "متجر"],
       next: 'If one path has a space in it, put it in quotes:\n  fmigration scan "./my shop"',
+    },
+  ],
+  [
+    ["convrt", "./shop"],
+    {
+      what: 'unknown command "convrt".',
+      values: [],
+      next: 'Did you mean "convert"?\n\n  fmigration convert ./shop ./shop-net',
+    },
+  ],
+  [
+    ["convert", "./shop"],
+    {
+      what: '"convert" needs two folders.',
+      values: [],
+      next:
+        "Write the project first, and then the folder for the new one:\n\n" +
+        "  fmigration convert ./shop ./shop-net",
+    },
+  ],
+  [
+    ["convert", "./my", "shop", "./new"],
+    {
+      what: '"convert" takes two folders, but got 3.',
+      values: ["./my", "shop", "./new"],
+      next:
+        "If one path has a space in it, put it in quotes:\n" +
+        '  fmigration convert "./my shop" ./shop-net',
+    },
+  ],
+  [
+    ["convert", "./shop", "./new", "--hlep"],
+    {
+      what: 'unknown option "--hlep".',
+      values: [],
+      next: 'Did you mean "--help"?\n\n  fmigration convert ./shop ./shop-net --help',
     },
   ],
 ])("explains %j and runs nothing", async (args, problem) => {
@@ -138,7 +174,7 @@ it("does not hide a fault inside a command", async () => {
   await expect(runCommand(() => program, ["scan"])).rejects.toThrow("fault");
 });
 
-/** These commands have forms that the tool does not have yet. `folders` shows which ones really ran. */
+/** The options of `plan` exist only here. `folders` shows which ones really ran. */
 async function runSample(args: readonly string[]) {
   const folders: string[] = [];
   const createProgram = (end: End) => {
@@ -149,6 +185,7 @@ async function runSample(args: readonly string[]) {
     const program = new Command("fmigration").version("1.2.3").helpCommand(false);
     program.command("scan <folder>").action(save);
     program.command("plan <folder>").option("--deep").option("--deer").action(save);
+    program.command("convert <folder> <output>").action(save);
     return program;
   };
   return { outcome: await runCommand(createProgram, args), folders };
